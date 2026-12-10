@@ -9,14 +9,30 @@ package eu.weblibre.flutter_mozilla_components.feature
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.CustomTabSessionState
 import mozilla.components.browser.state.state.EngineState
+import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.content.HistoryState
+import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.history.HistoryItem
 import org.junit.Test
 import org.mockito.Mockito.mock
+
+/** The browser tab a report resolves to, as the cases below were written against. */
+private fun resolveReportedTabId(
+    state: BrowserState,
+    highlighted: Boolean,
+    url: String,
+    tabUrl: String?,
+    startUrl: String? = null,
+    popupUrlOf: (tabId: String) -> String? = PopupRequests::urlOf,
+): String? = (
+    resolveReportedSession(state, highlighted, url, tabUrl, startUrl, popupUrlOf)
+        as? ReportedSession.Tab
+    )?.id
 
 class ReportedTabResolutionTest {
     /** A tab running in Gecko, on [url] and not yet in its history. */
@@ -334,6 +350,158 @@ class ReportedTabResolutionTest {
                 state.tabs + popup("popup"),
                 mapOf("popup" to "https://work.example/"),
                 url = "https://work.example/",
+            ),
+        )
+    }
+
+    /** A Custom Tab running in Gecko on [url], not yet in its history, opened by [source]. */
+    private fun runningCustomTab(
+        url: String,
+        id: String,
+        source: SessionState.Source = SessionState.Source.External.CustomTab(null),
+    ): CustomTabSessionState =
+        createCustomTab(url, id = id, source = source).copy(
+            engineState = EngineState(engineSession = mock(EngineSession::class.java)),
+        )
+
+    /** A Custom Tab that has loaded [url]. */
+    private fun loadedCustomTab(url: String, id: String): CustomTabSessionState {
+        val tab = runningCustomTab(url, id)
+        return tab.copy(
+            content = tab.content.copy(
+                history = HistoryState(listOf(HistoryItem(title = "", uri = url))),
+            ),
+        )
+    }
+
+    @Test
+    fun `a Custom Tab another app opened on the cancelled page is found, as one it opened`() {
+        // Its first page: the extension reads no URL for a tab that showed none.
+        val firstLoad = BrowserState(
+            tabs = listOf(loaded("https://page.example/", id = "selected")),
+            customTabs = listOf(runningCustomTab("https://assigned.example/", id = "ct")),
+            selectedTabId = "selected",
+        )
+
+        assertEquals(
+            ReportedSession.CustomTab("ct", openedByOtherApp = true),
+            resolveReportedSession(
+                firstLoad,
+                highlighted = false,
+                url = "https://assigned.example/",
+                tabUrl = null,
+            ),
+        )
+    }
+
+    @Test
+    fun `a Custom Tab is found by the page it shows`() {
+        val showing = BrowserState(
+            tabs = listOf(loaded("https://page.example/", id = "selected")),
+            customTabs = listOf(loadedCustomTab("https://assigned.example/a", id = "ct")),
+            selectedTabId = "selected",
+        )
+
+        assertEquals(
+            ReportedSession.CustomTab("ct", openedByOtherApp = true),
+            resolveReportedSession(
+                showing,
+                highlighted = false,
+                url = "https://assigned.example/b",
+                tabUrl = "https://assigned.example/a",
+            ),
+        )
+    }
+
+    @Test
+    fun `a Custom Tab WebLibre opened is found, but not as one another app opened`() {
+        val own = BrowserState(
+            customTabs = listOf(
+                runningCustomTab(
+                    "https://assigned.example/",
+                    id = "own",
+                    source = SessionState.Source.Internal.CustomTab,
+                ),
+            ),
+        )
+
+        assertEquals(
+            ReportedSession.CustomTab("own", openedByOtherApp = false),
+            resolveReportedSession(
+                own,
+                highlighted = false,
+                url = "https://assigned.example/",
+                tabUrl = null,
+            ),
+        )
+    }
+
+    @Test
+    fun `a browser tab and a Custom Tab on the same page are not guessed`() {
+        val both = state.copy(
+            customTabs = listOf(loadedCustomTab("https://news.example/", id = "ct")),
+        )
+
+        assertNull(
+            resolveReportedSession(
+                both,
+                highlighted = false,
+                url = "https://work.example/",
+                tabUrl = "https://news.example/",
+            ),
+        )
+    }
+
+    @Test
+    fun `a private Custom Tab on the same page leaves a browser tab's report alone`() {
+        val private = loadedCustomTab("https://news.example/", id = "private-ct").let {
+            it.copy(content = it.content.copy(private = true))
+        }
+        val withPrivate = state.copy(customTabs = listOf(private))
+
+        assertEquals(
+            ReportedSession.Tab("news"),
+            resolveReportedSession(
+                withPrivate,
+                highlighted = false,
+                url = "https://work.example/",
+                tabUrl = "https://news.example/",
+            ),
+        )
+    }
+
+    @Test
+    fun `two Custom Tabs on the same page are not guessed`() {
+        val two = BrowserState(
+            customTabs = listOf(
+                loadedCustomTab("https://assigned.example/", id = "ct-1"),
+                loadedCustomTab("https://assigned.example/", id = "ct-2"),
+            ),
+        )
+
+        assertNull(
+            resolveReportedSession(
+                two,
+                highlighted = false,
+                url = "https://assigned.example/next",
+                tabUrl = "https://assigned.example/",
+            ),
+        )
+    }
+
+    @Test
+    fun `a report for the highlighted tab is never a Custom Tab`() {
+        val withCustomTab = state.copy(
+            customTabs = listOf(loadedCustomTab("https://page.example/", id = "ct")),
+        )
+
+        assertEquals(
+            ReportedSession.Tab("selected"),
+            resolveReportedSession(
+                withCustomTab,
+                highlighted = true,
+                url = "https://work.example/",
+                tabUrl = "https://page.example/",
             ),
         )
     }

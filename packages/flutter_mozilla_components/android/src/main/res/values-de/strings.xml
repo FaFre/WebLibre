@@ -31,4 +31,5 @@
     <string name="weblibre_frozen_window_title">Sein Container ist eingefroren</string>
     <string name="weblibre_frozen_window_message">Nichts davon lädt, und seine Websites können nicht im Hintergrund laufen, bis der Container in WebLibre fortgesetzt wird.</string>
     <string name="weblibre_frozen_window_open">WebLibre zum Fortsetzen öffnen</string>
+    <string name="weblibre_blocked_navigation_notice">%1$s kann in diesem Fenster nicht geöffnet werden</string>
 </resources>

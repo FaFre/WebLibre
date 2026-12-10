@@ -1151,14 +1151,31 @@ object ContainerProxyFeature {
                     val url = details.getString("url")
                     val tabUrl = details.tryGetString("tabUrl")
                     val startUrl = details.tryGetString("startUrl")
+                    val blocked = details.getBoolean("blocked")
+                    val strict = details.optBoolean("strict", false)
                     runOnUiThread {
-                        val tabId = resolveReportedTabId(
+                        val session = resolveReportedSession(
                             components.core.store.state,
                             highlighted = highlighted,
                             url = url,
                             tabUrl = tabUrl,
                             startUrl = startUrl,
                         )
+                        if (session is ReportedSession.CustomTab) {
+                            // The app's reopen is for browser tabs. A Custom Tab
+                            // another app opened says so in its window instead.
+                            // A strict block is left silent, as is any other
+                            // Custom Tab or web app window: a browser tab shows
+                            // a strict block without opening the site anywhere,
+                            // and the others are not settled yet.
+                            if (session.openedByOtherApp && blocked && !strict) {
+                                BlockedCustomTabNavigations.put(session.id, url)
+                            } else {
+                                logger.debug("Cancelled navigation in custom tab ${session.id} not shown")
+                            }
+                            return@runOnUiThread
+                        }
+                        val tabId = session?.id
                         if (tabId == null && !highlighted) {
                             logger.warn(
                                 "Cancelled background navigation matches no single tab; not reported"
@@ -1172,8 +1189,8 @@ object ContainerProxyFeature {
                                 tabId = tabId,
                                 originUrl = details.tryGetString("originUrl"),
                                 url = url,
-                                blocked = details.getBoolean("blocked"),
-                                strict = details.optBoolean("strict", false)
+                                blocked = blocked,
+                                strict = strict
                             )
                         ) { _ -> }
                     }

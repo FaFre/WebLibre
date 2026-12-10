@@ -114,4 +114,6 @@
     <string name="weblibre_frozen_window_message">Nothing of it loads, and its sites cannot run in the background, until the container is resumed in WebLibre.</string>
     <!-- Button in a web app or custom tab window whose container is frozen: opens the page in WebLibre, where the container can be resumed. -->
     <string name="weblibre_frozen_window_open">Open WebLibre to resume</string>
+    <!-- Notice in a custom tab window another app opened, when WebLibre did not load a page there because the site is assigned to one of the user's containers. %1$s is the site's host name, such as example.com. Its button ("Open in browser") opens the page's address in WebLibre as a new page; a form the page was sending is not sent again. Keep it short: the notice has two lines in a narrow window. -->
+    <string name="weblibre_blocked_navigation_notice">%1$s can\'t open in this window</string>
 </resources>

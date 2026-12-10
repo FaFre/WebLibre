@@ -6,6 +6,7 @@
 
 package eu.weblibre.flutter_mozilla_components
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -26,6 +27,7 @@ import com.mikepenz.iconics.typeface.library.community.material.CommunityMateria
 import com.mikepenz.iconics.utils.colorInt
 import com.mikepenz.iconics.utils.sizeDp
 import eu.weblibre.flutter_mozilla_components.activities.ExternalAppBrowserActivity
+import eu.weblibre.flutter_mozilla_components.feature.BlockedNavigationNoticeFeature
 import eu.weblibre.flutter_mozilla_components.feature.ContainerCustomTabWindowFeature
 import eu.weblibre.flutter_mozilla_components.feature.PwaWindowFeature
 import eu.weblibre.flutter_mozilla_components.widget.CustomTabToolbar
@@ -56,6 +58,8 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), UserInteractionHandler
     private val contextMenuFeature = ViewBoundFeatureWrapper<ContextMenuFeature>()
     private val hideToolbarFeature = ViewBoundFeatureWrapper<WebAppHideToolbarFeature>()
     private val windowFeature = ViewBoundFeatureWrapper<LifecycleAwareFeature>()
+    private val blockedNavigationNoticeFeature =
+        ViewBoundFeatureWrapper<BlockedNavigationNoticeFeature>()
 
     private var customTabToolbar: CustomTabToolbar? = null
 
@@ -348,17 +352,33 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), UserInteractionHandler
         sessionFeature?.get()?.release()
 
         // Send ACTION_VIEW intent with URL to MainActivity so Flutter shows the Open URL dialog
-        val mainIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
-            setClassName(activity, "eu.weblibre.gecko.MainActivity")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            putExtra(PRIVATE_BROWSING_MODE, isPrivateCustomTab)
-        }
-        activity.startActivity(mainIntent)
+        activity.startActivity(browserViewIntent(activity, url, isPrivateCustomTab))
 
         // Remove the custom tab session (don't migrate it)
         components.useCases.customTabsUseCases.remove(sessionId)
 
         activity.finishAndRemoveTask()
+    }
+
+    /**
+     * Opens [url] in the browser as a link from outside: as the settings for
+     * those say (the Open Link sheet with Prompt, a private tab with Private),
+     * and privately when [private].
+     *
+     * Without [containerMode], a bare `VIEW` opens in no container. With
+     * `use-selected`, a site assigned to a container opens there (the Flutter
+     * side's `IntentContainerMode`).
+     */
+    private fun browserViewIntent(
+        context: Context,
+        url: String,
+        private: Boolean,
+        containerMode: String? = null,
+    ) = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
+        setClassName(context, "eu.weblibre.gecko.MainActivity")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        putExtra(PRIVATE_BROWSING_MODE, private)
+        containerMode?.let { putExtra(PwaConstants.EXTRA_SHORTCUT_CONTAINER_MODE, it) }
     }
 
     private fun shareCurrentUrl(sessionId: String) {
@@ -400,6 +420,29 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), UserInteractionHandler
             } else {
                 ContainerCustomTabWindowFeature(activity, components, sessionId)
             },
+            owner = this,
+            view = view,
+        )
+
+        // A page the container extension did not let load here: said in the
+        // window, and offered to the browser, where the site's assignment
+        // places it.
+        blockedNavigationNoticeFeature.set(
+            feature = BlockedNavigationNoticeFeature(
+                rootView = view,
+                sessionId = sessionId,
+                openInBrowser = { url ->
+                    val private = store.state.findCustomTab(sessionId)?.content?.private ?: false
+                    activity.startActivity(
+                        browserViewIntent(
+                            activity,
+                            url,
+                            private,
+                            PwaConstants.SHORTCUT_CONTAINER_MODE_USE_SELECTED,
+                        ),
+                    )
+                },
+            ),
             owner = this,
             view = view,
         )

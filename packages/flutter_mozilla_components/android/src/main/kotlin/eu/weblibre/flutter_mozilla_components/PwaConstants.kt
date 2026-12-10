@@ -31,6 +31,7 @@ object PwaConstants {
     // Shortcut container mode values
     const val SHORTCUT_CONTAINER_MODE_SPECIFIC = "specific"
     const val SHORTCUT_CONTAINER_MODE_UNASSIGNED = "unassigned"
+    const val SHORTCUT_CONTAINER_MODE_USE_SELECTED = "use-selected"
 
     // Profile and file paths
     const val PROFILE_MAPPING_PREFS = "pwa_profile_mapping"
