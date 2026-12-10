@@ -2158,7 +2158,11 @@ class TabRepository extends _$TabRepository {
   /// The extension cancels the request natively and reports it here, for a
   /// background tab too. Nothing else retries it, so a report this drops
   /// leaves the tab sitting on a navigation that will never happen.
-  Future<void> _handleSiteAssignment(ContainerSiteAssignment event) async {
+  ///
+  /// The site assignment listener in [build]; a method so that tests can call
+  /// it.
+  @visibleForTesting
+  Future<void> handleSiteAssignment(ContainerSiteAssignment event) async {
     // Strict-mode blocks have no destination container to re-open into; the
     // navigation was already cancelled natively and the user is notified via
     // a snackbar (see the strict-block listener in the app shell). Nothing
@@ -2293,24 +2297,39 @@ class TabRepository extends _$TabRepository {
         if (!isCurrentRequest()) return;
         final staysUnfocused = selectedTabId != currentTabState.id;
 
-        Future<String> openInAssignedContainer([Uri? url]) => addTab(
+        // The source stays the new tab's parent (the tree, and the way back
+        // when it closes), and by default its referrer, as for the link the
+        // user followed in it.
+        Future<String> openInAssignedContainerFrom({
+          Uri? url,
+          bool parentIsReferrer = true,
+        }) => addTab(
           url: url ?? uri,
           tabMode: currentTabState.tabMode,
           containerSelection: TabContainerSelection.specific(containerData),
           parentId: currentTabState.id,
           selectTab: !staysUnfocused,
+          parentIsReferrer: parentIsReferrer,
         );
+
+        Future<String> openInAssignedContainer([Uri? url]) =>
+            openInAssignedContainerFrom(url: url);
 
         if (historyIsEmpty && !locked) {
           // A replacement: the new tab takes the old one's place, in a split
           // pair too — unless the original turned out to be locked, when the
           // slot stays with it.
+          //
+          // Not as its referrer: the source has no page of its own to refer
+          // from, and it closes right after the open returns. Gecko runs the
+          // new tab's load a moment later, finds no referrer window and
+          // drops the load, leaving the replacement blank.
           await splitView.carryOver(
             currentTabState.id,
             () async => (await replaceTabOpeningFirst(
               oldTabId: currentTabState.id,
               focused: !staysUnfocused,
-              open: openInAssignedContainer,
+              open: () => openInAssignedContainerFrom(parentIsReferrer: false),
               selectedTabId: _tabsService.getSelectedTabId,
               closeOld: (newTabId) =>
                   _closeReplacedTab(currentTabState.id, newTabId),
@@ -2758,7 +2777,7 @@ class TabRepository extends _$TabRepository {
     final containerSiteAssignementSub = eventSerivce.siteAssignementEvent
         .listen(
           (event) async {
-            await _handleSiteAssignment(event);
+            await handleSiteAssignment(event);
           },
           onError: (Object error, StackTrace stackTrace) {
             logger.e(
