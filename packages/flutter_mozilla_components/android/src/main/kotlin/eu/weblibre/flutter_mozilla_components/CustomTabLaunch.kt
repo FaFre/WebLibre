@@ -33,16 +33,19 @@ internal fun launchCustomTab(
     config: CustomTabConfig,
     register: (tabId: String) -> Unit,
 ): String {
+    val store = components.core.store
     val tab = createCustomTab(
         url = url,
         contextId = contextId,
         config = config,
         source = SessionState.Source.Internal.CustomTab,
         private = private,
+        // The browser-wide default, as AC's `AddCustomTabUseCase` gives every
+        // Custom Tab an app opens.
+        desktopMode = store.state.desktopMode,
     )
     register(tab.id)
 
-    val store = components.core.store
     store.dispatch(CustomTabListAction.AddCustomTabAction(tab))
     try {
         activity.startActivity(

@@ -26,7 +26,6 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolat
 /// [containerId]'s tabs in them, that are the container's alone as the
 /// engine runs them. Not a group whose data another container's tabs use,
 /// though no row shows it shared yet: one the engine runs a tab in that
-///
 /// the user moved out of the container before its tab mode arrived
 /// ([TabDao.tabIdsChosenOutside]), or whose row is in another container or in
 /// none (a notification window its click's approval filed elsewhere, its tab

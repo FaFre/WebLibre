@@ -1291,9 +1291,9 @@ class TabRepository extends _$TabRepository {
 
   /// Closes [tabs], the tabs of [container] (as `getContainerTabsData` read
   /// them), runs [whileClosed] with the isolation contexts no tab outside
-  /// [container] uses (read just before the close: the reopened isolated
-  /// tabs come back into them, so their data is cleared with the
-  /// container's), with no tab moving from the close until [whileClosed] is
+  /// [container] uses and no web app or Custom Tab window runs in (read just
+  /// before the close: the reopened isolated tabs come back into them, so
+  /// their data is cleared with the container's), with no tab moving from the close until [whileClosed] is
   /// done. That read, and the close, run under a hold of the storage the
   /// clear may delete ([ContainerMembershipGate.holdClearing]), taken first,
   /// which refuses an open into it and waits for one let in before: the read
@@ -1409,7 +1409,7 @@ class TabRepository extends _$TabRepository {
             // or its click's hold filed elsewhere), nor one held for another
             // container, nor one whose membership is a guess native's holds
             // cannot settle now: that tab goes on using its data.
-            final ownedContexts = await groupsOnlyInContainerAsRun(
+            final asRun = await groupsOnlyInContainerAsRun(
               tabDao,
               _tabsService,
               container.id,
@@ -1424,6 +1424,17 @@ class TabRepository extends _$TabRepository {
                 ref.read(isolationHoldsProvider.notifier),
               ),
             );
+            // Nor one a web app or Custom Tab window runs in, which is no
+            // tab and goes on using its data: a group's cleanup keeps that
+            // while the window is open, and a deletion waits for it. Its
+            // tabs come back into it, its data kept.
+            final ownedContexts = [
+              for (final contextId in asRun)
+                if ((await _tabsService.getCustomTabIdsInContexts([
+                  contextId,
+                ])).isEmpty)
+                  contextId,
+            ];
             final result = await closeTabs([
               for (final tab in tabs)
                 if (stillHere.contains(tab.id)) tab.id,

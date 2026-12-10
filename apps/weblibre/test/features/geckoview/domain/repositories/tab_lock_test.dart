@@ -3879,6 +3879,36 @@ void main() {
       );
     });
 
+    test('keeps the data of an isolation group a web app window runs in, '
+        'which the reopened tab comes back into', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      await addTab(
+        'iso-app',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_app'),
+      );
+      native.customTabContextOf['pwa'] = 'iso1_app';
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g', 'iso1_app']);
+      List<String>? owned;
+
+      await repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (contexts) async => owned = contexts,
+      );
+
+      expect(owned, ['iso1_g']);
+      expect(
+        native.added.map((tab) => tab.contextId),
+        containsAll(['iso1_g', 'iso1_app']),
+      );
+    });
+
     test('reads which isolation groups are its own under the hold of the '
         'storage the clear may delete: an open let in before, which shares '
         "one with another container, is waited for, and that group's data "
