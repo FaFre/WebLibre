@@ -6,11 +6,14 @@
 
 package eu.weblibre.flutter_mozilla_components.notifications
 
+import android.app.Notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.util.concurrent.Executor
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Deferred
@@ -67,9 +70,9 @@ class ProfileWebNotificationsTest {
     }
 
     /** GeckoView builds these itself; a mock with its final fields set is enough to read them. */
-    private fun geckoNotification(): GeckoWebNotification {
+    private fun geckoNotification(tag: String = "chat"): GeckoWebNotification {
         val notification = mock(GeckoWebNotification::class.java)
-        listOf("tag" to "chat", "origin" to ORIGIN).forEach { (name, value) ->
+        listOf("tag" to tag, "origin" to ORIGIN).forEach { (name, value) ->
             GeckoWebNotification::class.java.getDeclaredField(name).apply { isAccessible = true }
                 .set(notification, value)
         }
@@ -77,16 +80,16 @@ class ProfileWebNotificationsTest {
     }
 
     /** A notification of a web extension, which needs no site permission. */
-    private fun notification(title: String) = WebNotification(
+    private fun notification(title: String, tag: String = "chat") = WebNotification(
         title = title,
-        tag = "chat",
+        tag = tag,
         body = null,
         sourceUrl = null,
         iconUrl = null,
         direction = null,
         lang = null,
         requireInteraction = false,
-        engineNotification = geckoNotification(),
+        engineNotification = geckoNotification(tag),
         triggeredByWebExtension = true,
         privateBrowsing = false,
         actions = arrayOf(WebNotificationAction("reply", "Reply")),
@@ -120,6 +123,26 @@ class ProfileWebNotificationsTest {
 
         assertEquals(listOf("first"), shownTitles())
         assertTrue(shown.answer())
+    }
+
+    // Android bundles an app's notifications that have no group of their own
+    // (a web app's site controls, Tor's, a download's), and a tap on the
+    // collapsed bundle only opens the app: the site's click never reaches
+    // Gecko (D10). Up to Android 15 a group of its own with no summary keeps a
+    // posting out of that bundle. From Android 16, with forced grouping on,
+    // Android bundles such groups as well, so this checks what is posted, not
+    // what Android shows.
+    @Test
+    fun `a posting has a group of its own, out of the bundle Android up to 15 makes of the app's ungrouped notifications`() {
+        delegate.onShowNotification(notification("first"))
+        delegate.onShowNotification(notification("second", tag = "news"))
+        runQueued()
+
+        val shown = notificationManager.activeNotifications.associate { it.tag to it.notification }
+        val chat = assertNotNull(shown.getValue("chat").group)
+        val news = assertNotNull(shown.getValue("news").group)
+        assertNotEquals(chat, news)
+        shown.values.forEach { assertEquals(0, it.flags and Notification.FLAG_GROUP_SUMMARY) }
     }
 
     @Test

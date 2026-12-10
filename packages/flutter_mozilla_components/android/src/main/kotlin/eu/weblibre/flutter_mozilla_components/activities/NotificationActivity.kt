@@ -96,19 +96,23 @@ class NotificationActivity : AppCompatActivity() {
             return
         }
 
-        val parked = PendingNotificationClicks.park(
-            PendingNotificationClicks.Click(
-                id = PendingNotificationClicks.newId(),
-                profileId = profileId,
-                tag = tap.notification.tag,
-                instance = tap.instance,
-                contextId = tap.notification.sessionContextId,
-                private = tap.notification.privateBrowsing,
-                action = tap.actionName,
-                engineNotification = tap.notification,
-            ),
+        val click = PendingNotificationClicks.Click(
+            id = PendingNotificationClicks.newId(),
+            profileId = profileId,
+            tag = tap.notification.tag,
+            instance = tap.instance,
+            contextId = tap.notification.sessionContextId,
+            private = tap.notification.privateBrowsing,
+            action = tap.actionName,
+            engineNotification = tap.notification,
         )
-        if (!parked) Log.i(TAG, "A web notification was tapped again before its first tap was delivered")
+        if (PendingNotificationClicks.park(click)) {
+            // Dart logs the take and the outcome under the same id: a tap
+            // parked here and never taken is told apart from one never parked.
+            Log.i(TAG, "Parked web notification tap ${click.id}")
+        } else {
+            Log.i(TAG, "A web notification was tapped again before its first tap was delivered")
+        }
     }
 
     private fun openApp() {

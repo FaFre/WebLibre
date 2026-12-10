@@ -204,6 +204,17 @@ class ProfileWebNotifications(
             }
 
             builder
+                // A group of its own, with no summary. Android bundles the
+                // app's ungrouped notifications (a web app's site controls,
+                // Tor's) once there are a few, and a tap on the collapsed
+                // bundle only opens WebLibre, so the site's click never
+                // reaches Gecko. Up to Android 15 a group keeps the posting
+                // out of that bundle. From Android 16, with forced grouping
+                // on, Android bundles groups without a summary too (and small
+                // groups with one), so there the same tap can still lose the
+                // click: this narrows the problem, it does not close it.
+                // Paired with the tag, so a replacement stays in it.
+                .setGroup(GROUP_PREFIX + tag)
                 .setSmallIcon(smallIcon)
                 .setContentTitle(title)
                 .setShowWhen(true)
@@ -263,6 +274,9 @@ class ProfileWebNotifications(
     companion object {
         /** AC's channel, so the user's settings for site notifications carry over. */
         const val CHANNEL_ID = "mozac.feature.webnotifications.generic.channel"
+
+        /** The group of a posting, followed by its tag; see [convertToAndroidNotification]. */
+        private const val GROUP_PREFIX = "eu.weblibre.web-notification:"
 
         /** Paired with the page's tag; AC's id, so a notification an older build posted is replaced, not doubled. */
         const val NOTIFICATION_ID = 1
