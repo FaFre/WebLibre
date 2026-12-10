@@ -159,62 +159,69 @@ class OpenSharedContent extends HookConsumerWidget {
         ? parsedDebouncedUrl.toString()
         : null;
 
-    useEffect(() {
-      if (containerSelectionTouched.value) {
-        return null;
-      }
+    useEffect(
+      () {
+        if (containerSelectionTouched.value) {
+          return null;
+        }
 
-      var cancelled = false;
+        var cancelled = false;
 
-      unawaited(
-        Future(() async {
-          ContainerData? resolved;
-          final containerRepo = ref.read(containerRepositoryProvider.notifier);
-
-          // Priority: explicit intent container (PWA shortcut) > site
-          // assignment for the URL > mode default.
-          if (containerMode == IntentContainerMode.specific &&
-              contextId != null &&
-              !isIsolatedContextId(contextId)) {
-            resolved = await containerRepo.getContainerByContextualIdentity(
-              contextId!,
+        unawaited(
+          Future(() async {
+            ContainerData? resolved;
+            final containerRepo = ref.read(
+              containerRepositoryProvider.notifier,
             );
-          } else {
-            if (selectionUrlKey != null && !keepSelectedContainer) {
-              final siteAssignedId = await containerRepo
-                  .siteAssignedContainerId(Uri.parse(selectionUrlKey));
-              if (siteAssignedId != null) {
-                resolved = await containerRepo.getContainerData(siteAssignedId);
+
+            // Priority: explicit intent container (PWA shortcut) > site
+            // assignment for the URL > mode default.
+            if (containerMode == IntentContainerMode.specific &&
+                contextId != null &&
+                !isIsolatedContextId(contextId)) {
+              resolved = await containerRepo.getContainerByContextualIdentity(
+                contextId!,
+              );
+            } else {
+              if (selectionUrlKey != null && !keepSelectedContainer) {
+                final siteAssignedId = await containerRepo
+                    .siteAssignedContainerId(Uri.parse(selectionUrlKey));
+                if (siteAssignedId != null) {
+                  resolved = await containerRepo.getContainerData(
+                    siteAssignedId,
+                  );
+                }
               }
+
+              resolved ??= switch (containerMode) {
+                IntentContainerMode.useSelected => globalSelectedContainer,
+                IntentContainerMode.unassigned ||
+                IntentContainerMode.specific => null,
+              };
             }
 
-            resolved ??= switch (containerMode) {
-              IntentContainerMode.useSelected => globalSelectedContainer,
-              IntentContainerMode.unassigned ||
-              IntentContainerMode.specific => null,
-            };
-          }
+            if (cancelled ||
+                !context.mounted ||
+                containerSelectionTouched.value) {
+              return;
+            }
 
-          if (cancelled ||
-              !context.mounted ||
-              containerSelectionTouched.value) {
-            return;
-          }
+            selectedContainer.value = resolved;
+          }),
+        );
 
-          selectedContainer.value = resolved;
-        }),
-      );
-
-      return () {
-        cancelled = true;
-      };
-    }, [
-      containerMode,
-      contextId,
-      selectionUrlKey,
-      globalSelectedContainer,
-      keepSelectedContainer,
-    ]);
+        return () {
+          cancelled = true;
+        };
+      },
+      [
+        containerMode,
+        contextId,
+        selectionUrlKey,
+        globalSelectedContainer,
+        keepSelectedContainer,
+      ],
+    );
 
     final appLink = useCachedFuture(
       // ignore: discarded_futures useFuture

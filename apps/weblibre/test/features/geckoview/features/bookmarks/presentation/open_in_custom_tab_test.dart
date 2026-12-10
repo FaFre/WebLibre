@@ -21,12 +21,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
+import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
+import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 // Every API of gecko.g.dart shares one codec; this one is exported.
 const _codec = GeckoTrackingProtectionApi.pigeonChannelCodec;
@@ -43,6 +47,70 @@ ContainerData _container(String id) => ContainerData(
 
 final _home = _container('home');
 final _work = _container('work');
+
+/// Excludes history, with cookie isolation off: no Gecko context.
+final _quiet = ContainerData(
+  id: 'quiet',
+  name: 'quiet',
+  color: Colors.blue,
+  orderKey: 'quiet',
+  metadata: ContainerMetadata.withDefaults(excludeFromHistory: true),
+);
+
+/// Excludes history, with cookie isolation on.
+final _quietIsolated = ContainerData(
+  id: 'quiet-isolated',
+  name: 'quiet-isolated',
+  color: Colors.blue,
+  orderKey: 'quiet-isolated',
+  metadata: ContainerMetadata.withDefaults(
+    contextualIdentity: 'ctx-quiet-isolated',
+    excludeFromHistory: true,
+  ),
+);
+
+typedef _Opened = ({
+  Uri? url,
+  TabMode tabMode,
+  bool selectTab,
+  TabContainerSelection containerSelection,
+});
+
+class _RecordingTabs extends TabRepository {
+  _RecordingTabs(this.opened);
+
+  final List<_Opened> opened;
+
+  @override
+  void build() {}
+
+  @override
+  Future<String> addTab({
+    required TabMode tabMode,
+    Uri? url,
+    required bool selectTab,
+    bool startLoading = true,
+    String? parentId,
+    LoadUrlFlags flags = LoadUrlFlags.NONE,
+    Source source = Internal.newTab,
+    HistoryMetadataKey? historyMetadata,
+    Map<String, String>? additionalHeaders,
+    TabContainerSelection containerSelection =
+        const TabContainerSelection.useSelected(),
+    bool launchedFromIntent = false,
+    TabBackBehavior? onBackBehavior,
+    void Function(String tabId)? onCreated,
+    bool parentIsReferrer = true,
+  }) async {
+    opened.add((
+      url: url,
+      tabMode: tabMode,
+      selectTab: selectTab,
+      containerSelection: containerSelection,
+    ));
+    return 'tab-${opened.length}';
+  }
+}
 
 /// The containers by id, and the one `work.example` is assigned to.
 class _FakeContainers extends ContainerRepository {
@@ -162,8 +230,9 @@ void main() {
     );
   });
 
-  testWidgets('Home showing no container opens an unassigned site in none',
-      (tester) async {
+  testWidgets('Home showing no container opens an unassigned site in none', (
+    tester,
+  ) async {
     expect(
       await _openedIn(
         tester,
@@ -174,8 +243,9 @@ void main() {
     );
   });
 
-  testWidgets('an address without a host is never looked up as a site',
-      (tester) async {
+  testWidgets('an address without a host is never looked up as a site', (
+    tester,
+  ) async {
     expect(
       await _openedIn(
         tester,
@@ -184,5 +254,100 @@ void main() {
       ),
       'ctx-work',
     );
+  });
+
+  testWidgets('a container that excludes history and has its own context '
+      'still gets a Custom Tab, kept out by that context', (tester) async {
+    expect(
+      await _openedIn(
+        tester,
+        Uri.parse('https://other.example/'),
+        containerSelection: TabContainerSelection.preferred(_quietIsolated),
+      ),
+      'ctx-quiet-isolated',
+    );
+  });
+
+  testWidgets('a container that excludes history without a context of its '
+      'own gets a selected tab in it instead, and the browser shows it', (
+    tester,
+  ) async {
+    var customTabs = 0;
+    tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+      const BasicMessageChannel<Object?>(_openInCustomTab, _codec),
+      (message) async {
+        customTabs++;
+        return <Object?>[null];
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler(
+        const BasicMessageChannel<Object?>(_openInCustomTab, _codec),
+        null,
+      ),
+    );
+
+    final opened = <_Opened>[];
+    late BuildContext libraryContext;
+    late WidgetRef libraryRef;
+    final router = GoRouter(
+      initialLocation: '/library',
+      routes: [
+        GoRoute(
+          path: '/browser',
+          builder: (context, state) => const Text('browser'),
+        ),
+        GoRoute(
+          path: '/library',
+          builder: (context, state) => Consumer(
+            builder: (c, r, _) {
+              libraryContext = c;
+              libraryRef = r;
+              return const Text('library');
+            },
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          containerRepositoryProvider.overrideWith(_FakeContainers.new),
+          selectedContainerProvider.overrideWith(_SelectedHome.new),
+          tabRepositoryProvider.overrideWith(() => _RecordingTabs(opened)),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final url = Uri.parse('https://other.example/');
+    final result = await tester.runAsync(
+      () => openBookmarkInCustomTab(
+        libraryContext,
+        libraryRef.read,
+        url,
+        containerSelection: TabContainerSelection.preferred(_quiet),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(result, isTrue);
+    expect(customTabs, 0);
+    expect(opened, hasLength(1));
+    expect(opened.single.url, url);
+    expect(opened.single.tabMode, isA<RegularTabMode>());
+    expect(opened.single.selectTab, isTrue);
+    expect(switch (opened.single.containerSelection) {
+      SpecificContainerTabSelection(:final container) => container,
+      final other => fail('expected a specific container, got $other'),
+    }, _quiet);
+    expect(find.text('browser'), findsOneWidget);
   });
 }

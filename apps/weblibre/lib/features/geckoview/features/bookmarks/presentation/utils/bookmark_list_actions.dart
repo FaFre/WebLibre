@@ -167,6 +167,11 @@ Future<void> openBookmark(
 /// a tab: the proxy extension refuses a page loaded in another routing context
 /// than its site's, and the Custom Tab has no way back to the right one.
 ///
+/// A container that keeps its pages out of history but has no Gecko context
+/// of its own (cookie isolation off) gets a selected tab in it instead, and
+/// the browser shows it: native keeps a Custom Tab out of history only by its
+/// context, so the visit would be recorded there.
+///
 /// Returns whether it opened.
 Future<bool> openBookmarkInCustomTab(
   BuildContext context,
@@ -191,6 +196,26 @@ Future<bool> openBookmarkInCustomTab(
     UseSelectedContainerTabSelection() || OpenedFromTabContainerSelection() =>
       await read(selectedContainerProvider.notifier).fetchData(),
   };
+
+  if (container != null &&
+      container.metadata.excludeFromHistory &&
+      container.metadata.contextualIdentity == null) {
+    if (!context.mounted) return false;
+    final tabRepository = read(tabRepositoryProvider.notifier);
+    final selection = TabContainerSelection.specific(container);
+    final tabId = await openUnlessContainerRefuses(
+      context,
+      () => tabRepository.addTab(
+        url: url,
+        tabMode: TabMode.regular,
+        selectTab: true,
+        containerSelection: selection,
+      ),
+    );
+    if (tabId == null) return false;
+    if (context.mounted) const BrowserRoute().go(context);
+    return true;
+  }
 
   await GeckoBrowserService().openInCustomTab(
     url: url,
