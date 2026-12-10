@@ -80,7 +80,7 @@ Future<Map<String, Set<String?>>?> readHeldContexts(
   } catch (e, st) {
     logger.w(
       "Could not read native's isolation holds; the rows decide which "
-      'groups are the container\'s alone',
+      "groups are the container's alone",
       error: e,
       stackTrace: st,
     );
