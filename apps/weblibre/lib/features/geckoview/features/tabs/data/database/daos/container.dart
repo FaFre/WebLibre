@@ -86,6 +86,13 @@ class ContainerDao extends DatabaseAccessor<TabDatabase>
     return select(db.container);
   }
 
+  /// Every container's id; a watch of it, as of [allContainers], ignores tab
+  /// writes.
+  Selectable<String> containerIds() {
+    final query = selectOnly(db.container)..addColumns([db.container.id]);
+    return query.map((row) => row.read(db.container.id)!);
+  }
+
   Selectable<Color> getDistinctColors() {
     final query = db.selectOnly(db.container, distinct: true)
       ..addColumns([db.container.color])
@@ -287,6 +294,12 @@ class ContainerDao extends DatabaseAccessor<TabDatabase>
 
   Selectable<String?> excludedHistoryContextIds() {
     return db.definitionsDrift.excludedHistoryContextIds();
+  }
+
+  /// The containers excluded from history: their ids, and their contextual
+  /// identities.
+  Selectable<ExcludedHistoryContainersResult> excludedHistoryContainers() {
+    return db.definitionsDrift.excludedHistoryContainers();
   }
 
   SingleOrNullSelectable<ContainerData> getContainerByContextualIdentity(

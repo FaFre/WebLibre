@@ -31,12 +31,15 @@ import 'package:riverpod/experimental/persist.dart';
 import 'package:weblibre/data/database/functions/lexo_rank_functions.dart';
 import 'package:weblibre/data/database/functions/url_functions.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
+import 'package:weblibre/features/app_links/domain/services/app_link_policy_replication.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/tab.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
+import 'package:weblibre/features/geckoview/domain/providers/app_half_epoch.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/services/proxy_settings_replication.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/database.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_source.dart';
@@ -49,6 +52,8 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selec
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_holds.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
 import 'package:weblibre/features/proxy/data/proxy_connection.dart';
 import 'package:weblibre/features/proxy/domain/repositories/container_proxy.dart';
@@ -58,6 +63,7 @@ import 'package:weblibre/features/user/data/providers.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/proxy_routing_settings.dart';
 
+import '../../../../fake_isolation_holds_service.dart';
 import '../../../../fake_tab_lifecycle_service.dart';
 
 class _TestTabRepository extends TabRepository {
@@ -98,6 +104,8 @@ class _RecordingTabRepository extends TabRepository {
     TabBackBehavior? onBackBehavior,
     void Function(String tabId)? onCreated,
     bool parentIsReferrer = true,
+    FutureOr<bool> Function()? stillWanted,
+    String? routeOf,
   }) async {
     added.add((
       url: url,
@@ -175,6 +183,41 @@ class _Routing extends ContainerProxyRepository {
   }
 }
 
+/// Installs an isolation context's route when [_installed] says so, as the
+/// routing writer would answer, telling [_onWait] of each wait.
+class _IsolationRoutes extends ProxySettingsReplication {
+  _IsolationRoutes(this._installed, this._onWait);
+
+  final bool Function(String contextId) _installed;
+  final void Function(String contextId) _onWait;
+
+  @override
+  void build() {}
+
+  @override
+  Future<bool> waitUntilContextRouted(
+    String contextId, {
+    required ContainerData? container,
+    ({ProxyConnectionId? proxy})? groupRoute,
+    required Duration timeout,
+  }) async {
+    _onWait(contextId);
+    return _installed(contextId);
+  }
+}
+
+/// App-link protection is covered by its own tests.
+class _CoveredAppLinks extends AppLinkPolicyReplication {
+  @override
+  void build() {}
+
+  @override
+  Future<bool> waitUntilContextCovered(
+    String contextId, {
+    required Duration timeout,
+  }) async => true;
+}
+
 /// Every API of gecko.g.dart shares one codec; this one is exported.
 const _codec = GeckoTrackingProtectionApi.pigeonChannelCodec;
 const _customTabsChannel =
@@ -214,21 +257,31 @@ void main() {
   late GeckoEventService events;
   late int routingWaits;
   late List<List<String>> routingAsked;
+  late List<String> isolationRoutesAwaited;
   late ProviderContainer container;
   late Storage<String, String> storage;
+  late FakeIsolationHoldsService isolationHolds;
 
   ProviderContainer makeContainer({
     Map<String, TabState> states = const {},
     bool routingReady = true,
     bool routingCovers = true,
     Set<String> uncoveredContexts = const {},
+    Set<String> uninstalledIsolationRoutes = const {},
     Map<String, ProxyConnectionId?> isolationRoutes = const {},
     GeneralSettings? settings,
     bool recordOpenedTabs = false,
     void Function()? onRoutingAsked,
+
+    /// The tabs the engine runs, when a test asks native for them.
+    Set<String>? engineTabIds,
+
+    /// The contexts of those tabs, when a test asks native which run in one.
+    Map<String, String>? engineTabContexts,
   }) {
     routingWaits = 0;
     routingAsked = [];
+    isolationRoutesAwaited = [];
     final created = ProviderContainer(
       overrides: [
         tabDatabaseProvider.overrideWith((ref) => db),
@@ -256,6 +309,22 @@ void main() {
             },
           ),
         ),
+        proxySettingsReplicationProvider.overrideWith(
+          () => _IsolationRoutes(
+            (contextId) => !uninstalledIsolationRoutes.contains(contextId),
+            isolationRoutesAwaited.add,
+          ),
+        ),
+        appLinkPolicyReplicationProvider.overrideWith(_CoveredAppLinks.new),
+        nativeProcessTokenProvider.overrideWithValue(() async => 'process-1'),
+        geckoIsolationHoldsServiceProvider.overrideWithValue(isolationHolds),
+        appHalfEpochProvider.overrideWith(
+          (ref) => isolationHolds.appHalfEpoch(),
+        ),
+        isolationHoldsTimeoutsProvider.overrideWithValue((
+          load: const Duration(milliseconds: 200),
+          reply: const Duration(milliseconds: 100),
+        )),
         proxyRoutingSettingsRepositoryProvider.overrideWith(_ProxyRoutes.new),
         proxyRoutingSettingsWithDefaultsProvider.overrideWithValue(
           ProxyRoutingSettings.withDefaults(
@@ -263,6 +332,18 @@ void main() {
           ),
         ),
         riverpodDatabaseStorageProvider.overrideWith((ref) => storage),
+        if (engineTabIds != null)
+          engineTabIdsProvider.overrideWithValue(
+            () async => engineTabIds.toList(),
+          ),
+        if (engineTabContexts != null)
+          engineTabIdsInContextProvider.overrideWithValue(
+            (contextId) async => [
+              for (final MapEntry(key: id, value: context)
+                  in engineTabContexts.entries)
+                if (context == contextId) id,
+            ],
+          ),
       ],
     );
     addTearDown(created.dispose);
@@ -271,6 +352,7 @@ void main() {
 
   setUp(() {
     storage = Storage.inMemory();
+    isolationHolds = FakeIsolationHoldsService();
     db = TabDatabase(
       NativeDatabase.memory(
         setup: (database) {
@@ -571,20 +653,6 @@ void main() {
       );
       expect(gate().hasRegistrySnapshot(), isTrue);
     });
-
-    test('isolated tabs may come back into storage the freeze holds for the '
-        'container, and no other while it is frozen', () async {
-      await addContainer('work', contextId: 'ctx-work');
-      await addContainer('home', contextId: 'ctx-home');
-      native.restrict('work', ['ctx-work', 'iso1_kept']);
-
-      expect(await tabs().mayAddIsolatedTabs('work', ['iso1_kept']), isTrue);
-      expect(
-        await tabs().mayAddIsolatedTabs('work', ['iso1_kept', 'iso1_new']),
-        isFalse,
-      );
-      expect(await tabs().mayAddIsolatedTabs('home', ['iso1_new']), isTrue);
-    });
   });
 
   group('freeze', () {
@@ -605,6 +673,371 @@ void main() {
       expect(native.lastFreezeContexts, ['ctx-work', 'iso1_x']);
       expect(native.lastFreezeMembers, unorderedEquals(['a', 'iso']));
       expect(gate().isFrozen('work'), isTrue);
+    });
+
+    test('hands native the reserved context an isolated Custom Tab runs in, '
+        'whose window has the freeze refused', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      // Neither has a row: only their reservations know them. One runs a
+      // window; the other's window has closed.
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      await pending.reserve(['iso-ct'], 'work');
+      await pending.reserve(['iso-closed'], 'work');
+      _answerWindows({'ct': 'iso-ct'});
+
+      await service().freeze('work');
+
+      expect(native.lastFreezeContexts, ['ctx-work', 'iso-ct']);
+    });
+
+    test('ends the window a notification click held into it may still open '
+        'before it reads what runs there, and freezes one that click opened '
+        'with the container, its row there or not', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      // Two taps in groups with no tab left: one whose worker has not opened
+      // its window yet, one whose window runs, no row of it arrived.
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final waiting = await pending.reserveClick('iso-waiting', 'work');
+      pending.awaitClickWindow(waiting, const Duration(minutes: 1));
+      final opened = await pending.reserveClick('iso-opened', 'work');
+      pending.awaitClickWindow(opened, const Duration(minutes: 1));
+      isolationHolds.recordTab(opened.holdId, 'window');
+
+      await service().freeze('work');
+
+      // No window opens on the first from now on: native ended its hold.
+      expect(isolationHolds.holds.keys, [opened.holdId]);
+      expect(pending.isOpening('iso-waiting'), isFalse);
+      expect(native.lastFreezeContexts, ['ctx-work', 'iso-opened']);
+      expect(native.lastFreezeMembers, unorderedEquals(['a', 'window']));
+    });
+
+    test(
+      "refuses to freeze a click window's group whose rows put a tab in "
+      'another container: frozen by the context, that tab would be too',
+      () async {
+        await addContainer('work', contextId: 'ctx-work');
+        await addContainer('home', contextId: 'ctx-home');
+        await addTab('a', containerId: 'work');
+        // The group's other tab is in another container now; the window
+        // the click opened there has no row yet.
+        await addTab(
+          'sibling',
+          containerId: 'home',
+          mode: TabMode.isolated('iso-shared'),
+        );
+        final pending = container.read(
+          pendingIsolationContextsProvider.notifier,
+        );
+        final opened = await pending.reserveClick('iso-shared', 'work');
+        pending.awaitClickWindow(opened, const Duration(minutes: 1));
+        isolationHolds.recordTab(opened.holdId, 'window');
+
+        final outcome = await service().freeze('work');
+
+        expect(outcome, FreezeUnavailable(FreezeUnavailability.sharedStorage));
+        expect(native.lastFreezeContexts, isNull);
+      },
+    );
+
+    test('refuses a new parent in another container for one of its tabs '
+        'while it freezes them: the tab would be frozen in the container the '
+        'user put it in', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'work');
+      await addTab('p', containerId: 'home');
+      final tabData = container.read(tabDataRepositoryProvider.notifier);
+      native.freezeGate = Completer<void>();
+
+      final freezing = service().freeze('work');
+      while (native.lastFreezeMembers == null) {
+        await pumpEventQueue();
+      }
+      expect(native.lastFreezeMembers, ['a']);
+      final reparent = await tabData.setTabParent(tabId: 'a', newParentId: 'p');
+      native.freezeGate!.complete();
+
+      expect(reparent, isFalse);
+      expect(await freezing, isA<FreezeAttempted>());
+      expect(await db.tabDao.getTabContainerId('a').getSingleOrNull(), 'work');
+    });
+
+    test('refuses to freeze a group a tab of the container runs in when the '
+        'window a click opened there was moved out before its tab mode '
+        'arrived: frozen by the context, that window would be too', () async {
+      container = makeContainer(
+        states: {
+          'window': TabState.$default('window').copyWith(contextId: 'iso-w'),
+        },
+      );
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'work');
+      await addTab(
+        'sibling',
+        containerId: 'work',
+        mode: TabMode.isolated('iso-w'),
+      );
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final opened = await pending.reserveClick('iso-w', 'work');
+      pending.awaitClickWindow(opened, const Duration(minutes: 1));
+      isolationHolds.recordTab(opened.holdId, 'window');
+      // Filed in the container by its click, then moved by the user before
+      // the tab list's sync writes its tab mode.
+      await addTab('window', containerId: 'work');
+      await db.tabDao.recordingContainerChoices({
+        'window',
+      }, () => db.tabDao.assignContainer('window', containerId: 'home'));
+      expect(await service().contextsOf('work', 'ctx-work'), [
+        'ctx-work',
+        'iso-w',
+      ], reason: 'what the rows say before the tab mode arrives');
+
+      final outcome = await service().freeze('work');
+
+      expect(outcome, FreezeUnavailable(FreezeUnavailability.sharedStorage));
+      expect(native.lastFreezeContexts, isNull);
+    });
+
+    test('hands native the context of an isolated Custom Tab an earlier Dart '
+        'run opened, which native holds', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      // Flutter was recreated since; this run has not read the holds yet.
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-ct',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.process,
+        ),
+      );
+      _answerWindows({'ct': 'iso-ct'});
+
+      await service().freeze('work');
+
+      expect(native.lastFreezeContexts, ['ctx-work', 'iso-ct']);
+    });
+
+    test(
+      'first files a tab an earlier Dart run opened into it, which its '
+      "opener's container still lists, and freezes it with the container",
+      () async {
+        container = makeContainer(engineTabIds: {'restarted'});
+        await addContainer('work', contextId: 'ctx-work');
+        await addContainer('home', contextId: 'ctx-home');
+        await addTab('a', containerId: 'work');
+        isolationHolds.seed(
+          IsolationHold(
+            holdId: 'open:earlier',
+            contextId: 'iso-new',
+            containerId: 'work',
+            lifetime: IsolationHoldLifetime.open,
+            tabId: 'restarted',
+          ),
+        );
+        // Filed with its opener by the tab list's reconciliation.
+        await addTab(
+          'restarted',
+          containerId: 'home',
+          mode: TabMode.isolated('iso-new'),
+        );
+
+        final outcome = await service().freeze('work');
+
+        expect(outcome, isA<FreezeAttempted>());
+        expect(native.lastFreezeContexts, ['ctx-work', 'iso-new']);
+        expect(native.lastFreezeMembers, unorderedEquals(['a', 'restarted']));
+      },
+    );
+
+    test('waits, freezing nothing, while a tab an earlier Dart run opened '
+        'into it runs without its row there', () async {
+      container = makeContainer(engineTabIds: {'restarted'});
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+
+      expect(await service().freeze('work'), const FreezeBusy());
+      expect(native.lastFreezeContexts, isNull);
+    });
+
+    test('waits, freezing nothing, while a window a closed tab opened runs '
+        'with no row on the route its open still gives it there', () async {
+      container = makeContainer(
+        engineTabIds: {'window'},
+        engineTabContexts: {'window': 'iso-new'},
+      );
+      _answerWindows(const {});
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'closed',
+        ),
+      );
+      // An earlier Dart run's open: its tab, decided in this container,
+      // closed, and a window it opened runs on, whose event has not arrived.
+      await addTab(
+        'closed',
+        containerId: 'work',
+        mode: TabMode.isolated('iso-new'),
+      );
+      await db.tabDao.recordOpensDecided(['closed']);
+      await (db.delete(db.tab)..where((tab) => tab.id.equals('closed'))).go();
+
+      expect(await service().freeze('work'), const FreezeBusy());
+      expect(native.lastFreezeContexts, isNull);
+
+      // Its row arrives, filed in the container: the freeze takes it from
+      // there.
+      await addTab(
+        'window',
+        containerId: 'work',
+        mode: TabMode.isolated('iso-new'),
+      );
+      await pumpEventQueue();
+      expect(await service().freeze('work'), isNot(const FreezeBusy()));
+      expect(native.lastFreezeContexts, contains('iso-new'));
+    });
+
+    test("waits no longer than the holds' load timeout for a filing a running "
+        'move holds up', () async {
+      container = makeContainer(engineTabIds: {'restarted'});
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+      await addTab(
+        'restarted',
+        containerId: 'home',
+        mode: TabMode.isolated('iso-new'),
+      );
+      final moving = Completer<void>();
+      final move = container
+          .read(tabDataRepositoryProvider.notifier)
+          .whileNoTabMoves(() => moving.future);
+
+      expect(
+        await service().freeze('work').timeout(const Duration(seconds: 5)),
+        const FreezeBusy(),
+      );
+      expect(native.lastFreezeContexts, isNull);
+
+      moving.complete();
+      await move;
+      await pumpEventQueue();
+      expect(
+        await db.tabDao.getTabContainerId('restarted').getSingleOrNull(),
+        'work',
+      );
+    });
+
+    test("waits, freezing nothing, for a container a tab an earlier Dart run "
+        'opened into another is still filed in, while a move holds its filing '
+        'up', () async {
+      container = makeContainer(engineTabIds: {'restarted'});
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'home');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+      await addTab(
+        'restarted',
+        containerId: 'home',
+        mode: TabMode.isolated('iso-new'),
+      );
+      final moving = Completer<void>();
+      final move = container
+          .read(tabDataRepositoryProvider.notifier)
+          .whileNoTabMoves(() => moving.future);
+
+      expect(await service().freeze('home'), const FreezeBusy());
+      expect(native.lastFreezeContexts, isNull);
+
+      moving.complete();
+      await move;
+      await pumpEventQueue();
+      expect(
+        await db.tabDao.getTabContainerId('restarted').getSingleOrNull(),
+        'work',
+      );
+    });
+
+    test('a tab an earlier Dart run opened into a container whose deletion '
+        'kept it out is filed there once the deletion ends, refused or '
+        'not', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+      await addTab(
+        'restarted',
+        containerId: 'home',
+        mode: TabMode.isolated('iso-new'),
+      );
+      Future<String?> containerOfTab() =>
+          db.tabDao.getTabContainerId('restarted').getSingleOrNull();
+
+      // A deletion of it runs, and is refused (a locked tab, say).
+      await gate().whileDeleting<void>('work', () async {
+        await container
+            .read(pendingIsolationContextsProvider.notifier)
+            .settleOpens();
+        expect(await containerOfTab(), 'home');
+      });
+      await pumpEventQueue();
+
+      expect(await containerOfTab(), 'work');
+    });
+
+    test("is refused, freezing nothing, while native's isolation holds cannot "
+        'be read', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      isolationHolds.unreachable = true;
+
+      expect(
+        await service().freeze('work'),
+        FreezeUnavailable(FreezeUnavailability.windowsUnknown),
+      );
+      expect(native.lastFreezeContexts, isNull);
     });
 
     test('a container deleted before the reservation is missing, and '
@@ -957,6 +1390,26 @@ void main() {
       expect(native.calls, isEmpty);
     });
 
+    test("waits for an isolated tab's own route to be installed: one opened "
+        'while frozen did not, and the installed routing would answer for it '
+        'by the general route', () async {
+      container = makeContainer(uninstalledIsolationRoutes: {'iso1_new'});
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_new'),
+      );
+      native.restrict('work', ['ctx-work', 'iso1_new']);
+
+      expect(await service().resume('work'), const ResumeRoutingNotReady());
+      expect(isolationRoutesAwaited, ['iso1_new']);
+      // Native's check of the installed routing was not asked about it.
+      expect(routingAsked.expand((ids) => ids), isNot(contains('iso1_new')));
+      expect(native.calls, isEmpty);
+      expect(gate().isFrozen('work'), isTrue);
+    });
+
     test('is refused while a frozen container shares its storage, and goes '
         'ahead once that one is resumed', () async {
       // After a damaged registry, an isolation group of two containers is
@@ -1076,6 +1529,27 @@ void main() {
       expect((outcome as ResumeAttempted).resumed, isTrue);
       expect(native.calls, ['resume work -']);
     });
+
+    test(
+      "gives an isolation group a web app keeps, without a tab, its "
+      "container's route, and lifts it only once that is installed",
+      () async {
+        container = makeContainer(uninstalledIsolationRoutes: {'iso1_app'});
+        await addContainer('work', contextId: 'ctx-work');
+        native.restrict('work', ['ctx-work', 'iso1_app']);
+        _answerWindows({'pwa': 'iso1_app'});
+
+        expect(await service().resume('work'), const ResumeRoutingNotReady());
+        // No row carries it: the route is held for the container, and waited
+        // for, not the general route both snapshots would agree on.
+        expect(container.read(pendingIsolationContextsProvider), {
+          'iso1_app': {'work'},
+        });
+        expect(isolationRoutesAwaited, ['iso1_app']);
+        expect(native.calls, isNot(contains('resume work -')));
+        expect(gate().isFrozen('work'), isTrue);
+      },
+    );
 
     test('remembers the container of an isolation group it lifts without a '
         'tab, whose record named it until then', () async {
@@ -1758,6 +2232,8 @@ void main() {
         (await owners().lastContainersOf('iso1_x'))?.map((c) => c?.id),
         unorderedEquals(['work', 'home']),
       );
+      // Either would be a guess, that routes the group as that container.
+      expect(await owners().containerOwning('iso1_x'), isNull);
     });
 
     test('know a group whose last tabs were in no container', () async {
@@ -1805,6 +2281,231 @@ void main() {
         'watched', () async {
       expect(await owners().containerOwning('iso1_x'), isNull);
       expect(await owners().lastContainersOf('iso1_x'), isNull);
+    });
+
+    InstalledWebAppStorages installs() =>
+        container.read(installedWebAppStoragesProvider.notifier);
+
+    /// An install of a web app in isolation group [contextId], which native
+    /// pins unless [pinned] is false.
+    Future<bool> installApp(
+      String contextId, {
+      required bool newContext,
+      bool pinned = true,
+    }) => installs().install(
+      contextId,
+      newContext: newContext,
+      pin: () async => pinned,
+    );
+
+    /// A new Dart run on the same profile storage and tab database.
+    Future<void> restart() async {
+      await pumpEventQueue();
+      container.dispose();
+      container = makeContainer();
+    }
+
+    // A web app installed in a new isolated context runs in a group no tab
+    // ever had: without its install's record, a tap on one of its
+    // notifications was refused as a group whose containers are not known.
+    test('know the group of a web app installed in a new isolated context, '
+        'also after a restart: it is in no container', () async {
+      await installApp('iso1_app', newContext: true);
+
+      expect(await owners().lastContainersOf('iso1_app'), [null]);
+      expect(await owners().containerOwning('iso1_app'), isNull);
+
+      await restart();
+
+      expect(await owners().hasTabs('iso1_app'), isFalse);
+      expect(await owners().lastContainersOf('iso1_app'), [null]);
+      expect(await owners().containerOwning('iso1_app'), isNull);
+    });
+
+    test("know the containers of a web app's group installed from its tabs "
+        'once they closed, also after a restart', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_x'),
+      );
+      await installApp('iso1_x', newContext: false);
+      await closeAllTabs();
+
+      await restart();
+
+      expect((await owners().lastContainersOf('iso1_x'))?.map((c) => c?.id), [
+        'work',
+      ]);
+      expect((await owners().containerOwning('iso1_x'))?.id, 'work');
+    });
+
+    test("check a web app's group against its last tabs' containers as well "
+        "as its install's, and name no owner of both", () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await installApp('iso1_app', newContext: true);
+      // A tab its window opened, filed in a container, closed again.
+      await addTab(
+        'opened',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_app'),
+      );
+      await closeAllTabs();
+
+      expect(
+        (await owners().lastContainersOf('iso1_app'))?.map((c) => c?.id),
+        unorderedEquals([null, 'work']),
+      );
+      // Its window took the general route, the tab the work container's: a
+      // hold into either would route the group as that one.
+      expect(await owners().containerOwning('iso1_app'), isNull);
+    });
+
+    test("keep a web app's group once its data is deleted: its window opens "
+        'it again', () async {
+      await installApp('iso1_app', newContext: true);
+
+      owners().forget('iso1_app');
+
+      expect(await owners().lastContainersOf('iso1_app'), [null]);
+    });
+
+    test('do not know the group of a web app installed before installs were '
+        'recorded, or in another profile', () async {
+      await installApp('iso1_other', newContext: true);
+
+      expect(await owners().lastContainersOf('iso1_app'), isNull);
+      expect(await owners().containerOwning('iso1_app'), isNull);
+    });
+
+    Future<Map<String, Set<String?>>> recorded() =>
+        container.read(installedWebAppStoragesProvider.future);
+
+    // The sheet's Inherit names the tab's group: with no tab of it to read
+    // the containers from, "in no container" would be a guess.
+    test(
+      'leave the group of a web app inherited from no tab unknown',
+      () async {
+        expect(await installApp('iso1_x', newContext: false), isTrue);
+
+        expect(await recorded(), isEmpty);
+        expect(await owners().lastContainersOf('iso1_x'), isNull);
+      },
+    );
+
+    test('put back what an install native refused recorded', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'work', mode: TabMode.isolated('iso1_x'));
+
+      expect(
+        await installApp('iso1_x', newContext: false, pinned: false),
+        isFalse,
+      );
+      expect(await recorded(), isEmpty);
+
+      await installApp('iso1_x', newContext: false);
+      expect(await recorded(), {
+        'iso1_x': {'work'},
+      });
+      // Refused, an install that added nothing takes nothing away.
+      await installApp('iso1_x', newContext: false, pinned: false);
+      expect(await recorded(), {
+        'iso1_x': {'work'},
+      });
+      // One that added a container takes only that away.
+      await addTab('b', containerId: 'home', mode: TabMode.isolated('iso1_x'));
+      await installApp('iso1_x', newContext: false, pinned: false);
+      expect(await recorded(), {
+        'iso1_x': {'work'},
+      });
+
+      await restart();
+      expect(await recorded(), {
+        'iso1_x': {'work'},
+      });
+    });
+
+    // Two installs of one group share its record: the second adds nothing to
+    // what the first recorded, and the first, refused, put it back while the
+    // second's app relied on it.
+    test(
+      'let one install of a group at a time record, pin and put back',
+      () async {
+        await addContainer('work', contextId: 'ctx-work');
+        await addTab(
+          'a',
+          containerId: 'work',
+          mode: TabMode.isolated('iso1_x'),
+        );
+        final firstAnswer = Completer<bool>();
+        var secondAsked = false;
+
+        final first = installs().install(
+          'iso1_x',
+          newContext: false,
+          pin: () => firstAnswer.future,
+        );
+        final second = installs().install(
+          'iso1_x',
+          newContext: false,
+          pin: () async => secondAsked = true,
+        );
+        await pumpEventQueue();
+        expect(secondAsked, isFalse);
+
+        firstAnswer.complete(false);
+        expect(await first, isFalse);
+        expect(await second, isTrue);
+        expect(await recorded(), {
+          'iso1_x': {'work'},
+        });
+      },
+    );
+
+    test('keep the record of an install whose pin failed: the launcher may '
+        'have been asked', () async {
+      await expectLater(
+        installs().install(
+          'iso1_app',
+          newContext: true,
+          pin: () async => throw StateError('no tab'),
+        ),
+        throwsStateError,
+      );
+
+      expect(await recorded(), {
+        'iso1_app': {null},
+      });
+    });
+
+    // The launcher pins the app whenever the user confirms, which the
+    // install does not wait for: a record not yet stored when native is
+    // asked could be lost with the process.
+    test('ask native to pin an app only once its record is stored', () async {
+      final held = _HeldWrites(storage);
+      storage = held;
+      await restart();
+      await recorded();
+
+      var pinAsked = false;
+      final installing = installs().install(
+        'iso1_app',
+        newContext: true,
+        pin: () async => pinAsked = true,
+      );
+      await pumpEventQueue();
+
+      expect(held.waiting, isNotEmpty);
+      expect(pinAsked, isFalse);
+
+      held.release();
+      expect(await installing, isTrue);
+      await restart();
+      expect(await recorded(), {
+        'iso1_app': {null},
+      });
     });
 
     test('do not know the last containers once one of them is '
@@ -2062,4 +2763,35 @@ void main() {
       ]);
     });
   });
+}
+
+/// [storage], holding every write back until [release]: as a database
+/// write still on its way.
+final class _HeldWrites extends Storage<String, String> {
+  _HeldWrites(this.storage);
+
+  final Storage<String, String> storage;
+  final _released = Completer<void>();
+
+  /// The keys of the writes held back.
+  final waiting = <String>[];
+
+  void release() => _released.complete();
+
+  @override
+  void deleteOutOfDate() {}
+
+  @override
+  Future<PersistedData<String>?> read(String key) async =>
+      await storage.read(key);
+
+  @override
+  Future<void> write(String key, String value, StorageOptions options) async {
+    if (!_released.isCompleted) waiting.add(key);
+    await _released.future;
+    await storage.write(key, value, options);
+  }
+
+  @override
+  Future<void> delete(String key) async => await storage.delete(key);
 }

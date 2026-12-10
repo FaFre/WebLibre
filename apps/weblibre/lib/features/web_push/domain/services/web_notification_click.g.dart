@@ -8,6 +8,57 @@ part of 'web_notification_click.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// How long a tap's delivery and release wait for native's answer
+/// ([WebNotificationClickService]): past it, the answer counts as lost.
+
+@ProviderFor(notificationClickReplyWait)
+final notificationClickReplyWaitProvider =
+    NotificationClickReplyWaitProvider._();
+
+/// How long a tap's delivery and release wait for native's answer
+/// ([WebNotificationClickService]): past it, the answer counts as lost.
+
+final class NotificationClickReplyWaitProvider
+    extends $FunctionalProvider<Duration, Duration, Duration>
+    with $Provider<Duration> {
+  /// How long a tap's delivery and release wait for native's answer
+  /// ([WebNotificationClickService]): past it, the answer counts as lost.
+  NotificationClickReplyWaitProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'notificationClickReplyWaitProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$notificationClickReplyWaitHash();
+
+  @$internal
+  @override
+  $ProviderElement<Duration> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Duration create(Ref ref) {
+    return notificationClickReplyWait(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Duration value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Duration>(value),
+    );
+  }
+}
+
+String _$notificationClickReplyWaitHash() =>
+    r'7b39be5a9fafb663fc2c987ad88d558fceb3a183';
+
 /// Delivers a tap on a web notification to Gecko (E12).
 ///
 /// A tap starts in native (`NotificationActivity`), which decides whether the
@@ -115,7 +166,7 @@ final class WebNotificationClickServiceProvider
 }
 
 String _$webNotificationClickServiceHash() =>
-    r'd4a8fd9ae5ca379605714df02125eccc2d1a3d5d';
+    r'59537239d62371ebeb277040a808687f449c08c9';
 
 /// Delivers a tap on a web notification to Gecko (E12).
 ///

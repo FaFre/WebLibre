@@ -160,10 +160,38 @@ class RoutingResolutionTest {
         )
     }
 
+    /**
+     * A seed filed before snapshots carried `knownIsolationContexts` decided no
+     * isolated context the app half has since: it knows none.
+     */
+    @Test
+    fun aSnapshotWithoutKnownIsolationContextsKnowsNone() {
+        val snapshot = snapshot(
+            relations = mapOf(GENERAL_CONTEXT_ID to listOf("tor")),
+            proxyIds = listOf("tor"),
+        )
+
+        assertEquals(RoutingVerdict.UNKNOWN_ISOLATION, RoutingResolution.verdict(snapshot, "iso1_new"))
+        assertEquals(RoutingVerdict.LIVE, RoutingResolution.verdict(snapshot, GENERAL_CONTEXT_ID))
+    }
+
+    /** An undecided route names nothing to start: it may not be the general one. */
+    @Test
+    fun nothingHasToStartForAnIsolatedContextTheSnapshotDoesNotKnow() {
+        val snapshot = snapshot(
+            relations = mapOf(GENERAL_CONTEXT_ID to listOf("tor")),
+            knownIsolationContexts = emptyList(),
+        )
+
+        assertEquals(RoutingVerdict.UNKNOWN_ISOLATION, RoutingResolution.verdict(snapshot, "iso1_new"))
+        assertEquals(emptyList(), RoutingResolution.blockedProxyIds(snapshot, "iso1_new"))
+    }
+
     private fun snapshot(
         relations: Map<String, List<String>> = emptyMap(),
         proxyIds: List<String> = emptyList(),
         awaitingProxyIds: List<String> = emptyList(),
+        knownIsolationContexts: List<String>? = null,
     ): JSONObject {
         return JSONObject().apply {
             put(
@@ -177,6 +205,7 @@ class RoutingResolutionTest {
                 JSONArray(proxyIds.map { JSONObject().put("id", it) }),
             )
             put("awaitingProxies", JSONArray(awaitingProxyIds))
+            knownIsolationContexts?.let { put("knownIsolationContexts", JSONArray(it)) }
         }
     }
 }
@@ -217,6 +246,22 @@ class LaunchRoutingTest {
             LaunchRoutingPlan.PROCEED,
             LaunchRouting.plan(RoutingVerdict.UNKNOWN, RoutingVerdict.DIRECT),
         )
+    }
+
+    /**
+     * The app half has installed routing that does not decide this isolated
+     * context yet. What the seed says about it, direct included, is an older
+     * decision that may no longer hold.
+     */
+    @Test
+    fun anIsolatedContextTheInstalledRoutingDoesNotKnowWaitsForTheAppHalf() {
+        for (persisted in RoutingVerdict.entries) {
+            assertEquals(
+                LaunchRoutingPlan.BOOTSTRAP,
+                LaunchRouting.plan(RoutingVerdict.UNKNOWN_ISOLATION, persisted),
+                "persisted $persisted",
+            )
+        }
     }
 
     @Test

@@ -4493,6 +4493,27 @@
       }
     }
   },
+  "browser_containerTabsNotReopened": "Couldn't reopen the container's tabs",
+  "@browser_containerTabsNotReopened": {
+    "description": "Error after clearing a container's data with \"reopen tabs\" chosen, when its tabs were closed but could not be opened again. Shown with a Retry button that opens them."
+  },
+  "browser_containerDataNotClearedTabsNotReopened": "Couldn't clear the container's data or reopen its tabs",
+  "@browser_containerDataNotClearedTabsNotReopened": {
+    "description": "Error after clearing a container's data with \"reopen tabs\" chosen, when the clearing failed and its tabs, which were closed for it, could not be opened again either. Shown with a Retry button that only opens the tabs again; it does not clear the data."
+  },
+  "browser_containerDataClearPendingTabsNotReopened": "The container's data is still being deleted, so its tabs were not reopened",
+  "@browser_containerDataClearPendingTabsNotReopened": {
+    "description": "Message after clearing a container's data with \"reopen tabs\" chosen, when the browser engine is taking unusually long to delete the data and is still deleting it. The tabs, which were closed for the clearing, were not opened again, since they would lose what they store while the deletion goes on. Shown with a Retry button that opens them once the deletion is done."
+  },
+  "browser_containerDataClearPending": "{count, plural, =1{{count} tab closed. The container's data is still being deleted.} other{{count} tabs closed. The container's data is still being deleted.}}",
+  "@browser_containerDataClearPending": {
+    "description": "Message after clearing a container's data with its tabs closed, when the browser engine is taking unusually long to delete the data and is still deleting it. count is how many of its tabs were closed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "browser_appLinksSectionTitle": "App Links",
   "@browser_appLinksSectionTitle": {
     "description": "Section heading in the site info sheet for opening this site's links in installed apps."
@@ -4986,6 +5007,14 @@
   "@browser_containerBeingDeleted": {
     "description": "Short message at the bottom of the screen when the user tried to move a tab into or out of a container that is being deleted right now, or to save a change of its cookie isolation."
   },
+  "browser_containerStorageClearing": "This container's data is still being deleted. Try again in a moment.",
+  "@browser_containerStorageClearing": {
+    "description": "Short message at the bottom of the screen when the user tried to open a tab in a container, or move a tab into or out of it, while the browser engine is still deleting the container's data after \"Clear data\" took unusually long. Nothing was opened or moved: the tab would lose what it stores while the deletion goes on."
+  },
+  "browser_tabConnectionNotReady": "The connection for this tab is not ready yet, so it did not open. Try again in a moment.",
+  "@browser_tabConnectionNotReady": {
+    "description": "Short message at the bottom of the screen when a new isolated tab was to open with a proxy route (its container's, or one the user set on the group of tabs it was duplicated from), and that routing could not be set up within a few seconds. The tab is not opened, so that its pages do not load without that proxy."
+  },
   "browser_containerFrozen": "Resume the container first",
   "@browser_containerFrozen": {
     "description": "Short message at the bottom of the screen when the user tried to move a tab into or out of a frozen container (or one being frozen or resumed), or to save a change of its cookie isolation. A frozen container's tabs stay unloaded and its background activity is stopped until the user resumes it; while frozen, no tab may move in or out of it."
@@ -5215,6 +5244,10 @@
   "browser_freezeRecoveryPending": "Frozen containers are being restored. Try again in a moment.",
   "@browser_freezeRecoveryPending": {
     "description": "Short message at the bottom of the screen: freezing or resuming is not possible yet because, after a damaged record was found, WebLibre is restoring which containers are frozen."
+  },
+  "browser_freezeWindowsUnknown": "The container was not frozen because WebLibre could not check which web apps and custom tabs use its storage. Try again.",
+  "@browser_freezeWindowsUnknown": {
+    "description": "Short message at the bottom of the screen when freezing a container (\"Freeze\" stops a container's background activity until it is resumed) stopped before anything was frozen, because WebLibre could not read its record of which web apps (installed sites opened in their own window) and custom tabs (links from other apps opened in a WebLibre window) use isolated storage of the container. Freezing again tries again."
   },
   "browser_undoWaitsForSiteData": "This tab can't come back until its site data is deleted",
   "@browser_undoWaitsForSiteData": {
@@ -8509,6 +8542,10 @@
   "tabs_deleteContainerFreezeStateUnknown": "The container was not deleted because WebLibre could not check whether it is frozen. Try again.",
   "@tabs_deleteContainerFreezeStateUnknown": {
     "description": "Short message at the bottom of the screen when deleting a container stopped before anything was closed or deleted, because WebLibre could not read its record of which containers are frozen (\"Freeze\" stops a container's background activity until it is resumed). Without it, the app does not know which site data belongs to the container. The container is still there; deleting it again tries again."
+  },
+  "tabs_deleteContainerWindowsUnknown": "The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.",
+  "@tabs_deleteContainerWindowsUnknown": {
+    "description": "Short message at the bottom of the screen when deleting a container stopped before anything was closed or deleted, because WebLibre could not read its record of which web apps (installed sites opened in their own window) and custom tabs (links from other apps opened in a WebLibre window) still use isolated storage of the container. Deleting it then could leave such a window running without the container's connection settings. The container is still there; deleting it again tries again."
   },
   "tabs_deleteContainerSiteDataPending": "Container deleted; site-data cleanup pending",
   "@tabs_deleteContainerSiteDataPending": {
@@ -18774,6 +18811,10 @@
   "webPush_notificationContainerFrozen": "This site's container is frozen, so its notification did not open. Tap it again to resume the container.",
   "@webPush_notificationContainerFrozen": {
     "description": "Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the container the website ran in is frozen, and WebLibre could not ask whether to resume it (no screen was up yet, or the container was frozen a moment before). The notification is still showing; tapping it again asks whether to resume the container."
+  },
+  "webPush_notificationStorageClearing": "This site's container is still deleting its data, so its notification did not open. Tap it again in a moment.",
+  "@webPush_notificationStorageClearing": {
+    "description": "Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the user cleared the data of the container the website runs in (\"Clear data\"), and the browser engine is still deleting it, so the website is not woken. The notification is still showing and can be tapped again."
   },
   "webPush_notificationRoutingNotReady": "This site's connection is not ready yet, so its notification did not open. Tap it again in a moment.",
   "@webPush_notificationRoutingNotReady": {

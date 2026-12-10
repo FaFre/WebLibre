@@ -24,6 +24,7 @@ import 'package:riverpod/experimental/persist.dart';
 import 'package:riverpod_annotation/experimental/persist.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:weblibre/core/logger.dart';
+import 'package:weblibre/core/storage_options.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_list.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
@@ -31,6 +32,8 @@ import 'package:weblibre/features/geckoview/features/browser/domain/services/bro
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_holds.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
 import 'package:weblibre/features/user/data/providers.dart';
 import 'package:weblibre/features/user/domain/repositories/proxy_routing_settings.dart';
@@ -108,7 +111,8 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
   /// and native retries it at every start; any other is tried again later.
   ///
   /// Returns whether the Resume may lift: every one of them was released, is
-  /// in use again (a tab, or a web app window), which the lift is for, or is
+  /// in use again (a tab, one being opened, or a web app window), which the
+  /// lift is for, or is
   /// durably `releasing`, which no Resume lifts. False when one of them still
   /// has the phase it was frozen in: a release whose first write failed only
   /// queued it here, and lifted with the container its workers and push
@@ -120,7 +124,7 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
       switch (await _tryCleanUp(contextId, releaseFrozen: true)) {
         case _Cleanup.done:
           break;
-        case _Cleanup.inUseByWindow:
+        case _Cleanup.inUse:
           add(contextId);
         case _Cleanup.retry:
           add(contextId);
@@ -138,8 +142,12 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
   /// most likely closed (nothing reports that).
   ///
   /// Each context leaves the queue only once it is done, so a process that
-  /// ends during the drain finds it again at the next start.
+  /// ends during the drain finds it again at the next start. First, the
+  /// routes of groups cleaned up in an earlier run go
+  /// ([RetiredIsolationRoutes]).
   Future<void> drain() async {
+    await _dropRetiredRoutes();
+    if (!ref.mounted) return;
     final pending = [
       for (final contextId in state)
         if (!_inFlight.contains(contextId)) contextId,
@@ -166,7 +174,8 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
   }
 
   /// Whether nothing uses isolation context [contextId] any more: no tab, also
-  /// none that has no row yet, and no web app or custom tab window. Its data
+  /// none that has no row yet or is being opened, and no web app or custom
+  /// tab window. Its data
   /// is deleted then, at once, or for a group of a frozen container when the
   /// container is resumed ([releaseEmpty]).
   Future<bool> isUnused(String contextId) async =>
@@ -192,6 +201,16 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
           state.contextId == contextId;
     });
     if (hasActiveSibling) return _Usage.tabInMemory;
+
+    // A tab being opened into it holds a reservation before the engine has
+    // it ([PendingIsolationContexts.isOpening]): "Clear data, reopen tabs"
+    // closes a group's last tab and reopens it into the group, whose own
+    // route must survive meanwhile.
+    if (ref
+        .read(pendingIsolationContextsProvider.notifier)
+        .isOpening(contextId)) {
+      return _Usage.opening;
+    }
 
     // A web app or custom tab window opened from the group runs in its
     // storage too, and is no tab: its cookies and site data stay while it is
@@ -241,6 +260,14 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
           '$contextId',
         );
         return _Cleanup.done;
+      case _Usage.opening:
+        // Queued still: the open may fail, and the next drain finds the
+        // context unused then.
+        logger.i(
+          'Skipping isolation cleanup for context $contextId: a tab is being '
+          'opened into it',
+        );
+        return _Cleanup.inUse;
       case _Usage.window:
         // Nothing reports the window's closing, so the context stays queued,
         // also across a restart, until a later drain finds the window gone.
@@ -248,7 +275,7 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
           'Skipping isolation cleanup for context $contextId: a web app or '
           'custom tab still uses it',
         );
-        return _Cleanup.inUseByWindow;
+        return _Cleanup.inUse;
       case _Usage.none:
         break;
     }
@@ -337,13 +364,16 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
     }
 
     // Clear Gecko browsing data for this context. Skipped while a release is
-    // pending: it stays restricted until the release is done.
+    // pending: it stays restricted until the release is done. One that fails
+    // keeps the context queued, to be tried again.
+    var clearFailed = false;
     if (released && !clearedByNative) {
       try {
         await ref
             .read(browserDataServiceProvider.notifier)
             .clearDataForContext(contextId);
       } catch (e, st) {
+        clearFailed = true;
         logger.e(
           'Failed to clear data for isolation context $contextId',
           error: e,
@@ -360,25 +390,99 @@ class IsolationContextCleanup extends _$IsolationContextCleanup {
     // The alias derived from the group's container needs no teardown: it is
     // computed from the tabs that reference the context, so dropping those tabs
     // removes it from the next routing snapshot. A route the *user* set on the
-    // group is stored, though, and would outlive every tab that could use it.
-    final outcome = settled ? _Cleanup.done : _Cleanup.retry;
-    if (!ref.mounted) return outcome;
+    // group is stored, though, and would outlive every tab that could use it:
+    // it goes once Gecko's process is another one ([RetiredIsolationRoutes]).
+    if (!settled || clearFailed || !ref.mounted) return _Cleanup.retry;
+    final processToken = await readNativeProcessToken(
+      ref,
+      'Could not read which process cleaned up $contextId',
+    );
+    if (processToken == null || !ref.mounted) return _Cleanup.retry;
     // No page opens in it any more: what was remembered of its last tabs for
     // one is not needed.
-    if (settled) ref.read(storageOwnersProvider.notifier).forget(contextId);
+    ref.read(storageOwnersProvider.notifier).forget(contextId);
+    ref
+        .read(retiredIsolationRoutesProvider.notifier)
+        .retire(contextId, processToken: processToken);
+    return _Cleanup.done;
+  }
 
-    try {
-      await ref
-          .read(proxyRoutingSettingsRepositoryProvider.notifier)
-          .clearIsolationContextRoute(contextId);
-    } catch (e, st) {
-      logger.e(
-        'Failed to drop the isolation route for $contextId',
-        error: e,
-        stackTrace: st,
-      );
+  /// Drops the routes the user set on isolation groups cleaned up in an
+  /// earlier native process ([RetiredIsolationRoutes]), unless a group is in
+  /// use again by now, which keeps its route.
+  Future<void> _dropRetiredRoutes() async {
+    final retired = ref.read(retiredIsolationRoutesProvider.notifier);
+    if (retired.state.isEmpty) return;
+    final processToken = await readNativeProcessToken(
+      ref,
+      'Could not read the native process; retired routes kept',
+    );
+    if (processToken == null) return;
+    for (final contextId in retired.fromEarlierProcesses(processToken)) {
+      try {
+        if (await _usage(contextId) == _Usage.none) {
+          await ref
+              .read(proxyRoutingSettingsRepositoryProvider.notifier)
+              .clearIsolationContextRoute(contextId);
+        }
+        retired.forget(contextId);
+      } catch (e, st) {
+        // Kept for the next drain.
+        logger.e(
+          'Failed to drop the isolation route for $contextId',
+          error: e,
+          stackTrace: st,
+        );
+      }
     }
-    return outcome;
+  }
+}
+
+/// The isolation groups whose cleanup is done and whose own route, the one
+/// the user set on the group (`ProxyRoutingSettings.isolationContextRoutes`),
+/// is to go, each with the native process that cleaned it up
+/// ([nativeProcessToken]). Not while that process runs: Gecko reports
+/// neither when a context's sessions are torn down nor when the clearing of
+/// its data is done, and a worker of the group could still make requests,
+/// which without the route would go out on its container's route or the
+/// general one. A new Dart run is no sign of that: Android can recreate
+/// Flutter while Gecko lives on. The first [IsolationContextCleanup.drain]
+/// in another native process drops them.
+///
+/// Kept across restarts, as the cleanup queue is.
+@Riverpod(keepAlive: true)
+class RetiredIsolationRoutes extends _$RetiredIsolationRoutes {
+  @override
+  Map<String, String> build() {
+    persist(
+      ref.watch(riverpodDatabaseStorageProvider),
+      key: 'RetiredIsolationRoutes',
+      options: foreverStorageOptions,
+      encode: jsonEncode,
+      decode: (encoded) =>
+          (jsonDecode(encoded) as Map<String, dynamic>).cast<String, String>(),
+    );
+    return stateOrNull ?? const {};
+  }
+
+  /// [contextId]'s cleanup is done in the native process [processToken]: its
+  /// route goes once another one runs.
+  void retire(String contextId, {required String processToken}) {
+    if (state[contextId] == processToken) return;
+    state = {...state, contextId: processToken};
+  }
+
+  /// The groups cleaned up in another native process than [processToken],
+  /// whose routes may go now.
+  List<String> fromEarlierProcesses(String processToken) => [
+    for (final MapEntry(key: contextId, value: cleanedIn) in state.entries)
+      if (cleanedIn != processToken) contextId,
+  ];
+
+  /// [contextId] is settled: its route went, or it is in use again.
+  void forget(String contextId) {
+    if (!state.containsKey(contextId)) return;
+    state = {...state}..remove(contextId);
   }
 }
 
@@ -389,6 +493,9 @@ enum _Usage {
 
   /// A tab whose row does not name the context yet.
   tabInMemory,
+
+  /// A tab being opened into it, which the engine may not have yet.
+  opening,
 
   /// A web app or custom tab window.
   window,
@@ -404,8 +511,9 @@ enum _Cleanup {
   /// again.
   done,
 
-  /// Not cleaned up: a web app or custom tab window still uses its storage.
-  inUseByWindow,
+  /// Not cleaned up, and queued still: a web app or custom tab window uses
+  /// its storage, or a tab is being opened into it.
+  inUse,
 
   /// Not cleaned up yet, and not durably pending in native either.
   retry,

@@ -140,11 +140,27 @@ void main() {
 
     expect(policy, isA<DirectAppRouting>());
   });
+
+  test('an isolated context routing has not decided blocks, though the '
+      'general route is direct', () {
+    expect(
+      resolveAppRoutingPolicyForContext(_snapshot(), 'iso1_new'),
+      isA<BlockedAppRouting>(),
+    );
+    expect(
+      resolveAppRoutingPolicyForContext(
+        _snapshot(known: const ['iso1_new']),
+        'iso1_new',
+      ),
+      isA<DirectAppRouting>(),
+    );
+  });
 }
 
 ContainerRoutingSnapshot _snapshot({
   Map<String, List<String>> relations = const {},
   List<GeckoProxySettings> proxies = const [],
+  List<String> known = const [],
 }) {
   return ContainerRoutingSnapshot(
     proxies: proxies,
@@ -152,6 +168,7 @@ ContainerRoutingSnapshot _snapshot({
     directScopes: const {},
     siteAssignments: const {},
     strictContexts: const {},
+    knownIsolationContexts: known,
   );
 }
 

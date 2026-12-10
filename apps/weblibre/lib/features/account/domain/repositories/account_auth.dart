@@ -389,7 +389,14 @@ class AccountAuthRepository extends _$AccountAuthRepository {
       final baseUri = Uri.parse(SupabaseConfig.accountWebUrl);
       final uri = baseUri.replace(queryParameters: queryParams);
 
-      await GeckoBrowserService().openInCustomTab(url: uri, private: false);
+      // WebLibre's own account page, opened for no container.
+      await GeckoBrowserService().openInCustomTab(
+        url: uri,
+        private: false,
+        containerIds: const [],
+        excludeFromHistory: false,
+        exclusionOrder: null,
+      );
 
       // Set the timer last so any earlier error path doesn't have to think
       // about cancelling a timer it never started. Guard the body so that a

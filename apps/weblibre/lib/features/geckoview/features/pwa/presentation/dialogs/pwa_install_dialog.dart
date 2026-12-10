@@ -33,16 +33,34 @@ import 'package:weblibre/presentation/widgets/url_icon.dart';
 /// The type of home screen shortcut the user chose.
 enum ShortcutInstallType { shortcut, app }
 
+/// The storage the user chose for the shortcut, which its context id alone
+/// does not say: an inherited isolated context and a new one look alike.
+enum ShortcutStorage {
+  /// The default storage, no context id.
+  browserDefault,
+
+  /// The source tab's container's storage.
+  container,
+
+  /// The source tab's isolated context, shared with its group's tabs.
+  inheritIsolated,
+
+  /// A fresh isolated context no tab has used.
+  newIsolated,
+}
+
 /// Result of the shortcut choice sheet (basic vs app + config).
 class ShortcutInstallConfig {
   final ShortcutInstallType type;
   final String name;
   final String? contextId;
+  final ShortcutStorage storage;
 
   const ShortcutInstallConfig({
     required this.type,
     required this.name,
     required this.contextId,
+    required this.storage,
   });
 }
 
@@ -122,12 +140,15 @@ Future<ShortcutInstallConfig?> showShortcutChoiceBottomSheet(
 sealed class _StorageOption {
   const _StorageOption();
   String? get contextId;
+  ShortcutStorage get kind;
 }
 
 class _StorageDefault extends _StorageOption {
   const _StorageDefault();
   @override
   String? get contextId => null;
+  @override
+  ShortcutStorage get kind => ShortcutStorage.browserDefault;
 }
 
 class _StorageContainer extends _StorageOption {
@@ -135,18 +156,24 @@ class _StorageContainer extends _StorageOption {
   @override
   final String contextId;
   const _StorageContainer({required this.label, required this.contextId});
+  @override
+  ShortcutStorage get kind => ShortcutStorage.container;
 }
 
 class _StorageInheritIsolated extends _StorageOption {
   @override
   final String contextId;
   const _StorageInheritIsolated(this.contextId);
+  @override
+  ShortcutStorage get kind => ShortcutStorage.inheritIsolated;
 }
 
 class _StorageNewIsolated extends _StorageOption {
   @override
   final String contextId;
   _StorageNewIsolated() : contextId = newIsolatedContextId();
+  @override
+  ShortcutStorage get kind => ShortcutStorage.newIsolated;
 }
 
 class _InstallConfigSheet extends HookConsumerWidget {
@@ -255,6 +282,7 @@ class _InstallConfigSheet extends HookConsumerWidget {
           type: type,
           name: name.isEmpty ? defaultName : name,
           contextId: options[selectedIndex.value].contextId,
+          storage: options[selectedIndex.value].kind,
         ),
       );
     }

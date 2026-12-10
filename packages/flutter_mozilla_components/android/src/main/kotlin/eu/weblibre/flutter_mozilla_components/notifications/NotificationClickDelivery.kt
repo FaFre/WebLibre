@@ -7,9 +7,15 @@
 package eu.weblibre.flutter_mozilla_components.notifications
 
 import android.os.Parcelable
-import eu.weblibre.flutter_mozilla_components.pigeons.NotificationClickOutcome
+import eu.weblibre.flutter_mozilla_components.ActiveProfile
+import eu.weblibre.flutter_mozilla_components.api.UnsettledContextClears
+import eu.weblibre.flutter_mozilla_components.feature.ContainerProxyFeature
 import eu.weblibre.flutter_mozilla_components.notifications.PendingNotificationClicks.Click
 import eu.weblibre.flutter_mozilla_components.notifications.PendingNotificationClicks.WindowContext
+import eu.weblibre.flutter_mozilla_components.pigeons.NotificationClickOutcome
+import eu.weblibre.flutter_mozilla_components.startup.LaunchRouting
+import eu.weblibre.flutter_mozilla_components.tabs.IsolationHoldRegistry
+import mozilla.components.support.base.log.logger.Logger
 
 /**
  * Hands a tap Dart holds to Gecko (E12), after the checks only native can make
@@ -41,20 +47,30 @@ class NotificationClickDelivery(
     /** The generation of the routing snapshot the extension acknowledged, null while it holds none. */
     private val installedRoutingGeneration: () -> Long?,
     /**
-     * Whether the routing this process installed carries traffic of the
-     * storage: directly, or through a proxy that is live or starting. The same
-     * verdict a pane goes by before it wakes a tab.
+     * The route the routing this process installed gives the storage's
+     * traffic, null when it carries none: directly, or through a proxy that is
+     * live or starting. The same verdict a pane goes by before it wakes a tab
+     * ([installedRouteOf]).
      */
-    private val routingCovers: (WindowContext) -> Boolean,
+    private val installedRoute: (WindowContext) -> List<String>?,
+    /** Whether the committed profile holds an isolation hold now ([isWindowHoldHeld]). */
+    private val isHeld: (holdId: String) -> Boolean,
     /** What Android shows under a tag, null for nothing. */
     private val shown: (tag: String) -> Shown?,
     /** Whether Gecko holds a posting under a tag ([GeckoPostings.holds]); null when not known. */
     private val geckoHolds: (tag: String, instance: String) -> Boolean?,
     private val handToEngine: (engineNotification: Parcelable, action: String?) -> Unit,
     private val cancelNotification: (tag: String) -> Unit,
+    /**
+     * Whether Gecko is still deleting a storage's data ([UnsettledContextClears]):
+     * checked when the click is handed over, whatever Dart read before.
+     */
+    private val isClearing: (String?) -> Boolean = UnsettledContextClears::isClearing,
 ) {
     /** A notification Android shows. [instance] is its posting's ([Click.instance]), null for one posted without it. */
     class Shown(val instance: String?)
+
+    private val logger = Logger("NotificationClickDelivery")
 
     /**
      * The oldest waiting tap, handed to Dart ([PendingNotificationClicks.take]).
@@ -66,6 +82,10 @@ class NotificationClickDelivery(
         while (true) {
             val click = PendingNotificationClicks.take() ?: return null
             if (isShowing(click)) return click
+            // A warning, which a release build still logs: Dart logs each tap
+            // it takes, and without this line a tap parked and then dropped
+            // here would leave no trace of where it ended.
+            logger.warn("Dropped web notification tap ${click.id}: the posting it was tapped on is no longer current")
             PendingNotificationClicks.finish(click.id)
         }
     }
@@ -77,8 +97,21 @@ class NotificationClickDelivery(
      * and while this call crosses over, and a snapshot installed since (a
      * container deleted, the user switched to a proxy) is one Dart never
      * checked, so the click waits for Dart to check again.
+     *
+     * [holdId] is the isolation hold Dart took for the window the click's
+     * service worker may open, null when the storage needs none
+     * ([PendingNotificationClicks.Approval]). [excludeFromHistory]: the
+     * storage's container, [ownerContainerId], keeps its tabs out of history,
+     * and so the window's. The window's tab is filed in [ownerContainerId],
+     * none when null ([ServiceWorkerWindows]).
      */
-    fun deliver(clickId: String, routingGeneration: Long): NotificationClickOutcome {
+    fun deliver(
+        clickId: String,
+        routingGeneration: Long,
+        holdId: String?,
+        excludeFromHistory: Boolean = false,
+        ownerContainerId: String? = null,
+    ): NotificationClickOutcome {
         val click = PendingNotificationClicks.handedOut(clickId) ?: return NotificationClickOutcome.NOT_FOUND
         val served = servedProfileId() ?: return NotificationClickOutcome.ENGINE_UNAVAILABLE
         if (served != click.profileId) {
@@ -93,12 +126,24 @@ class NotificationClickDelivery(
             return NotificationClickOutcome.SUPERSEDED
         }
         if (isRestricted(click.contextId)) return NotificationClickOutcome.CONTEXT_RESTRICTED
+        // A clear Dart's run did not see (it started a moment ago, or before
+        // this Dart run): the worker would wake in storage being deleted.
+        if (isClearing(click.contextId)) return NotificationClickOutcome.CONTEXT_CLEARING
         if (installedRoutingGeneration() != routingGeneration) return NotificationClickOutcome.ROUTING_CHANGED
-        if (!routingCovers(click.window)) return NotificationClickOutcome.ROUTE_UNAVAILABLE
+        val route = installedRoute(click.window) ?: return NotificationClickOutcome.ROUTE_UNAVAILABLE
+        // Ended by a freeze or deletion of its container since Dart took it:
+        // the click would wake the worker in storage nothing holds there any
+        // more, though its window would be refused. Checked on the main
+        // thread, where that release runs too.
+        if (holdId != null && !isHeld(holdId)) return NotificationClickOutcome.WINDOW_HOLD_ENDED
 
         // Before the click, so that an openWindow() the worker makes at once
-        // already finds the click that explains it.
-        PendingNotificationClicks.markDelivered(click)
+        // already finds the click that explains it, and what it was
+        // delivered on, which that window must still find.
+        PendingNotificationClicks.markDelivered(
+            click,
+            PendingNotificationClicks.Approval(route, holdId, excludeFromHistory, ownerContainerId),
+        )
         try {
             handToEngine(click.engineNotification, click.action)
         } catch (error: Throwable) {
@@ -151,3 +196,22 @@ class NotificationClickDelivery(
         if (click.instance == null || showing.instance == click.instance) cancelNotification(click.tag)
     }
 }
+
+/**
+ * The route the routing this process installed gives the traffic of the
+ * storage [window] names, null while it carries none
+ * ([ContainerProxyFeature.installedRoute]): what a tap is delivered on
+ * ([NotificationClickDelivery.deliver]), and what the window its service
+ * worker opens afterwards must still find ([WebLibreServiceWorkerDelegate]).
+ */
+internal fun installedRouteOf(window: WindowContext): List<String>? =
+    ContainerProxyFeature.installedRoute(LaunchRouting.contextIdFor(window.contextId, window.private))
+
+/**
+ * Whether the committed profile still holds the isolation hold [holdId] Dart
+ * took for a click's window ([IsolationHoldRegistry.isHeld]): what a tap is
+ * delivered with ([NotificationClickDelivery.deliver]), and what its window
+ * opens under ([WebLibreServiceWorkerDelegate]).
+ */
+internal fun isWindowHoldHeld(holdId: String): Boolean =
+    ActiveProfile.committedProfileId?.let { IsolationHoldRegistry.isHeld(it, holdId) } == true

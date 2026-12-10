@@ -1653,6 +1653,230 @@ typedef $ClosedTabContainerProcessedTableManager =
       i3.ClosedTabContainerData,
       i0.PrefetchHooks Function()
     >;
+typedef $OpenContainerChoiceCreateCompanionBuilder =
+    i3.OpenContainerChoiceCompanion Function({
+      required String tabId,
+      i0.Value<String?> containerId,
+      i0.Value<int> closes,
+      i0.Value<int> checks,
+      i0.Value<int> revision,
+      i0.Value<int> rowid,
+    });
+typedef $OpenContainerChoiceUpdateCompanionBuilder =
+    i3.OpenContainerChoiceCompanion Function({
+      i0.Value<String> tabId,
+      i0.Value<String?> containerId,
+      i0.Value<int> closes,
+      i0.Value<int> checks,
+      i0.Value<int> revision,
+      i0.Value<int> rowid,
+    });
+
+class $OpenContainerChoiceFilterComposer
+    extends i0.Composer<i0.GeneratedDatabase, i3.OpenContainerChoice> {
+  $OpenContainerChoiceFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  i0.ColumnFilters<String> get tabId => $composableBuilder(
+    column: $table.tabId,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i0.ColumnFilters<String> get containerId => $composableBuilder(
+    column: $table.containerId,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i0.ColumnFilters<int> get closes => $composableBuilder(
+    column: $table.closes,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i0.ColumnFilters<int> get checks => $composableBuilder(
+    column: $table.checks,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i0.ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+}
+
+class $OpenContainerChoiceOrderingComposer
+    extends i0.Composer<i0.GeneratedDatabase, i3.OpenContainerChoice> {
+  $OpenContainerChoiceOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  i0.ColumnOrderings<String> get tabId => $composableBuilder(
+    column: $table.tabId,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
+  i0.ColumnOrderings<String> get containerId => $composableBuilder(
+    column: $table.containerId,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
+  i0.ColumnOrderings<int> get closes => $composableBuilder(
+    column: $table.closes,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
+  i0.ColumnOrderings<int> get checks => $composableBuilder(
+    column: $table.checks,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
+  i0.ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+}
+
+class $OpenContainerChoiceAnnotationComposer
+    extends i0.Composer<i0.GeneratedDatabase, i3.OpenContainerChoice> {
+  $OpenContainerChoiceAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  i0.GeneratedColumn<String> get tabId =>
+      $composableBuilder(column: $table.tabId, builder: (column) => column);
+
+  i0.GeneratedColumn<String> get containerId => $composableBuilder(
+    column: $table.containerId,
+    builder: (column) => column,
+  );
+
+  i0.GeneratedColumn<int> get closes =>
+      $composableBuilder(column: $table.closes, builder: (column) => column);
+
+  i0.GeneratedColumn<int> get checks =>
+      $composableBuilder(column: $table.checks, builder: (column) => column);
+
+  i0.GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+}
+
+class $OpenContainerChoiceTableManager
+    extends
+        i0.RootTableManager<
+          i0.GeneratedDatabase,
+          i3.OpenContainerChoice,
+          i3.OpenContainerChoiceData,
+          i3.$OpenContainerChoiceFilterComposer,
+          i3.$OpenContainerChoiceOrderingComposer,
+          i3.$OpenContainerChoiceAnnotationComposer,
+          $OpenContainerChoiceCreateCompanionBuilder,
+          $OpenContainerChoiceUpdateCompanionBuilder,
+          (
+            i3.OpenContainerChoiceData,
+            i0.BaseReferences<
+              i0.GeneratedDatabase,
+              i3.OpenContainerChoice,
+              i3.OpenContainerChoiceData
+            >,
+          ),
+          i3.OpenContainerChoiceData,
+          i0.PrefetchHooks Function()
+        > {
+  $OpenContainerChoiceTableManager(
+    i0.GeneratedDatabase db,
+    i3.OpenContainerChoice table,
+  ) : super(
+        i0.TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              i3.$OpenContainerChoiceFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              i3.$OpenContainerChoiceOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              i3.$OpenContainerChoiceAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                i0.Value<String> tabId = const i0.Value.absent(),
+                i0.Value<String?> containerId = const i0.Value.absent(),
+                i0.Value<int> closes = const i0.Value.absent(),
+                i0.Value<int> checks = const i0.Value.absent(),
+                i0.Value<int> revision = const i0.Value.absent(),
+                i0.Value<int> rowid = const i0.Value.absent(),
+              }) => i3.OpenContainerChoiceCompanion(
+                tabId: tabId,
+                containerId: containerId,
+                closes: closes,
+                checks: checks,
+                revision: revision,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String tabId,
+                i0.Value<String?> containerId = const i0.Value.absent(),
+                i0.Value<int> closes = const i0.Value.absent(),
+                i0.Value<int> checks = const i0.Value.absent(),
+                i0.Value<int> revision = const i0.Value.absent(),
+                i0.Value<int> rowid = const i0.Value.absent(),
+              }) => i3.OpenContainerChoiceCompanion.insert(
+                tabId: tabId,
+                containerId: containerId,
+                closes: closes,
+                checks: checks,
+                revision: revision,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    i3.OpenContainerChoice,
+                    i3.OpenContainerChoiceData
+                  >(table),
+                  i0.BaseReferences<
+                    i0.GeneratedDatabase,
+                    i3.OpenContainerChoice,
+                    i3.OpenContainerChoiceData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $OpenContainerChoiceProcessedTableManager =
+    i0.ProcessedTableManager<
+      i0.GeneratedDatabase,
+      i3.OpenContainerChoice,
+      i3.OpenContainerChoiceData,
+      i3.$OpenContainerChoiceFilterComposer,
+      i3.$OpenContainerChoiceOrderingComposer,
+      i3.$OpenContainerChoiceAnnotationComposer,
+      $OpenContainerChoiceCreateCompanionBuilder,
+      $OpenContainerChoiceUpdateCompanionBuilder,
+      (
+        i3.OpenContainerChoiceData,
+        i0.BaseReferences<
+          i0.GeneratedDatabase,
+          i3.OpenContainerChoice,
+          i3.OpenContainerChoiceData
+        >,
+      ),
+      i3.OpenContainerChoiceData,
+      i0.PrefetchHooks Function()
+    >;
 typedef $CaptureTabCreateCompanionBuilder =
     i3.CaptureTabCompanion Function({
       required String tabId,
@@ -4850,6 +5074,316 @@ class ClosedTabContainerCompanion
   }
 }
 
+class OpenContainerChoice extends i0.Table
+    with i0.TableInfo<OpenContainerChoice, i3.OpenContainerChoiceData> {
+  @override
+  final i0.GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  OpenContainerChoice(this.attachedDatabase, [this._alias]);
+  late final i0.GeneratedColumn<String> tabId = i0.GeneratedColumn<String>(
+    'tab_id',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'PRIMARY KEY NOT NULL',
+  );
+  late final i0.GeneratedColumn<String> containerId =
+      i0.GeneratedColumn<String>(
+        'container_id',
+        aliasedName,
+        true,
+        type: i0.DriftSqlType.string,
+        requiredDuringInsert: false,
+        $customConstraints: '',
+      );
+  late final i0.GeneratedColumn<int> closes = i0.GeneratedColumn<int>(
+    'closes',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0',
+    defaultValue: const i0.CustomExpression('0'),
+  );
+  late final i0.GeneratedColumn<int> checks = i0.GeneratedColumn<int>(
+    'checks',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0',
+    defaultValue: const i0.CustomExpression('0'),
+  );
+  late final i0.GeneratedColumn<int> revision = i0.GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0',
+    defaultValue: const i0.CustomExpression('0'),
+  );
+  @override
+  List<i0.GeneratedColumn> get $columns => [
+    tabId,
+    containerId,
+    closes,
+    checks,
+    revision,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'open_container_choice';
+  @override
+  Set<i0.GeneratedColumn> get $primaryKey => {tabId};
+  @override
+  i3.OpenContainerChoiceData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return i3.OpenContainerChoiceData(
+      tabId: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.string,
+        data['${effectivePrefix}tab_id'],
+      )!,
+      containerId: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.string,
+        data['${effectivePrefix}container_id'],
+      ),
+      closes: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.int,
+        data['${effectivePrefix}closes'],
+      )!,
+      checks: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.int,
+        data['${effectivePrefix}checks'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+    );
+  }
+
+  @override
+  OpenContainerChoice createAlias(String alias) {
+    return OpenContainerChoice(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class OpenContainerChoiceData extends i0.DataClass
+    implements i0.Insertable<i3.OpenContainerChoiceData> {
+  final String tabId;
+  final String? containerId;
+  final int closes;
+  final int checks;
+  final int revision;
+  const OpenContainerChoiceData({
+    required this.tabId,
+    this.containerId,
+    required this.closes,
+    required this.checks,
+    required this.revision,
+  });
+  @override
+  Map<String, i0.Expression> toColumns(bool nullToAbsent) {
+    final map = <String, i0.Expression>{};
+    map['tab_id'] = i0.Variable<String>(tabId);
+    if (!nullToAbsent || containerId != null) {
+      map['container_id'] = i0.Variable<String>(containerId);
+    }
+    map['closes'] = i0.Variable<int>(closes);
+    map['checks'] = i0.Variable<int>(checks);
+    map['revision'] = i0.Variable<int>(revision);
+    return map;
+  }
+
+  factory OpenContainerChoiceData.fromJson(
+    Map<String, dynamic> json, {
+    i0.ValueSerializer? serializer,
+  }) {
+    serializer ??= i0.driftRuntimeOptions.defaultSerializer;
+    return OpenContainerChoiceData(
+      tabId: serializer.fromJson<String>(json['tab_id']),
+      containerId: serializer.fromJson<String?>(json['container_id']),
+      closes: serializer.fromJson<int>(json['closes']),
+      checks: serializer.fromJson<int>(json['checks']),
+      revision: serializer.fromJson<int>(json['revision']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({i0.ValueSerializer? serializer}) {
+    serializer ??= i0.driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'tab_id': serializer.toJson<String>(tabId),
+      'container_id': serializer.toJson<String?>(containerId),
+      'closes': serializer.toJson<int>(closes),
+      'checks': serializer.toJson<int>(checks),
+      'revision': serializer.toJson<int>(revision),
+    };
+  }
+
+  i3.OpenContainerChoiceData copyWith({
+    String? tabId,
+    i0.Value<String?> containerId = const i0.Value.absent(),
+    int? closes,
+    int? checks,
+    int? revision,
+  }) => i3.OpenContainerChoiceData(
+    tabId: tabId ?? this.tabId,
+    containerId: containerId.present ? containerId.value : this.containerId,
+    closes: closes ?? this.closes,
+    checks: checks ?? this.checks,
+    revision: revision ?? this.revision,
+  );
+  OpenContainerChoiceData copyWithCompanion(
+    i3.OpenContainerChoiceCompanion data,
+  ) {
+    return OpenContainerChoiceData(
+      tabId: data.tabId.present ? data.tabId.value : this.tabId,
+      containerId: data.containerId.present
+          ? data.containerId.value
+          : this.containerId,
+      closes: data.closes.present ? data.closes.value : this.closes,
+      checks: data.checks.present ? data.checks.value : this.checks,
+      revision: data.revision.present ? data.revision.value : this.revision,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OpenContainerChoiceData(')
+          ..write('tabId: $tabId, ')
+          ..write('containerId: $containerId, ')
+          ..write('closes: $closes, ')
+          ..write('checks: $checks, ')
+          ..write('revision: $revision')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(tabId, containerId, closes, checks, revision);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is i3.OpenContainerChoiceData &&
+          other.tabId == this.tabId &&
+          other.containerId == this.containerId &&
+          other.closes == this.closes &&
+          other.checks == this.checks &&
+          other.revision == this.revision);
+}
+
+class OpenContainerChoiceCompanion
+    extends i0.UpdateCompanion<i3.OpenContainerChoiceData> {
+  final i0.Value<String> tabId;
+  final i0.Value<String?> containerId;
+  final i0.Value<int> closes;
+  final i0.Value<int> checks;
+  final i0.Value<int> revision;
+  final i0.Value<int> rowid;
+  const OpenContainerChoiceCompanion({
+    this.tabId = const i0.Value.absent(),
+    this.containerId = const i0.Value.absent(),
+    this.closes = const i0.Value.absent(),
+    this.checks = const i0.Value.absent(),
+    this.revision = const i0.Value.absent(),
+    this.rowid = const i0.Value.absent(),
+  });
+  OpenContainerChoiceCompanion.insert({
+    required String tabId,
+    this.containerId = const i0.Value.absent(),
+    this.closes = const i0.Value.absent(),
+    this.checks = const i0.Value.absent(),
+    this.revision = const i0.Value.absent(),
+    this.rowid = const i0.Value.absent(),
+  }) : tabId = i0.Value(tabId);
+  static i0.Insertable<i3.OpenContainerChoiceData> custom({
+    i0.Expression<String>? tabId,
+    i0.Expression<String>? containerId,
+    i0.Expression<int>? closes,
+    i0.Expression<int>? checks,
+    i0.Expression<int>? revision,
+    i0.Expression<int>? rowid,
+  }) {
+    return i0.RawValuesInsertable({
+      if (tabId != null) 'tab_id': tabId,
+      if (containerId != null) 'container_id': containerId,
+      if (closes != null) 'closes': closes,
+      if (checks != null) 'checks': checks,
+      if (revision != null) 'revision': revision,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  i3.OpenContainerChoiceCompanion copyWith({
+    i0.Value<String>? tabId,
+    i0.Value<String?>? containerId,
+    i0.Value<int>? closes,
+    i0.Value<int>? checks,
+    i0.Value<int>? revision,
+    i0.Value<int>? rowid,
+  }) {
+    return i3.OpenContainerChoiceCompanion(
+      tabId: tabId ?? this.tabId,
+      containerId: containerId ?? this.containerId,
+      closes: closes ?? this.closes,
+      checks: checks ?? this.checks,
+      revision: revision ?? this.revision,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, i0.Expression> toColumns(bool nullToAbsent) {
+    final map = <String, i0.Expression>{};
+    if (tabId.present) {
+      map['tab_id'] = i0.Variable<String>(tabId.value);
+    }
+    if (containerId.present) {
+      map['container_id'] = i0.Variable<String>(containerId.value);
+    }
+    if (closes.present) {
+      map['closes'] = i0.Variable<int>(closes.value);
+    }
+    if (checks.present) {
+      map['checks'] = i0.Variable<int>(checks.value);
+    }
+    if (revision.present) {
+      map['revision'] = i0.Variable<int>(revision.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = i0.Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OpenContainerChoiceCompanion(')
+          ..write('tabId: $tabId, ')
+          ..write('containerId: $containerId, ')
+          ..write('closes: $closes, ')
+          ..write('checks: $checks, ')
+          ..write('revision: $revision, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+i0.Trigger get openContainerChoiceKeepsContainer => i0.Trigger(
+  'CREATE TRIGGER open_container_choice_keeps_container AFTER DELETE ON tab BEGIN UPDATE open_container_choice SET container_id = OLD.container_id, closes = closes + 1 WHERE tab_id = OLD.id;END',
+  'open_container_choice_keeps_container',
+);
 i0.Index get idxTabParentContainer => i0.Index(
   'idx_tab_parent_container',
   'CREATE INDEX idx_tab_parent_container ON tab (parent_id, container_id)',
@@ -7420,6 +7954,51 @@ class DefinitionsDrift extends i9.ModularAccessor {
     ).map((i0.QueryRow row) => row.read<String>('id'));
   }
 
+  i0.Selectable<OpenedTabsResult> openedTabs({
+    required String tabId,
+    required List<String> boundaries,
+    String? contextId,
+  }) {
+    var $arrayStartIndex = 3;
+    final expandedboundaries = $expandVar($arrayStartIndex, boundaries.length);
+    $arrayStartIndex += boundaries.length;
+    return customSelect(
+      'WITH RECURSIVE opened (id, chosen) AS (SELECT ?1, EXISTS (SELECT 1 FROM open_container_choice AS c WHERE c.tab_id = ?1) UNION SELECT t.id, EXISTS (SELECT 1 FROM open_container_choice AS c WHERE c.tab_id = t.id) FROM tab AS t JOIN opened AS o ON t.engine_opener_id = o.id WHERE NOT o.chosen AND t.id NOT IN ($expandedboundaries) AND(t.isolation_context_id = ?2 OR t.isolation_context_id IS NULL)) SELECT t.id, t.container_id, t.isolation_context_id, o.chosen AS chosen FROM tab AS t JOIN opened AS o ON t.id = o.id WHERE t.isolation_context_id IS NULL OR t.isolation_context_id = ?2',
+      variables: [
+        i0.Variable<String>(tabId),
+        i0.Variable<String>(contextId),
+        for (var $ in boundaries) i0.Variable<String>($),
+      ],
+      readsFrom: {this.openContainerChoice, this.tab},
+    ).map(
+      (i0.QueryRow row) => OpenedTabsResult(
+        id: row.read<String>('id'),
+        containerId: row.readNullable<String>('container_id'),
+        isolationContextId: row.readNullable<String>('isolation_context_id'),
+        chosen: row.read<bool>('chosen'),
+      ),
+    );
+  }
+
+  i0.Selectable<IsolatedTabMembershipsResult> isolatedTabMemberships() {
+    return customSelect(
+      'SELECT t.id AS tab_id, t.isolation_context_id AS context_id, t.container_id AS container_id, t.engine_opener_id AS engine_opener_id, c.tab_id IS NOT NULL AS chosen, FALSE AS closed, c.closes AS closes,(t.source <> 0 OR t.container_id IS NOT NULL)AS settled FROM tab AS t LEFT JOIN open_container_choice AS c ON c.tab_id = t.id WHERE(t.tab_mode = 2 AND t.isolation_context_id IS NOT NULL)OR(t.isolation_context_id IS NULL AND(t.engine_opener_id IS NOT NULL OR c.tab_id IS NOT NULL))UNION ALL SELECT c.tab_id, NULL, c.container_id, NULL, TRUE, TRUE, c.closes, TRUE FROM open_container_choice AS c WHERE NOT EXISTS (SELECT 1 FROM tab AS t WHERE t.id = c.tab_id) ORDER BY 1',
+      variables: [],
+      readsFrom: {this.tab, this.openContainerChoice},
+    ).map(
+      (i0.QueryRow row) => IsolatedTabMembershipsResult(
+        tabId: row.read<String>('tab_id'),
+        contextId: row.readNullable<String>('context_id'),
+        containerId: row.readNullable<String>('container_id'),
+        engineOpenerId: row.readNullable<String>('engine_opener_id'),
+        chosen: row.read<bool>('chosen'),
+        closed: row.read<bool>('closed'),
+        closes: row.readNullable<int>('closes'),
+        settled: row.read<bool>('settled'),
+      ),
+    );
+  }
+
   i0.Selectable<UnorderedContainerTabDescendantsResult>
   unorderedContainerTabDescendants({required String tabId}) {
     return customSelect(
@@ -7539,14 +8118,15 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   i0.Selectable<HistoryExclusionTabsResult> historyExclusionTabs() {
     return customSelect(
-      'SELECT tab.id AS tab_id, tab.container_id AS container_id, COALESCE(json_extract(container.metadata, \'\$.excludeFromHistory\'), 0) AS excluded FROM tab LEFT JOIN container ON container.id = tab.container_id',
+      'SELECT tab.id AS tab_id, tab.container_id AS container_id, COALESCE(json_extract(container.metadata, \'\$.excludeFromHistory\'), 0) AS excluded,(tab.source <> 0 OR tab.container_id IS NOT NULL OR EXISTS (SELECT 1 AS _c0 FROM open_container_choice AS c WHERE c.tab_id = tab.id))AS settled FROM tab LEFT JOIN container ON container.id = tab.container_id',
       variables: [],
-      readsFrom: {this.tab, this.container},
+      readsFrom: {this.tab, this.container, this.openContainerChoice},
     ).map(
       (i0.QueryRow row) => HistoryExclusionTabsResult(
         tabId: row.read<String>('tab_id'),
         containerId: row.readNullable<String>('container_id'),
         excluded: row.read<int>('excluded'),
+        settled: row.read<bool>('settled'),
       ),
     );
   }
@@ -7557,6 +8137,19 @@ class DefinitionsDrift extends i9.ModularAccessor {
       variables: [],
       readsFrom: {this.container},
     ).map((i0.QueryRow row) => row.readNullable<String>('context_id'));
+  }
+
+  i0.Selectable<ExcludedHistoryContainersResult> excludedHistoryContainers() {
+    return customSelect(
+      'SELECT container.id, container.metadata ->> \'\$.contextualIdentity\' AS context_id FROM container WHERE json_extract(container.metadata, \'\$.excludeFromHistory\') = 1',
+      variables: [],
+      readsFrom: {this.container},
+    ).map(
+      (i0.QueryRow row) => ExcludedHistoryContainersResult(
+        id: row.read<String>('id'),
+        contextId: row.readNullable<String>('context_id'),
+      ),
+    );
   }
 
   i0.Selectable<StrictContextAssignmentsResult> strictContextAssignments() {
@@ -7651,6 +8244,9 @@ class DefinitionsDrift extends i9.ModularAccessor {
   i3.Container get container => i9.ReadDatabaseContainer(
     attachedDatabase,
   ).resultSet<i3.Container>('container');
+  i3.OpenContainerChoice get openContainerChoice => i9.ReadDatabaseContainer(
+    attachedDatabase,
+  ).resultSet<i3.OpenContainerChoice>('open_container_choice');
 }
 
 class TabTreesResult {
@@ -7693,6 +8289,40 @@ class UnorderedTabDescendantsResult {
   UnorderedTabDescendantsResult({required this.id, this.parentId});
 }
 
+class OpenedTabsResult {
+  final String id;
+  final String? containerId;
+  final String? isolationContextId;
+  final bool chosen;
+  OpenedTabsResult({
+    required this.id,
+    this.containerId,
+    this.isolationContextId,
+    required this.chosen,
+  });
+}
+
+class IsolatedTabMembershipsResult {
+  final String tabId;
+  final String? contextId;
+  final String? containerId;
+  final String? engineOpenerId;
+  final bool chosen;
+  final bool closed;
+  final int? closes;
+  final bool settled;
+  IsolatedTabMembershipsResult({
+    required this.tabId,
+    this.contextId,
+    this.containerId,
+    this.engineOpenerId,
+    required this.chosen,
+    required this.closed,
+    this.closes,
+    required this.settled,
+  });
+}
+
 class UnorderedContainerTabDescendantsResult {
   final String id;
   final String? parentId;
@@ -7712,11 +8342,19 @@ class HistoryExclusionTabsResult {
   final String tabId;
   final String? containerId;
   final int excluded;
+  final bool settled;
   HistoryExclusionTabsResult({
     required this.tabId,
     this.containerId,
     required this.excluded,
+    required this.settled,
   });
+}
+
+class ExcludedHistoryContainersResult {
+  final String id;
+  final String? contextId;
+  ExcludedHistoryContainersResult({required this.id, this.contextId});
 }
 
 class StrictContextAssignmentsResult {

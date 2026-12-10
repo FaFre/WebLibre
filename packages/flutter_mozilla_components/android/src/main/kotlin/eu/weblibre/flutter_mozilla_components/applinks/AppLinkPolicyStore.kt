@@ -9,6 +9,7 @@ package eu.weblibre.flutter_mozilla_components.applinks
 import android.content.Context
 import eu.weblibre.flutter_mozilla_components.ProfileContext
 import eu.weblibre.flutter_mozilla_components.ext.toStringSet
+import eu.weblibre.flutter_mozilla_components.startup.AppHalfEpoch
 import mozilla.components.support.base.log.logger.Logger
 import org.json.JSONArray
 import org.json.JSONObject
@@ -53,20 +54,32 @@ class AppLinkPolicyStore internal constructor(
     val policy: AppLinkPolicy
         get() = reference.get()
 
+    /** What [setPolicy] did. */
+    enum class SetResult { SET, STALE, NOT_PERSISTED }
+
     /**
-     * Persist [policy] durably, then publish it. Serialised so concurrent writers
-     * cannot interleave a half-written record with a published reference.
+     * Persist [policy] durably, then publish it, for the app half [epoch]
+     * names ([AppHalfEpoch]). Serialised so concurrent writers cannot
+     * interleave a half-written record with a published reference.
+     *
+     * [SetResult.STALE], writing nothing, once a newer app half has begun.
+     * Writes run on worker threads, so a write of a replaced half still under
+     * way could otherwise land after its replacement's: links would be judged
+     * by the older policy while the newer half counts its own as taken.
+     * Checked in the same serialised step as the commit, so a newer half's
+     * write waits for an older one already committing and lands after it.
      */
     @Synchronized
-    fun setPolicy(policy: AppLinkPolicy): Boolean {
+    fun setPolicy(policy: AppLinkPolicy, epoch: Long): SetResult {
+        if (epoch != AppHalfEpoch.current) return SetResult.STALE
         val json = encode(policy, migrated = true)
         val committed = prefs.edit().putString(KEY_SNAPSHOT, json).commit()
         if (!committed) {
             logger.error("failed to persist app-link policy; keeping previous snapshot")
-            return false
+            return SetResult.NOT_PERSISTED
         }
         reference.set(policy)
-        return true
+        return SetResult.SET
     }
 
     private fun loadOrSeed(): AppLinkPolicy {
@@ -99,6 +112,12 @@ class AppLinkPolicyStore internal constructor(
         root.put(FIELD_PROTECT_GENERAL, policy.protectGeneralContext)
         root.put(FIELD_PROTECTED_CONTEXTS, JSONArray(policy.protectedContextIds.toList()))
         root.put(FIELD_STRICT_CONTEXTS, JSONArray(policy.strictContextIds.toList()))
+        // For the next process that reads this record, which has none of the held contexts' holds:
+        // it would judge their links by a policy nothing stands for any more.
+        root.put(
+            FIELD_KNOWN_ISOLATION_CONTEXTS,
+            JSONArray((policy.knownIsolationContexts - policy.heldIsolationContexts).sorted()),
+        )
 
         root.put(FIELD_RULES, encodeRules(policy.rules))
 
@@ -187,6 +206,8 @@ class AppLinkPolicyStore internal constructor(
             protectGeneralContext = root.optBoolean(FIELD_PROTECT_GENERAL, false),
             protectedContextIds = root.optJSONArray(FIELD_PROTECTED_CONTEXTS).toStringSet(),
             strictContextIds = root.optJSONArray(FIELD_STRICT_CONTEXTS).toStringSet(),
+            // Absent in records written before the list existed, which decided no isolated context.
+            knownIsolationContexts = root.optJSONArray(FIELD_KNOWN_ISOLATION_CONTEXTS).toStringSet(),
             protectedTargetPatterns = patterns,
             contextOverrides = contextOverrides,
         )
@@ -221,6 +242,7 @@ class AppLinkPolicyStore internal constructor(
         private const val FIELD_PROTECT_GENERAL = "protectGeneralContext"
         private const val FIELD_PROTECTED_CONTEXTS = "protectedContextIds"
         private const val FIELD_STRICT_CONTEXTS = "strictContextIds"
+        private const val FIELD_KNOWN_ISOLATION_CONTEXTS = "knownIsolationContexts"
         private const val FIELD_RULES = "rules"
         private const val FIELD_RULE_DECISION = "decision"
         private const val FIELD_RULE_SCOPE = "scope"

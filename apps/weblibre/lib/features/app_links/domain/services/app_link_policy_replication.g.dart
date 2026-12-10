@@ -61,7 +61,7 @@ final class AppLinkProtectionProvider
   }
 }
 
-String _$appLinkProtectionHash() => r'579f9f650af04654e08c49fc65bc89402dcb024c';
+String _$appLinkProtectionHash() => r'9cc8f99e07b6e0235e659f07163a58785f0210bf';
 
 /// The complete policy snapshot to push, or null until the real persisted
 /// settings have loaded (the `...WithDefaults` loading placeholder is not valid
@@ -120,7 +120,7 @@ final class AppLinkPolicySnapshotProvider
 }
 
 String _$appLinkPolicySnapshotHash() =>
-    r'08d7a27ba87669f9fb6ede37921eccf1deb86b6f';
+    r'6d6927ae5f81ee8d39101595984f24811f3f267d';
 
 /// Single serialised writer that mirrors the Dart-owned app-link policy to the
 /// native profile-scoped store (§2.8), the sole policy source consulted by the
@@ -168,7 +168,7 @@ final class AppLinkPolicyReplicationProvider
 }
 
 String _$appLinkPolicyReplicationHash() =>
-    r'866e749328bef9f65c2124585d8c03d798802563';
+    r'a2c4477c1384eb9602cc92c4298fd28f1e6628cd';
 
 /// Single serialised writer that mirrors the Dart-owned app-link policy to the
 /// native profile-scoped store (§2.8), the sole policy source consulted by the

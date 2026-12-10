@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' show Colors;
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:weblibre/features/app_links/domain/services/app_link_policy_replication.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/proxy_settings_replication.dart';
@@ -15,8 +16,12 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/entities/contai
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
+import 'package:weblibre/features/proxy/data/proxy_connection.dart';
 import 'package:weblibre/features/proxy/domain/services/container_routing_snapshot.dart';
+import 'package:weblibre/features/user/data/models/proxy_routing_settings.dart';
+import 'package:weblibre/features/user/domain/repositories/proxy_routing_settings.dart';
 import 'package:weblibre/features/web_push/domain/providers.dart';
 import 'package:weblibre/features/web_push/domain/services/web_notification_click.dart';
 
@@ -30,7 +35,10 @@ void main() {
   late _FakeGate gate;
   late _FakeStorageOwners owners;
   late _FakeReplication replication;
+  late _FakePendingContexts pending;
+  late _FakeAppLinks appLinks;
   late ContainerRoutingSnapshot? routing;
+  late ProxyRoutingSettings routingSettings;
   late ProviderContainer container;
   late List<String> calls;
 
@@ -43,7 +51,10 @@ void main() {
     gate = _FakeGate(calls);
     owners = _FakeStorageOwners();
     replication = _FakeReplication(calls, () => routing);
+    pending = _FakePendingContexts(tabs);
+    appLinks = _FakeAppLinks();
     routing = _routing({});
+    routingSettings = ProxyRoutingSettings.withDefaults();
     container = ProviderContainer(
       overrides: [
         pushServiceProvider.overrideWithValue(push),
@@ -54,7 +65,13 @@ void main() {
         containerMembershipGateProvider.overrideWith(() => gate),
         storageOwnersProvider.overrideWith(() => owners),
         containerRoutingSnapshotProvider.overrideWith((ref) => routing),
+        proxyRoutingSettingsWithDefaultsProvider.overrideWith(
+          (ref) => routingSettings,
+        ),
         proxySettingsReplicationProvider.overrideWith(() => replication),
+        pendingIsolationContextsProvider.overrideWith(() => pending),
+        appLinkPolicyReplicationProvider.overrideWith(() => appLinks),
+        notificationClickReplyWaitProvider.overrideWithValue(_replyWait),
       ],
     );
     addTearDown(container.dispose);
@@ -484,6 +501,40 @@ void main() {
       expect(notices(), [isA<NotificationGroupWithoutRoute>()]);
     });
 
+    test('is not delivered while routing decides nothing for it: nothing holds '
+        'it, and its worker cannot reach the network', () async {
+      routing = _routing({
+        generalContextId: ['tor'],
+      }, known: const []);
+      owners.lastContainers = [null];
+      push.waiting.add(_click('a', group));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationGroupWithoutRoute>()]);
+    });
+
+    test('is not delivered on a route of its own routing decides nothing '
+        'for', () async {
+      routing = _routing({
+        generalContextId: ['tor'],
+        group: ['proxy-1'],
+      }, known: const []);
+      owners.lastContainers = [_container('work', 'gvctx.work')];
+      push.waiting.add(_click('a', group));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(notices(), [isA<NotificationGroupWithoutRoute>()]);
+    });
+
     test('is delivered when it belongs to no container', () async {
       routing = _routing({
         generalContextId: ['tor'],
@@ -516,6 +567,45 @@ void main() {
 
       expect(push.delivered, isEmpty);
       expect(notices(), [isA<NotificationGroupWithoutRoute>()]);
+    });
+
+    // The tap's own hold gives the group a relation, its container's: that
+    // is no route of the group's own, and another of its last containers
+    // may take another route.
+    test('is not delivered on the relation its hold gives it while its last '
+        'containers took different routes', () async {
+      routing = _routing({
+        generalContextId: ['tor'],
+        'gvctx.work': ['proxy-1'],
+        group: ['proxy-1'],
+      });
+      owners.lastContainers = [null, _container('work', 'gvctx.work')];
+      push.waiting.add(_click('a', group));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationGroupWithoutRoute>()]);
+    });
+
+    test('is delivered on the relation its hold gives it when its last '
+        'containers took that route', () async {
+      routing = _routing({
+        generalContextId: ['tor'],
+        'gvctx.work': ['proxy-1'],
+        group: ['proxy-1'],
+      });
+      owners.lastContainers = [_container('work', 'gvctx.work')];
+      push.waiting.add(_click('a', group));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, ['a']);
     });
 
     test('is not delivered while no routing is computed', () async {
@@ -555,12 +645,13 @@ void main() {
     test(
       'holds a tap back while it is older than the routing Dart computes',
       () async {
-        // The group's route is computed, but Gecko still holds a snapshot in
-        // which it inherits the direct general route.
+        // The group's route is computed from its tabs, but Gecko still holds
+        // a snapshot in which it inherits the direct general route.
         routing = _routing({
           generalContextId: [],
           'iso1_group': ['proxy-1'],
         });
+        owners.tabs = true;
         replication.installed = _routing({generalContextId: []});
         push.waiting.add(_click('a', 'iso1_group'));
 
@@ -660,7 +751,13 @@ void main() {
     expect(push.delivered, ['a']);
   });
 
-  test('a group with a route of its own is delivered', () async {
+  test('a group with a route the user set on it is delivered, whatever its '
+      'last containers took', () async {
+    routingSettings = ProxyRoutingSettings.withDefaults(
+      isolationContextRoutes: {
+        'iso1_group': const SingboxProxyConnectionId('proxy-1'),
+      },
+    );
     routing = _routing({
       generalContextId: ['tor'],
       'iso1_group': ['proxy-1'],
@@ -674,6 +771,26 @@ void main() {
 
     expect(push.delivered, ['a']);
   });
+
+  test(
+    "a tap of a container's own storage is not handed over while the "
+    'container is being deleted: no hold would refuse its window after',
+    () async {
+      final ending = Completer<void>();
+      final deleting = gate.whileDeleting('owner', () => ending.future);
+      push.waiting.add(_click('a', 'gvctx.work'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      ending.complete();
+      await deleting;
+      expect(push.delivered, isEmpty);
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationContainerDeleted>()]);
+    },
+  );
 
   group('a deleted container whose site data was kept', () {
     test('takes its notification with it, and the user is told', () async {
@@ -744,8 +861,10 @@ void main() {
       () async {
         var lookUps = 0;
         owners.onLookUp = () {
-          // The second look-up is the one after the wait: a push lands then.
-          if (++lookUps == 2) replication.generation++;
+          // The third look-up is the one after the generation was read,
+          // past the wait and the container's owner for the gate: a push
+          // lands then.
+          if (++lookUps == 3) replication.generation++;
         };
         push.waiting.add(_click('a', 'gvctx.work'));
 
@@ -758,6 +877,102 @@ void main() {
         expect(notices(), [isA<NotificationWaitsForRouting>()]);
       },
     );
+
+    group("of a tap that takes a hold for its storage's window", () {
+      setUp(() {
+        // The tab is open in the storage: the snapshot Gecko acknowledged
+        // gives it its route already.
+        owners.tabs = true;
+        routing = _routing({
+          generalContextId: ['tor'],
+        });
+        replication
+          ..installed = routing
+          ..generation = 7
+          ..waitForAcknowledgement = true;
+        push.nativeGeneration = 7;
+      });
+
+      test("is the one Gecko acknowledged with the hold, not an older one "
+          'with the same route', () async {
+        // Taking the hold lists the storage as held: the snapshot changes,
+        // the route does not. Native acknowledges it at once, and Dart
+        // hears of it later.
+        pending.onReserve = () {
+          routing = _routing(
+            {
+              generalContextId: ['tor'],
+            },
+            held: ['iso1_group'],
+          );
+          container.invalidate(containerRoutingSnapshotProvider);
+          push.nativeGeneration = 8;
+        };
+        push.waiting.add(_click('a', 'iso1_group'));
+
+        start();
+        engineReady();
+        await pumpEventQueue();
+
+        expect(push.delivered, isEmpty);
+
+        replication.acknowledge(routing!, 8);
+        await pumpEventQueue();
+
+        expect(push.delivered, ['a']);
+        expect(push.generations, {'a': 8});
+        expect(push.released, isEmpty);
+        expect(notices(), isEmpty);
+        expect(pending.released, isEmpty);
+      });
+
+      test(
+        'is the one Gecko holds when the hold changes no snapshot',
+        () async {
+          // Another hold lists the storage already.
+          routing = _routing(
+            {
+              generalContextId: ['tor'],
+            },
+            held: ['iso1_group'],
+          );
+          replication.installed = routing;
+          push.waiting.add(_click('a', 'iso1_group'));
+
+          start();
+          engineReady();
+          await pumpEventQueue();
+
+          expect(push.delivered, ['a']);
+          expect(push.generations, {'a': 7});
+        },
+      );
+
+      test("keeps the notification when Gecko does not acknowledge the hold's "
+          'snapshot in time, and lets the hold go', () async {
+        replication.waitForAcknowledgement = false;
+        pending.onReserve = () {
+          routing = _routing(
+            {
+              generalContextId: ['tor'],
+            },
+            held: ['iso1_group'],
+          );
+          container.invalidate(containerRoutingSnapshotProvider);
+          push.nativeGeneration = 8;
+        };
+        push.waiting.add(_click('a', 'iso1_group'));
+
+        start();
+        engineReady();
+        await pumpEventQueue();
+
+        expect(push.delivered, isEmpty);
+        expect(push.released, [('a', false)]);
+        expect(notices(), [isA<NotificationWaitsForRouting>()]);
+        expect(pending.released, hasLength(1));
+      });
+    });
 
     test('native no longer holds keeps the notification', () async {
       push.outcomes['a'] = NotificationClickOutcome.routingChanged;
@@ -785,6 +1000,431 @@ void main() {
     expect(push.released, isEmpty);
     expect(notices(), isEmpty);
   });
+
+  group("the window an isolated storage's worker opens", () {
+    test('is held in its container before its route is checked, and the '
+        'hold goes with the tap for the window', () async {
+      owners.tabs = true;
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      final [(reservation, routeChecksBefore)] = pending.reserved;
+      expect(
+        (reservation.contextId, reservation.containerId),
+        ('iso1_group', 'owner'),
+      );
+      // The route checked is the one the hold keeps.
+      expect(routeChecksBefore, 0);
+      expect(push.delivered, ['a']);
+      expect(push.holdIds['a'], reservation.holdId);
+      // Native's window time, which the hold then waits out for the window.
+      expect(pending.awaiting, [
+        (reservation, const Duration(milliseconds: _windowMillis)),
+      ]);
+      expect(pending.released, isEmpty);
+    });
+
+    test("carries its container's history exclusion to the window", () async {
+      owners.tabs = true;
+      owners.excludingHistory.add('iso1_excluded');
+      push.waiting.addAll([
+        _click('a', 'iso1_excluded'),
+        _click('b', 'iso1_group'),
+      ]);
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, ['a', 'b']);
+      expect(push.historyExclusions, {'a': true, 'b': false});
+      // Asked again as the window opens, and where its tab is filed.
+      expect(push.historyOwners, {'a': 'owner', 'b': 'owner'});
+    });
+
+    test('names no container for the window of a tap in the default or a '
+        'private storage: its tab is filed in none', () async {
+      push.waiting.addAll([
+        _click('a', null),
+        _click('b', null, private: true),
+      ]);
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, ['a', 'b']);
+      expect(push.historyOwners, {'a': null, 'b': null});
+      expect(push.holdIds['a'], isNull);
+      expect(push.holdIds['b'], isNull);
+    });
+
+    test('lets the hold go when the tap is not delivered', () async {
+      owners.tabs = true;
+      push.outcomes['a'] = NotificationClickOutcome.routeUnavailable;
+      push.outcomes['b'] = NotificationClickOutcome.routingChanged;
+      tabs.routingReady = true;
+      push.waiting.addAll([
+        _click('a', 'iso1_group'),
+        _click('b', 'iso1_group'),
+      ]);
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(pending.released, [
+        for (final (reservation, _) in pending.reserved) reservation,
+      ]);
+      expect(pending.released, hasLength(2));
+      expect(pending.awaiting, isEmpty);
+    });
+
+    test('lets the hold go when the route check refuses the tap', () async {
+      tabs.routingReady = false;
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      final [(reservation, _)] = pending.reserved;
+      expect(pending.released, [reservation]);
+      expect(pending.awaiting, isEmpty);
+    });
+
+    test("keeps the hold for the window time when the delivery's answer is "
+        'lost: native may have delivered the tap, and recorded its window on '
+        'the hold', () async {
+      owners.tabs = true;
+      push.failDeliver.add('a');
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      final [(reservation, _)] = pending.reserved;
+      expect(push.holdIds['a'], reservation.holdId);
+      expect(pending.released, isEmpty);
+      // The wait then reads which window native recorded on it.
+      expect(pending.awaiting, [
+        (reservation, const Duration(milliseconds: _windowMillis)),
+      ]);
+      // The tap itself is released as after any failure.
+      expect(push.released, [('a', false)]);
+    });
+
+    test("waits for its container's whole policy before the tap is "
+        'delivered', () async {
+      owners.tabs = true;
+      final installing = tabs.isolationRoutesGate = Completer<bool>();
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      // The route, direct scope, strict rule and app-link protection of
+      // the container for the group: a window opened the moment the tap is
+      // delivered loads under them.
+      final [(contexts, owner)] = tabs.isolationRoutesAsked;
+      expect(contexts, ['iso1_group']);
+      expect(owner, 'owner');
+      expect(push.delivered, isEmpty);
+
+      installing.complete(true);
+      await pumpEventQueue();
+
+      expect(push.delivered, ['a']);
+    });
+
+    test("asks whether its route can carry traffic only once its hold's "
+        'policy is installed: until then Gecko enforces the route the '
+        'storage has without the hold, which may be a blocked one its hold '
+        'replaces', () async {
+      owners.tabs = true;
+      final installing = tabs.isolationRoutesGate = Completer<bool>();
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(tabs.isolationRoutesAsked, hasLength(1));
+      expect(tabs.routingAsked, isEmpty);
+      expect(pending.released, isEmpty);
+
+      installing.complete(true);
+      await pumpEventQueue();
+
+      expect(tabs.routingAsked, [
+        ['iso1_group'],
+      ]);
+      expect(push.delivered, ['a']);
+    });
+
+    test("is not delivered while its container's whole policy is not "
+        'installed, and lets the hold go', () async {
+      owners.tabs = true;
+      tabs.isolationRoutesInstalled = false;
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationWaitsForRouting>()]);
+      expect(pending.released, hasLength(1));
+    });
+
+    test('is not held into a container being deleted, frozen, or being '
+        'frozen', () async {
+      owners.tabs = true;
+      final ending = Completer<void>();
+      final deleting = gate.whileDeleting('owner', () => ending.future);
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      ending.complete();
+      await deleting;
+      expect(notices(), [isA<NotificationContainerDeleted>()]);
+
+      gate.restricted.add('owner');
+      push.waiting.add(_click('b', 'iso1_group'));
+      await container
+          .read(webNotificationClickServiceProvider.notifier)
+          .deliverWaitingClicks();
+      gate.restricted.clear();
+
+      final freezing = Completer<void>();
+      final operating = gate.whileOperating('owner', () => freezing.future);
+      push.waiting.add(_click('c', 'iso1_group'));
+      await container
+          .read(webNotificationClickServiceProvider.notifier)
+          .deliverWaitingClicks();
+      freezing.complete();
+      await operating;
+
+      expect(pending.reserved, isEmpty);
+      expect(push.delivered, isEmpty);
+      // Kept showing, to be tapped again.
+      expect(push.released, [('a', false), ('b', false), ('c', false)]);
+      expect(notices().skip(1), [
+        isA<NotificationContainerFrozen>(),
+        isA<NotificationContainerFrozen>(),
+      ]);
+    });
+
+    test('is not held into a container whose data is being deleted: its '
+        'worker would wake in storage Gecko is deleting', () async {
+      owners.tabs = true;
+      final release = await gate.holdClearing('owner', [
+        'ctx-owner',
+        'iso1_group',
+      ]);
+      addTearDown(release);
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(pending.reserved, isEmpty);
+      expect(push.delivered, isEmpty);
+      // Kept showing, to be tapped again.
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationStorageClearing>()]);
+    });
+
+    test('handed to Gecko before a clear of its storage starts goes first: '
+        'the clear waits for the hand-over to end', () async {
+      owners.tabs = true;
+      final answering = push.holdDeliver['a'] = Completer<void>();
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+      expect(push.delivered, ['a']);
+
+      var held = false;
+      final holding = gate
+          .holdClearing('owner', ['ctx-owner', 'iso1_group'])
+          .then((release) {
+            held = true;
+            return release;
+          });
+      await pumpEventQueue();
+      expect(held, isFalse);
+
+      answering.complete();
+      final release = await holding;
+      addTearDown(release);
+      expect(notices(), isEmpty);
+    });
+
+    test("is refused, the notification kept, when native's own record says "
+        'its storage is being cleared', () async {
+      owners.tabs = true;
+      push.outcomes['a'] = NotificationClickOutcome.contextClearing;
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationStorageClearing>()]);
+      expect(pending.released, hasLength(1));
+    });
+
+    test('is not handed to Gecko when a clear of its storage started while it '
+        'waited, and lets the hold go', () async {
+      owners.tabs = true;
+      final installing = tabs.isolationRoutesGate = Completer<bool>();
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+      expect(pending.reserved, hasLength(1));
+
+      final release = await gate.holdClearing('owner', [
+        'ctx-owner',
+        'iso1_group',
+      ]);
+      addTearDown(release);
+      installing.complete(true);
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(push.released, [('a', false)]);
+      expect(notices(), [isA<NotificationStorageClearing>()]);
+      expect(pending.released, hasLength(1));
+    });
+
+    test('holds the tap back when a strict rule changed during the startup '
+        'cleanup, until Gecko holds it', () async {
+      owners.tabs = true;
+      routing = _routing({generalContextId: []});
+      replication.installed = routing;
+      final cleaning = cleanup.done = Completer<void>();
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      // The container turns strict while the cleanup runs: the same
+      // proxies, a rule Gecko does not hold yet.
+      routing = _routing(
+        {generalContextId: []},
+        strictContexts: {
+          'iso1_group': ['gvctx.work'],
+        },
+      );
+      container.invalidate(containerRoutingSnapshotProvider);
+      cleaning.complete();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(notices(), [isA<NotificationWaitsForRouting>()]);
+      expect(pending.released, hasLength(1));
+
+      replication.installed = routing;
+      push.waiting.add(_click('b', 'iso1_group'));
+      await container
+          .read(webNotificationClickServiceProvider.notifier)
+          .deliverWaitingClicks();
+
+      expect(push.delivered, ['b']);
+    });
+
+    test('holds the tap back while native does not protect its app links as '
+        'computed now, and lets the hold go', () async {
+      owners.tabs = true;
+      appLinks.covers = false;
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+      expect(notices(), [isA<NotificationWaitsForRouting>()]);
+      expect(pending.released, hasLength(1));
+    });
+
+    test(
+      "counts a delivery native never answers as lost by the deadline: "
+      'the hold waits for the window time, and the next tap goes on',
+      () async {
+        owners.tabs = true;
+        push.silentDeliver.add('a');
+        push.waiting.addAll([_click('a', 'iso1_group'), _click('b', null)]);
+
+        start();
+        engineReady();
+        await pumpEventQueue();
+        await Future<void>.delayed(_replyWait * 3);
+        await pumpEventQueue();
+
+        final [(reservation, _)] = pending.reserved;
+        expect(pending.awaiting, [
+          (reservation, const Duration(milliseconds: _windowMillis)),
+        ]);
+        expect(pending.released, isEmpty);
+        expect(push.delivered, ['a', 'b']);
+      },
+    );
+
+    test("is refused when native says a freeze ended its window's hold, and "
+        'lets the hold go', () async {
+      owners.tabs = true;
+      push.outcomes['a'] = NotificationClickOutcome.windowHoldEnded;
+      push.waiting.add(_click('a', 'iso1_group'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(notices(), [isA<NotificationContainerFrozen>()]);
+      expect(push.released, [('a', false)]);
+      expect(pending.released, hasLength(1));
+      expect(pending.awaiting, isEmpty);
+    });
+
+    test('takes no hold for a storage that needs none', () async {
+      owners
+        ..tabs = true
+        ..deleted.add('iso1_loose');
+      push.waiting.addAll([
+        // A container's own storage, the default one, a private one, and
+        // an isolated one in no container.
+        _click('a', 'gvctx.work'),
+        _click('b', null),
+        _click('c', 'iso1_group', private: true),
+        _click('d', 'iso1_loose'),
+      ]);
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, ['a', 'b', 'c', 'd']);
+      expect(push.holdIds, {'a': null, 'b': null, 'c': null, 'd': null});
+      expect(pending.reserved, isEmpty);
+    });
+  });
 }
 
 NotificationClickHandoff _click(
@@ -795,27 +1435,47 @@ NotificationClickHandoff _click(
   clickId: id,
   contextId: contextId,
   private: private,
+  windowMillis: _windowMillis,
 );
 
-/// Every proxy [relations] name is starting.
-ContainerRoutingSnapshot _routing(Map<String, List<String>> relations) =>
-    ContainerRoutingSnapshot(
-      proxies: const [],
-      relations: relations,
-      directScopes: const {},
-      siteAssignments: const {},
-      strictContexts: const {},
-      awaitingProxyIds: {
-        for (final route in relations.values) ...route,
-      }.toList(),
-    );
+/// How long a delivered tap lets its worker open a window, as native says.
+const _windowMillis = 60000;
 
-ContainerData _container(String id, String contextId) => ContainerData(
+/// How long a delivery waits for native's answer here.
+const _replyWait = Duration(milliseconds: 50);
+
+/// Every proxy [relations] name is starting. Routing decided the isolated
+/// contexts [known] (a row, a hold or a web app names each), which by default
+/// are those the taps here run in.
+ContainerRoutingSnapshot _routing(
+  Map<String, List<String>> relations, {
+  Map<String, List<String>> strictContexts = const {},
+  List<String> known = const ['iso1_excluded', 'iso1_group', 'iso1_loose'],
+  List<String> held = const [],
+}) => ContainerRoutingSnapshot(
+  proxies: const [],
+  relations: relations,
+  directScopes: const {},
+  siteAssignments: const {},
+  strictContexts: strictContexts,
+  awaitingProxyIds: {for (final route in relations.values) ...route}.toList(),
+  knownIsolationContexts: known,
+  heldIsolationContexts: held,
+);
+
+ContainerData _container(
+  String id,
+  String contextId, {
+  bool excludeFromHistory = false,
+}) => ContainerData(
   id: id,
   name: id,
   color: Colors.blue,
   orderKey: id,
-  metadata: ContainerMetadata.withDefaults(contextualIdentity: contextId),
+  metadata: ContainerMetadata.withDefaults(
+    contextualIdentity: contextId,
+    excludeFromHistory: excludeFromHistory,
+  ),
 );
 
 class _FakeStorageOwners extends StorageOwners {
@@ -826,6 +1486,9 @@ class _FakeStorageOwners extends StorageOwners {
   /// Storages whose container was deleted; every other has one.
   final deleted = <String>{};
 
+  /// Storages whose container keeps its tabs out of history.
+  final excludingHistory = <String>{};
+
   /// Runs on every look-up of an owner, before it answers.
   void Function()? onLookUp;
 
@@ -835,7 +1498,13 @@ class _FakeStorageOwners extends StorageOwners {
   @override
   Future<ContainerData?> containerOwning(String contextId) async {
     onLookUp?.call();
-    return deleted.contains(contextId) ? null : _container('owner', contextId);
+    return deleted.contains(contextId)
+        ? null
+        : _container(
+            'owner',
+            contextId,
+            excludeFromHistory: excludingHistory.contains(contextId),
+          );
   }
 
   @override
@@ -863,6 +1532,12 @@ class _FakeReplication extends ProxySettingsReplication {
   @override
   void build() {}
 
+  /// Whether a wait lasts until [acknowledge] satisfies it, rather than
+  /// timing out at once.
+  bool waitForAcknowledgement = false;
+  final _waiting =
+      <(bool Function(ContainerRoutingSnapshot), Completer<bool>)>[];
+
   @override
   Future<bool> waitUntilInstalled(
     bool Function(ContainerRoutingSnapshot installed) test, {
@@ -870,7 +1545,24 @@ class _FakeReplication extends ProxySettingsReplication {
   }) async {
     calls.add('route installed');
     whileWaiting?.call();
-    return installedSatisfies(test);
+    if (installedSatisfies(test) || !waitForAcknowledgement) {
+      return installedSatisfies(test);
+    }
+    final waiter = Completer<bool>();
+    _waiting.add((test, waiter));
+    return await waiter.future;
+  }
+
+  /// Dart hears that Gecko acknowledged [snapshot] under [generation].
+  void acknowledge(ContainerRoutingSnapshot snapshot, int generation) {
+    installed = snapshot;
+    this.generation = generation;
+    for (final entry in [..._waiting]) {
+      final (test, waiter) = entry;
+      if (!test(snapshot)) continue;
+      _waiting.remove(entry);
+      waiter.complete(true);
+    }
   }
 
   @override
@@ -914,6 +1606,22 @@ class _FakeTabRepository extends TabRepository {
     final gate = routingGate;
     return gate?.future ?? Future.value(routingReady);
   }
+
+  /// Each wait for isolation contexts' whole policy, with their container.
+  final isolationRoutesAsked = <(List<String>, String?)>[];
+  bool isolationRoutesInstalled = true;
+  Completer<bool>? isolationRoutesGate;
+
+  @override
+  Future<bool> ensureIsolationRoutesInstalled(
+    Iterable<String> contextIds,
+    ContainerData? container,
+  ) {
+    isolationRoutesAsked.add((contextIds.toList(), container?.id));
+    calls.add('isolation routes installed');
+    final gate = isolationRoutesGate;
+    return gate?.future ?? Future.value(isolationRoutesInstalled);
+  }
 }
 
 class _FakeCleanup extends StartupBrowsingDataCleanup {
@@ -940,11 +1648,22 @@ class _FakeGate extends ContainerMembershipGate {
 
   final List<String> calls;
 
+  /// Containers frozen as far as native's registry says.
+  final restricted = <String>{};
+
   @override
   void build() {}
 
   @override
+  Future<void> seed() async {}
+
+  @override
   Future<void> refresh() async => calls.add('gate refresh');
+
+  @override
+  bool isRestricted(String? containerId) =>
+      containerId != null &&
+      (restricted.contains(containerId) || operationsOn(containerId) > 0);
 }
 
 class _FakeFreezeService extends ContainerFreezeService {
@@ -1005,15 +1724,101 @@ class _FakePushService extends GeckoPushService {
   /// The routing generation each delivery named, by tap.
   final Map<String, int> generations = {};
 
+  /// The hold each delivery named for its window, by tap.
+  final Map<String, String?> holdIds = {};
+
+  /// Whether each delivery kept its window out of history, by tap.
+  final Map<String, bool> historyExclusions = {};
+
+  /// The container each delivery named for its window's history, by tap.
+  final Map<String, String?> historyOwners = {};
+
   @override
   Future<NotificationClickOutcome> deliverNotificationClick(
     String clickId, {
     required int routingGeneration,
+    String? holdId,
+    bool excludeFromHistory = false,
+    String? ownerContainerId,
   }) async {
     generations[clickId] = routingGeneration;
+    holdIds[clickId] = holdId;
+    historyExclusions[clickId] = excludeFromHistory;
+    historyOwners[clickId] = ownerContainerId;
     delivered.add(clickId);
     calls.add('deliver $clickId');
     if (failDeliver.contains(clickId)) throw StateError('channel not up');
+    if (nativeGeneration case final acknowledged?
+        when acknowledged != routingGeneration) {
+      return NotificationClickOutcome.routingChanged;
+    }
+    if (silentDeliver.contains(clickId)) {
+      return await Completer<NotificationClickOutcome>().future;
+    }
+    await holdDeliver[clickId]?.future;
     return outcomes[clickId] ?? NotificationClickOutcome.delivered;
   }
+
+  /// Taps whose delivery native answers once their completer completes.
+  final Map<String, Completer<void>> holdDeliver = {};
+
+  /// Taps whose delivery native never answers.
+  final Set<String> silentDeliver = {};
+
+  /// The routing generation native acknowledged, which a delivery has to
+  /// name; any when null.
+  int? nativeGeneration;
+}
+
+/// Native's app-link protection, as far as the hand-over asks.
+class _FakeAppLinks extends AppLinkPolicyReplication {
+  bool covers = true;
+
+  @override
+  void build() {}
+
+  @override
+  bool coversContext(String contextId) => covers;
+}
+
+/// The holds taps take for their windows, without native.
+class _FakePendingContexts extends PendingIsolationContexts {
+  _FakePendingContexts(this.tabs);
+
+  final _FakeTabRepository tabs;
+
+  /// Each reservation handed out, with how many route checks came before it.
+  final reserved = <(IsolationContextReservation, int)>[];
+  final released = <IsolationContextReservation>[];
+  final awaiting = <(IsolationContextReservation, Duration)>[];
+
+  @override
+  Map<String, Set<String>> build() => const {};
+
+  /// Runs as a hold is taken, as its change of the routing would.
+  void Function()? onReserve;
+
+  @override
+  Future<IsolationContextReservation> reserveClick(
+    String contextId,
+    String containerId,
+  ) async {
+    final reservation = IsolationContextReservation.forTest(
+      contextId,
+      containerId,
+    );
+    reserved.add((reservation, tabs.routingAsked.length));
+    onReserve?.call();
+    return reservation;
+  }
+
+  @override
+  void release(IsolationContextReservation reservation) =>
+      released.add(reservation);
+
+  @override
+  void awaitClickWindow(
+    IsolationContextReservation reservation,
+    Duration window,
+  ) => awaiting.add((reservation, window));
 }

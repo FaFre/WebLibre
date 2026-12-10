@@ -29,6 +29,8 @@ abstract class $TabDatabase extends i0.GeneratedDatabase {
   late final i1.ClosedTabContainer closedTabContainer = i1.ClosedTabContainer(
     this,
   );
+  late final i1.OpenContainerChoice openContainerChoice =
+      i1.OpenContainerChoice(this);
   late final i1.CaptureTab captureTab = i1.CaptureTab(this);
   late final i1.TabFts tabFts = i1.TabFts(this);
   late final i1.LocalIndexSetting localIndexSetting = i1.LocalIndexSetting(
@@ -60,6 +62,8 @@ abstract class $TabDatabase extends i0.GeneratedDatabase {
     tab,
     closedTabTombstone,
     closedTabContainer,
+    openContainerChoice,
+    i1.openContainerChoiceKeepsContainer,
     i1.idxTabParentContainer,
     i1.idxTabTimestamp,
     i1.idxTabContainerOrder,
@@ -104,6 +108,15 @@ abstract class $TabDatabase extends i0.GeneratedDatabase {
             limitUpdateKind: i0.UpdateKind.delete,
           ),
           result: [i0.TableUpdate('tab', kind: i0.UpdateKind.delete)],
+        ),
+        i0.WritePropagation(
+          on: i0.TableUpdateQuery.onTableName(
+            'tab',
+            limitUpdateKind: i0.UpdateKind.delete,
+          ),
+          result: [
+            i0.TableUpdate('open_container_choice', kind: i0.UpdateKind.update),
+          ],
         ),
         i0.WritePropagation(
           on: i0.TableUpdateQuery.onTableName(
@@ -217,6 +230,8 @@ class $TabDatabaseManager {
       i1.$ClosedTabTombstoneTableManager(_db, _db.closedTabTombstone);
   i1.$ClosedTabContainerTableManager get closedTabContainer =>
       i1.$ClosedTabContainerTableManager(_db, _db.closedTabContainer);
+  i1.$OpenContainerChoiceTableManager get openContainerChoice =>
+      i1.$OpenContainerChoiceTableManager(_db, _db.openContainerChoice);
   i1.$CaptureTabTableManager get captureTab =>
       i1.$CaptureTabTableManager(_db, _db.captureTab);
   i1.$TabFtsTableManager get tabFts => i1.$TabFtsTableManager(_db, _db.tabFts);

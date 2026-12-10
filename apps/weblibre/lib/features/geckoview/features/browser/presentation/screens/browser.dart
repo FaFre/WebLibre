@@ -286,13 +286,14 @@ ProxyConnectionId? _proxyConnectionIdForLoadError(
       ? contextId
       : tabState?.contextId;
 
-  final relation = effectiveRelationFor(
-    snapshot,
-    tabRoutingContextId(
-      contextId: loadContextId,
-      isPrivate: tabState?.tabMode is PrivateTabMode,
-    ),
+  final routingContextId = tabRoutingContextId(
+    contextId: loadContextId,
+    isPrivate: tabState?.tabMode is PrivateTabMode,
   );
+  // A context routing has not decided has no proxy to start: its load was
+  // held, not refused by a proxy.
+  if (!isContextKnown(snapshot, routingContextId)) return null;
+  final relation = effectiveRelationFor(snapshot, routingContextId);
 
   // Empty is an explicit direct connection: there is nothing to start, and the
   // load failed for some other reason.

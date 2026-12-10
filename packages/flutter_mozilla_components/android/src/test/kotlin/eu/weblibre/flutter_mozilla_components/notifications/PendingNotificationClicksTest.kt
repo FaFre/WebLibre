@@ -7,6 +7,7 @@
 package eu.weblibre.flutter_mozilla_components.notifications
 
 import android.os.Parcelable
+import eu.weblibre.flutter_mozilla_components.notifications.PendingNotificationClicks.Approval
 import eu.weblibre.flutter_mozilla_components.notifications.PendingNotificationClicks.Click
 import eu.weblibre.flutter_mozilla_components.notifications.PendingNotificationClicks.WindowContext
 import kotlin.test.AfterTest
@@ -165,28 +166,34 @@ class PendingNotificationClicksTest {
         assertNotEquals(PendingNotificationClicks.newId(), PendingNotificationClicks.newId())
     }
 
+    /** What a click was delivered on, which its window must still find. */
+    private val approval = Approval(listOf("proxy-work"), holdId = null)
+
+    /** A window's [PendingNotificationClicks.takeWindow], every approval still holding. */
+    private fun takeWindow(window: WindowContext) = PendingNotificationClicks.takeWindow(window) { true }
+
     private val work = WindowContext("gvctx.work", private = false)
     private val play = WindowContext("gvctx.play", private = false)
     private val default = WindowContext(null, private = false)
 
     @Test
     fun `no window opens without a delivered click`() {
-        assertFalse(PendingNotificationClicks.takeWindow(work))
+        assertNull(takeWindow(work))
     }
 
     @Test
     fun `a delivered click lets its worker open a window in its storage`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
 
-        assertTrue(PendingNotificationClicks.takeWindow(work))
+        assertEquals(approval, takeWindow(work))
     }
 
     @Test
     fun `the default storage is a context, not an unknown one`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = null))
+        PendingNotificationClicks.markDelivered(click("a", contextId = null), approval)
 
-        assertFalse(PendingNotificationClicks.takeWindow(work))
-        assertTrue(PendingNotificationClicks.takeWindow(default))
+        assertNull(takeWindow(work))
+        assertEquals(approval, takeWindow(default))
     }
 
     @Test
@@ -194,87 +201,143 @@ class PendingNotificationClicksTest {
         PendingNotificationClicks.park(click("a"))
         val taken = PendingNotificationClicks.take()!!
 
-        PendingNotificationClicks.markDelivered(taken)
+        PendingNotificationClicks.markDelivered(taken, approval)
 
         assertNull(PendingNotificationClicks.handedOut("a"))
     }
 
     @Test
     fun `the window closes after its time`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
 
         clock = PendingNotificationClicks.WINDOW_MILLIS + 1
 
-        assertFalse(PendingNotificationClicks.takeWindow(work))
+        assertNull(takeWindow(work))
     }
 
     @Test
     fun `a click is still good at the last moment of its window`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
 
         clock = PendingNotificationClicks.WINDOW_MILLIS
 
-        assertTrue(PendingNotificationClicks.takeWindow(work))
+        assertEquals(approval, takeWindow(work))
     }
 
     @Test
     fun `a click authorises one window, not every window after it`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
 
-        assertTrue(PendingNotificationClicks.takeWindow(work))
-        assertFalse(PendingNotificationClicks.takeWindow(work))
+        assertEquals(approval, takeWindow(work))
+        assertNull(takeWindow(work))
     }
 
     @Test
     fun `two clicks of the same storage authorise two windows`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"))
-        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"), approval)
 
-        assertTrue(PendingNotificationClicks.takeWindow(work))
-        assertTrue(PendingNotificationClicks.takeWindow(work))
-        assertFalse(PendingNotificationClicks.takeWindow(work))
+        assertEquals(approval, takeWindow(work))
+        assertEquals(approval, takeWindow(work))
+        assertNull(takeWindow(work))
     }
 
     @Test
     fun `a click whose handler opened no window does not hold other storages back`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
         clock = 20_000
-        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.play"))
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.play"), approval)
 
-        assertTrue(PendingNotificationClicks.takeWindow(play))
+        assertEquals(approval, takeWindow(play))
         // Its own window is still there, should its worker be slow to start.
-        assertTrue(PendingNotificationClicks.takeWindow(work))
+        assertEquals(approval, takeWindow(work))
     }
 
     @Test
     fun `a click from a private tab authorises only a private window`() {
-        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work", private = true))
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work", private = true), approval)
 
-        assertFalse(PendingNotificationClicks.takeWindow(work))
-        assertTrue(PendingNotificationClicks.takeWindow(WindowContext("gvctx.work", private = true)))
+        assertNull(takeWindow(work))
+        assertEquals(approval, takeWindow(WindowContext("gvctx.work", private = true)))
     }
 
     @Test
     fun `a click taken back authorises no window and is held again`() {
         PendingNotificationClicks.park(click("a", contextId = "gvctx.work"))
         val taken = PendingNotificationClicks.take()!!
-        PendingNotificationClicks.markDelivered(taken)
+        PendingNotificationClicks.markDelivered(taken, approval)
 
         PendingNotificationClicks.unmarkDelivered(taken)
 
-        assertFalse(PendingNotificationClicks.takeWindow(work))
+        assertNull(takeWindow(work))
         assertNotNull(PendingNotificationClicks.handedOut("a"))
     }
 
     @Test
     fun `taking back one click leaves another of the same storage its window`() {
         val a = click("a", contextId = "gvctx.work")
-        PendingNotificationClicks.markDelivered(a)
-        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"))
+        PendingNotificationClicks.markDelivered(a, approval)
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"), approval)
 
         PendingNotificationClicks.unmarkDelivered(a)
 
-        assertTrue(PendingNotificationClicks.takeWindow(work))
-        assertFalse(PendingNotificationClicks.takeWindow(work))
+        assertEquals(approval, takeWindow(work))
+        assertNull(takeWindow(work))
+    }
+
+    @Test
+    fun `a window takes the click of its storage whose approval still holds, whichever handler asks`() {
+        // Two taps in one storage either side of a route change. Gecko does not
+        // say which click's handler asks for a window, and they can ask in
+        // either order.
+        val before = Approval(listOf("proxy-old"), holdId = "click:a")
+        val after = Approval(listOf("proxy-new"), holdId = "click:b")
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), before)
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"), after)
+
+        // The storage is on the new route: whichever handler asks first, its
+        // window opens on what the second click was approved on, and uses
+        // that click up.
+        assertEquals(after, PendingNotificationClicks.takeWindow(work) { it.route == after.route })
+        // The first click's approval no longer holds: no window on it, and it
+        // stays, unused.
+        assertNull(PendingNotificationClicks.takeWindow(work) { it.route == after.route })
+        assertEquals(before, PendingNotificationClicks.takeWindow(work) { it.route == before.route })
+    }
+
+    @Test
+    fun `of two clicks of a storage that both still hold, a window takes the newer`() {
+        val older = Approval(listOf("proxy-work"), holdId = "click:a")
+        val newer = Approval(listOf("proxy-work"), holdId = "click:b")
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), older)
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"), newer)
+
+        assertEquals(newer, takeWindow(work))
+        assertEquals(older, takeWindow(work))
+    }
+
+    @Test
+    fun `binding the registry again ends the windows of clicks that came with a hold, and only those`() {
+        val held = Approval(listOf("proxy-work"), holdId = "click:a")
+        PendingNotificationClicks.markDelivered(click("a", contextId = "iso1_open"), held)
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work"), approval)
+
+        PendingNotificationClicks.revokeHeldWindows()
+
+        assertNull(takeWindow(WindowContext("iso1_open", private = false)))
+        assertEquals(approval, takeWindow(work))
+    }
+
+    @Test
+    fun `ending the windows of storages being deleted leaves private ones and other storages theirs`() {
+        PendingNotificationClicks.markDelivered(click("a", contextId = "gvctx.work"), approval)
+        PendingNotificationClicks.markDelivered(click("b", contextId = "gvctx.work", private = true), approval)
+        PendingNotificationClicks.markDelivered(click("c", contextId = "gvctx.play"), approval)
+
+        PendingNotificationClicks.revokeWindowsIn(listOf("gvctx.work"))
+
+        assertNull(takeWindow(work))
+        assertEquals(approval, takeWindow(WindowContext("gvctx.work", private = true)))
+        assertEquals(approval, takeWindow(play))
     }
 }

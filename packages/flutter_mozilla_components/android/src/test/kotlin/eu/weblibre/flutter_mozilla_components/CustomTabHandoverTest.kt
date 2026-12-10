@@ -115,4 +115,31 @@ class CustomTabHandoverTest {
 
         assertEquals(null, current.state.findCustomTab("ct"))
     }
+
+    @Test
+    fun aWindowStillInTheOutgoingStoreIsFoundInItsContext() {
+        outgoing.dispatch(
+            CustomTabListAction.AddCustomTabAction(
+                createCustomTab("https://b.example", id = "isolated", contextId = "iso1_a"),
+            ),
+        )
+        current.dispatch(
+            CustomTabListAction.AddCustomTabAction(
+                createCustomTab("https://c.example", id = "pwa", contextId = "ctx-work"),
+            ),
+        )
+
+        // Mid-handover: a deletion or freeze asking about the container's
+        // contexts must not take the isolated window for gone.
+        assertEquals(
+            listOf("pwa", "isolated"),
+            customTabIdsInContexts(listOf(current, outgoing), listOf("iso1_a", "ctx-work")),
+        )
+
+        handOverCustomTabs(from = outgoing, to = current)
+        assertEquals(
+            listOf("isolated"),
+            customTabIdsInContexts(listOf(current, outgoing), listOf("iso1_a")),
+        )
+    }
 }

@@ -345,6 +345,19 @@ enum TabLockRejection {
   notPersisted,
 }
 
+/// How long an [IsolationHold] may have to last.
+enum IsolationHoldLifetime {
+  /// An open in flight: it ends once the open's tab has its row, or once the
+  /// engine created no tab for it ([IsolationHold.tabId]). An app half that
+  /// replaced the one that asked for it may end it on those grounds.
+  open,
+
+  /// A session may use the context without a row for as long as Gecko's
+  /// process runs (a Custom Tab, a web app window, a tab whose row could not
+  /// be written): only the app half that asked for it ends it.
+  process,
+}
+
 /// Whether a tab's page is in memory (section 3.3 of
 /// `plans/TAB_LOCK_AND_FREEZE_IMPLEMENTATION_PLAN.md`).
 enum TabResidency {
@@ -673,6 +686,17 @@ enum NotificationClickOutcome {
 
   /// There is no engine to deliver to yet.
   engineUnavailable,
+
+  /// The isolation hold Dart took for its window has ended: a freeze or
+  /// deletion of its container ended it before it could be delivered
+  /// (`releaseIsolationHoldsWithoutTab`). Delivered, it would wake the
+  /// worker in storage nothing holds in the container any more.
+  windowHoldEnded,
+
+  /// Gecko is still deleting the data of its storage (a clear Gecko has not
+  /// answered, `UnsettledContextClears`): woken there, the worker would lose
+  /// what it stores to the clear.
+  contextClearing,
 }
 
 /// Translation options that map to the Gecko Translations Options.
@@ -1146,6 +1170,7 @@ class AddTabParams {
     required this.private,
     this.historyMetadata,
     this.additionalHeaders,
+    this.isolationHoldId,
   });
 
   String url;
@@ -1166,6 +1191,10 @@ class AddTabParams {
 
   Map<String, String>? additionalHeaders;
 
+  /// The isolation hold of the open this tab is for: native records the tab
+  /// on it as it creates the tab (`IsolationHold.tabId`).
+  String? isolationHoldId;
+
   List<Object?> _toList() {
     return <Object?>[
       url,
@@ -1177,6 +1206,7 @@ class AddTabParams {
       private,
       historyMetadata,
       additionalHeaders,
+      isolationHoldId,
     ];
   }
 
@@ -1197,6 +1227,7 @@ class AddTabParams {
       historyMetadata: result[7] as HistoryMetadataKey?,
       additionalHeaders: (result[8] as Map<Object?, Object?>?)
           ?.cast<String, String>(),
+      isolationHoldId: result[9] as String?,
     );
   }
 
@@ -1217,7 +1248,8 @@ class AddTabParams {
         _deepEquals(source, other.source) &&
         _deepEquals(private, other.private) &&
         _deepEquals(historyMetadata, other.historyMetadata) &&
-        _deepEquals(additionalHeaders, other.additionalHeaders);
+        _deepEquals(additionalHeaders, other.additionalHeaders) &&
+        _deepEquals(isolationHoldId, other.isolationHoldId);
   }
 
   @override
@@ -1226,7 +1258,7 @@ class AddTabParams {
 
   @override
   String toString() {
-    return 'AddTabParams(url: $url, startLoading: $startLoading, parentId: $parentId, flags: $flags, contextId: $contextId, source: $source, private: $private, historyMetadata: $historyMetadata, additionalHeaders: $additionalHeaders)';
+    return 'AddTabParams(url: $url, startLoading: $startLoading, parentId: $parentId, flags: $flags, contextId: $contextId, source: $source, private: $private, historyMetadata: $historyMetadata, additionalHeaders: $additionalHeaders, isolationHoldId: $isolationHoldId)';
   }
 }
 
@@ -5143,6 +5175,64 @@ class GeckoComponentVersions {
   }
 }
 
+/// Where a read of the containers excluded from history stands among the
+/// reads Dart makes for `GeckoEngineSettingsApi.setHistoryExclusions` and
+/// `GeckoBrowserApi.openInCustomTab`.
+///
+/// A later read knows at least what an earlier one did. Within one Dart app
+/// half, [generation] orders the reads. Across app halves, the later [epoch]
+/// is later: an app half reads only after the one it replaces has stopped.
+class HistoryExclusionReadOrder {
+  HistoryExclusionReadOrder({required this.epoch, required this.generation});
+
+  /// The app half that read, as `GeckoBrowserApi.beginAppHalfEpoch` named
+  /// it.
+  int epoch;
+
+  /// Strictly increasing within [epoch]. A snapshot takes its generation
+  /// before its read, a Custom Tab after.
+  int generation;
+
+  List<Object?> _toList() {
+    return <Object?>[epoch, generation];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static HistoryExclusionReadOrder decode(Object result) {
+    result as List<Object?>;
+    return HistoryExclusionReadOrder(
+      epoch: result[0]! as int,
+      generation: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! HistoryExclusionReadOrder ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(epoch, other.epoch) &&
+        _deepEquals(generation, other.generation);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'HistoryExclusionReadOrder(epoch: $epoch, generation: $generation)';
+  }
+}
+
 class SyncEngineStatus {
   SyncEngineStatus({required this.engine, required this.enabled});
 
@@ -5789,6 +5879,200 @@ class TabLockChange {
   @override
   String toString() {
     return 'TabLockChange(previouslyLocked: $previouslyLocked, rejection: $rejection)';
+  }
+}
+
+/// Where the page a service worker's `clients.openWindow()` opened goes,
+/// decided by the notification click native let the window open on
+/// (`PendingNotificationClicks.Approval`), and carried to the tab's added
+/// event: the tab is filed by it as it gets its row, never by a later lookup
+/// of who owns its storage or which hold names it.
+class NotificationWindowFiling {
+  NotificationWindowFiling({this.ownerContainerId, this.holdId});
+
+  /// The container the window's tab belongs to, null for none: the
+  /// container its click was held into, or the one that owned the storage
+  /// when the click was delivered.
+  String? ownerContainerId;
+
+  /// The isolation hold native recorded the window's tab on before the tab
+  /// was added, null when its storage needs none: the reservation Dart took
+  /// for the click, which waits for this tab's row.
+  String? holdId;
+
+  List<Object?> _toList() {
+    return <Object?>[ownerContainerId, holdId];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static NotificationWindowFiling decode(Object result) {
+    result as List<Object?>;
+    return NotificationWindowFiling(
+      ownerContainerId: result[0] as String?,
+      holdId: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! NotificationWindowFiling ||
+        other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(ownerContainerId, other.ownerContainerId) &&
+        _deepEquals(holdId, other.holdId);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'NotificationWindowFiling(ownerContainerId: $ownerContainerId, holdId: $holdId)';
+  }
+}
+
+/// One hold on an isolation context in native's registry
+/// ([GeckoIsolationHoldsApi]): while it lasts, the context keeps the route of
+/// [containerId] although no tab row may carry it.
+class IsolationHold {
+  IsolationHold({
+    required this.holdId,
+    required this.contextId,
+    this.containerId,
+    required this.lifetime,
+    this.tabId,
+  });
+
+  /// Names the hold, stable for the operation that asks for it: a hold asked
+  /// for again under the same id changes nothing, and a release names what it
+  /// ends.
+  String holdId;
+
+  /// The `iso1_` isolation context.
+  String contextId;
+
+  /// The container whose route the context keeps while held; null for none.
+  String? containerId;
+
+  IsolationHoldLifetime lifetime;
+
+  /// The tab the engine created for the open that asked for the hold,
+  /// recorded by native as it creates the tab, before it can load; null
+  /// while it created none. An app half that replaced the one that opened it
+  /// judges the open by this tab: the engine answers every call in order, so
+  /// none of the replaced half's is still running once the replacement has
+  /// bound the registry.
+  String? tabId;
+
+  List<Object?> _toList() {
+    return <Object?>[holdId, contextId, containerId, lifetime, tabId];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static IsolationHold decode(Object result) {
+    result as List<Object?>;
+    return IsolationHold(
+      holdId: result[0]! as String,
+      contextId: result[1]! as String,
+      containerId: result[2] as String?,
+      lifetime: result[3]! as IsolationHoldLifetime,
+      tabId: result[4] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! IsolationHold || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(holdId, other.holdId) &&
+        _deepEquals(contextId, other.contextId) &&
+        _deepEquals(containerId, other.containerId) &&
+        _deepEquals(lifetime, other.lifetime) &&
+        _deepEquals(tabId, other.tabId);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'IsolationHold(holdId: $holdId, contextId: $contextId, containerId: $containerId, lifetime: $lifetime, tabId: $tabId)';
+  }
+}
+
+/// Native's isolation holds for the committed profile, as of [revision].
+class IsolationHoldsSnapshot {
+  IsolationHoldsSnapshot({
+    required this.epoch,
+    required this.revision,
+    required this.holds,
+  });
+
+  /// The newest app half (`GeckoBrowserApi.beginAppHalfEpoch`): a mutation
+  /// under an older one is refused.
+  int epoch;
+
+  /// Raised by every change: a snapshot with a lower one is older.
+  int revision;
+
+  List<IsolationHold> holds;
+
+  List<Object?> _toList() {
+    return <Object?>[epoch, revision, holds];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static IsolationHoldsSnapshot decode(Object result) {
+    result as List<Object?>;
+    return IsolationHoldsSnapshot(
+      epoch: result[0]! as int,
+      revision: result[1]! as int,
+      holds: (result[2]! as List<Object?>).cast<IsolationHold>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! IsolationHoldsSnapshot || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(epoch, other.epoch) &&
+        _deepEquals(revision, other.revision) &&
+        _deepEquals(holds, other.holds);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'IsolationHoldsSnapshot(epoch: $epoch, revision: $revision, holds: $holds)';
   }
 }
 
@@ -6969,6 +7253,8 @@ class GeckoProxyRoutingSnapshot {
     required this.siteAssignments,
     required this.strictContexts,
     required this.awaitingProxyIds,
+    required this.knownIsolationContexts,
+    required this.heldIsolationContexts,
   });
 
   /// Monotonic counter identifying this snapshot. Echoed back on acknowledgement.
@@ -7014,6 +7300,21 @@ class GeckoProxyRoutingSnapshot {
   /// bootstrapping for some other container.
   List<String> awaitingProxyIds;
 
+  /// The `iso1_` isolation contexts whose policy this snapshot decided, sorted:
+  /// their membership, assignments and overrides are in it, a context
+  /// decided to be in no container included (it takes the general route).
+  /// An isolated context it does not list is unknown, which is neither
+  /// direct nor the general route: the extension holds its requests until a
+  /// snapshot lists it, and blocks them if none does in time
+  /// (`shared/routing/README.md`).
+  List<String> knownIsolationContexts;
+
+  /// Those of [knownIsolationContexts] whose policy depends on what only
+  /// this process holds (a native isolation hold, an open in flight), sorted.
+  /// A seed filed from this snapshot for a later process does not list them
+  /// as known: their holds end with this process.
+  List<String> heldIsolationContexts;
+
   List<Object?> _toList() {
     return <Object?>[
       generation,
@@ -7023,6 +7324,8 @@ class GeckoProxyRoutingSnapshot {
       siteAssignments,
       strictContexts,
       awaitingProxyIds,
+      knownIsolationContexts,
+      heldIsolationContexts,
     ];
   }
 
@@ -7044,6 +7347,8 @@ class GeckoProxyRoutingSnapshot {
       strictContexts: (result[5]! as Map<Object?, Object?>)
           .cast<String, List<String>>(),
       awaitingProxyIds: (result[6]! as List<Object?>).cast<String>(),
+      knownIsolationContexts: (result[7]! as List<Object?>).cast<String>(),
+      heldIsolationContexts: (result[8]! as List<Object?>).cast<String>(),
     );
   }
 
@@ -7063,7 +7368,9 @@ class GeckoProxyRoutingSnapshot {
         _deepEquals(directScopes, other.directScopes) &&
         _deepEquals(siteAssignments, other.siteAssignments) &&
         _deepEquals(strictContexts, other.strictContexts) &&
-        _deepEquals(awaitingProxyIds, other.awaitingProxyIds);
+        _deepEquals(awaitingProxyIds, other.awaitingProxyIds) &&
+        _deepEquals(knownIsolationContexts, other.knownIsolationContexts) &&
+        _deepEquals(heldIsolationContexts, other.heldIsolationContexts);
   }
 
   @override
@@ -7072,7 +7379,7 @@ class GeckoProxyRoutingSnapshot {
 
   @override
   String toString() {
-    return 'GeckoProxyRoutingSnapshot(generation: $generation, proxies: $proxies, relations: $relations, directScopes: $directScopes, siteAssignments: $siteAssignments, strictContexts: $strictContexts, awaitingProxyIds: $awaitingProxyIds)';
+    return 'GeckoProxyRoutingSnapshot(generation: $generation, proxies: $proxies, relations: $relations, directScopes: $directScopes, siteAssignments: $siteAssignments, strictContexts: $strictContexts, awaitingProxyIds: $awaitingProxyIds, knownIsolationContexts: $knownIsolationContexts, heldIsolationContexts: $heldIsolationContexts)';
   }
 }
 
@@ -8455,6 +8762,8 @@ class AppLinkPolicySnapshot {
     required this.strictContextIds,
     required this.protectedTargetPatterns,
     required this.contextOverrides,
+    required this.knownIsolationContexts,
+    required this.heldIsolationContexts,
   });
 
   AppLinksMode globalMode;
@@ -8489,6 +8798,18 @@ class AppLinkPolicySnapshot {
   /// the entry's mode + rules in place of the global ones (replace semantics).
   Map<String, NativeContextAppLinkPolicy> contextOverrides;
 
+  /// The `iso1_` isolation contexts whose policy this snapshot decided: their
+  /// protection, strict rule and override are in it. A navigation in an
+  /// isolated context it does not list hands nothing off to an app on its
+  /// own: native keeps an engine-supported URL in Gecko and refuses an
+  /// external target, and replays nothing once the context is known.
+  List<String> knownIsolationContexts;
+
+  /// Those of [knownIsolationContexts] whose policy depends on what only
+  /// this process holds (a native isolation hold, an open in flight). The
+  /// policy native persists for a later process does not list them as known.
+  List<String> heldIsolationContexts;
+
   List<Object?> _toList() {
     return <Object?>[
       globalMode,
@@ -8501,6 +8822,8 @@ class AppLinkPolicySnapshot {
       strictContextIds,
       protectedTargetPatterns,
       contextOverrides,
+      knownIsolationContexts,
+      heldIsolationContexts,
     ];
   }
 
@@ -8524,6 +8847,8 @@ class AppLinkPolicySnapshot {
           .cast<ProtectedTargetPattern>(),
       contextOverrides: (result[9]! as Map<Object?, Object?>)
           .cast<String, NativeContextAppLinkPolicy>(),
+      knownIsolationContexts: (result[10]! as List<Object?>).cast<String>(),
+      heldIsolationContexts: (result[11]! as List<Object?>).cast<String>(),
     );
   }
 
@@ -8548,7 +8873,9 @@ class AppLinkPolicySnapshot {
         _deepEquals(protectedContextIds, other.protectedContextIds) &&
         _deepEquals(strictContextIds, other.strictContextIds) &&
         _deepEquals(protectedTargetPatterns, other.protectedTargetPatterns) &&
-        _deepEquals(contextOverrides, other.contextOverrides);
+        _deepEquals(contextOverrides, other.contextOverrides) &&
+        _deepEquals(knownIsolationContexts, other.knownIsolationContexts) &&
+        _deepEquals(heldIsolationContexts, other.heldIsolationContexts);
   }
 
   @override
@@ -8557,7 +8884,7 @@ class AppLinkPolicySnapshot {
 
   @override
   String toString() {
-    return 'AppLinkPolicySnapshot(globalMode: $globalMode, rules: $rules, marketplaceFallbackEnabled: $marketplaceFallbackEnabled, authExceptionsEnabled: $authExceptionsEnabled, blockWhilePrompting: $blockWhilePrompting, protectGeneralContext: $protectGeneralContext, protectedContextIds: $protectedContextIds, strictContextIds: $strictContextIds, protectedTargetPatterns: $protectedTargetPatterns, contextOverrides: $contextOverrides)';
+    return 'AppLinkPolicySnapshot(globalMode: $globalMode, rules: $rules, marketplaceFallbackEnabled: $marketplaceFallbackEnabled, authExceptionsEnabled: $authExceptionsEnabled, blockWhilePrompting: $blockWhilePrompting, protectGeneralContext: $protectGeneralContext, protectedContextIds: $protectedContextIds, strictContextIds: $strictContextIds, protectedTargetPatterns: $protectedTargetPatterns, contextOverrides: $contextOverrides, knownIsolationContexts: $knownIsolationContexts, heldIsolationContexts: $heldIsolationContexts)';
   }
 }
 
@@ -9912,6 +10239,7 @@ class NotificationClickHandoff {
     required this.clickId,
     this.contextId,
     required this.private,
+    required this.windowMillis,
   });
 
   /// What [GeckoPushApi.deliverNotificationClick] takes.
@@ -9925,8 +10253,13 @@ class NotificationClickHandoff {
   /// private storage and takes the private route.
   bool private;
 
+  /// How long after it is delivered the tap lets its service worker open a
+  /// window ([GeckoPushApi.deliverNotificationClick]), in milliseconds. A
+  /// window asked for later is refused.
+  int windowMillis;
+
   List<Object?> _toList() {
-    return <Object?>[clickId, contextId, private];
+    return <Object?>[clickId, contextId, private, windowMillis];
   }
 
   Object encode() {
@@ -9939,6 +10272,7 @@ class NotificationClickHandoff {
       clickId: result[0]! as String,
       contextId: result[1] as String?,
       private: result[2]! as bool,
+      windowMillis: result[3]! as int,
     );
   }
 
@@ -9954,7 +10288,8 @@ class NotificationClickHandoff {
     }
     return _deepEquals(clickId, other.clickId) &&
         _deepEquals(contextId, other.contextId) &&
-        _deepEquals(private, other.private);
+        _deepEquals(private, other.private) &&
+        _deepEquals(windowMillis, other.windowMillis);
   }
 
   @override
@@ -9963,7 +10298,7 @@ class NotificationClickHandoff {
 
   @override
   String toString() {
-    return 'NotificationClickHandoff(clickId: $clickId, contextId: $contextId, private: $private)';
+    return 'NotificationClickHandoff(clickId: $clickId, contextId: $contextId, private: $private, windowMillis: $windowMillis)';
   }
 }
 
@@ -9990,122 +10325,132 @@ class _PigeonCodecOverflow {
 
     switch (type) {
       case 0:
-        return RecentlyClosedTab.decode(wrapped!);
+        return PreferredDownloadManager.decode(wrapped!);
       case 1:
-        return TabRemovalResult.decode(wrapped!);
+        return PullToRefreshSettings.decode(wrapped!);
       case 2:
-        return TabLockChange.decode(wrapped!);
+        return RecentlyClosedTab.decode(wrapped!);
       case 3:
-        return TabLifecycleState.decode(wrapped!);
+        return TabRemovalResult.decode(wrapped!);
       case 4:
-        return TabSleepResult.decode(wrapped!);
+        return TabLockChange.decode(wrapped!);
       case 5:
-        return TabSleepPolicy.decode(wrapped!);
+        return NotificationWindowFiling.decode(wrapped!);
       case 6:
-        return ContainerAutoFreeze.decode(wrapped!);
+        return IsolationHold.decode(wrapped!);
       case 7:
-        return ContextFreezeState.decode(wrapped!);
+        return IsolationHoldsSnapshot.decode(wrapped!);
       case 8:
-        return OwnerFreezeState.decode(wrapped!);
+        return TabLifecycleState.decode(wrapped!);
       case 9:
-        return LifecycleSnapshot.decode(wrapped!);
+        return TabSleepResult.decode(wrapped!);
       case 10:
-        return FreezeBlocker.decode(wrapped!);
+        return TabSleepPolicy.decode(wrapped!);
       case 11:
-        return FreezeOperationResult.decode(wrapped!);
+        return ContainerAutoFreeze.decode(wrapped!);
       case 12:
-        return ContextReleaseResult.decode(wrapped!);
+        return ContextFreezeState.decode(wrapped!);
       case 13:
-        return ContainerContexts.decode(wrapped!);
+        return OwnerFreezeState.decode(wrapped!);
       case 14:
-        return FrozenWindowHandoff.decode(wrapped!);
+        return LifecycleSnapshot.decode(wrapped!);
       case 15:
-        return PendingUndoTab.decode(wrapped!);
+        return FreezeBlocker.decode(wrapped!);
       case 16:
-        return GeckoPref.decode(wrapped!);
+        return FreezeOperationResult.decode(wrapped!);
       case 17:
-        return MlProgressData.decode(wrapped!);
+        return ContextReleaseResult.decode(wrapped!);
       case 18:
-        return GeckoProxySettings.decode(wrapped!);
+        return ContainerContexts.decode(wrapped!);
       case 19:
-        return GeckoProxyRoutingSnapshot.decode(wrapped!);
+        return FrozenWindowHandoff.decode(wrapped!);
       case 20:
-        return GeckoRoutingDemand.decode(wrapped!);
+        return PendingUndoTab.decode(wrapped!);
       case 21:
-        return GeckoProxyRoutingStatus.decode(wrapped!);
+        return GeckoPref.decode(wrapped!);
       case 22:
-        return ContainerSiteAssignment.decode(wrapped!);
+        return MlProgressData.decode(wrapped!);
       case 23:
-        return ProxyLoadError.decode(wrapped!);
+        return GeckoProxySettings.decode(wrapped!);
       case 24:
-        return GeckoHeader.decode(wrapped!);
+        return GeckoProxyRoutingSnapshot.decode(wrapped!);
       case 25:
-        return GeckoFetchRequest.decode(wrapped!);
+        return GeckoRoutingDemand.decode(wrapped!);
       case 26:
-        return GeckoFetchResponse.decode(wrapped!);
+        return GeckoProxyRoutingStatus.decode(wrapped!);
       case 27:
-        return BookmarkNode.decode(wrapped!);
+        return ContainerSiteAssignment.decode(wrapped!);
       case 28:
-        return BookmarkImportNode.decode(wrapped!);
+        return ProxyLoadError.decode(wrapped!);
       case 29:
-        return BookmarkInsertTreeResult.decode(wrapped!);
+        return GeckoHeader.decode(wrapped!);
       case 30:
-        return BookmarkInfo.decode(wrapped!);
+        return GeckoFetchRequest.decode(wrapped!);
       case 31:
-        return SitePermissions.decode(wrapped!);
+        return GeckoFetchResponse.decode(wrapped!);
       case 32:
-        return TrackingProtectionException.decode(wrapped!);
+        return BookmarkNode.decode(wrapped!);
       case 33:
-        return TrackerLogEntry.decode(wrapped!);
+        return BookmarkImportNode.decode(wrapped!);
       case 34:
-        return TrackingStatisticsRecord.decode(wrapped!);
+        return BookmarkInsertTreeResult.decode(wrapped!);
       case 35:
-        return TrackingStatistics.decode(wrapped!);
+        return BookmarkInfo.decode(wrapped!);
       case 36:
-        return AppLinkTarget.decode(wrapped!);
+        return SitePermissions.decode(wrapped!);
       case 37:
-        return ProtectedTargetPattern.decode(wrapped!);
+        return TrackingProtectionException.decode(wrapped!);
       case 38:
-        return NativeAppLinkRule.decode(wrapped!);
+        return TrackerLogEntry.decode(wrapped!);
       case 39:
-        return NativeContextAppLinkPolicy.decode(wrapped!);
+        return TrackingStatisticsRecord.decode(wrapped!);
       case 40:
-        return AppLinkPolicySnapshot.decode(wrapped!);
+        return TrackingStatistics.decode(wrapped!);
       case 41:
-        return AppLinkPromptRequest.decode(wrapped!);
+        return AppLinkTarget.decode(wrapped!);
       case 42:
-        return AppLinkResolutionResult.decode(wrapped!);
+        return ProtectedTargetPattern.decode(wrapped!);
       case 43:
-        return PwaIcon.decode(wrapped!);
+        return NativeAppLinkRule.decode(wrapped!);
       case 44:
-        return ShareTargetFiles.decode(wrapped!);
+        return NativeContextAppLinkPolicy.decode(wrapped!);
       case 45:
-        return ShareTargetParams.decode(wrapped!);
+        return AppLinkPolicySnapshot.decode(wrapped!);
       case 46:
-        return ShareTarget.decode(wrapped!);
+        return AppLinkPromptRequest.decode(wrapped!);
       case 47:
-        return ExternalApplicationResource.decode(wrapped!);
+        return AppLinkResolutionResult.decode(wrapped!);
       case 48:
-        return PwaManifest.decode(wrapped!);
+        return PwaIcon.decode(wrapped!);
       case 49:
-        return SandboxCaptureEntry.decode(wrapped!);
+        return ShareTargetFiles.decode(wrapped!);
       case 50:
-        return GestureConfig.decode(wrapped!);
+        return ShareTargetParams.decode(wrapped!);
       case 51:
-        return SplitPairState.decode(wrapped!);
+        return ShareTarget.decode(wrapped!);
       case 52:
-        return SplitViewLabels.decode(wrapped!);
+        return ExternalApplicationResource.decode(wrapped!);
       case 53:
-        return FrozenPlaceholderLabel.decode(wrapped!);
+        return PwaManifest.decode(wrapped!);
       case 54:
-        return SplitViewState.decode(wrapped!);
+        return SandboxCaptureEntry.decode(wrapped!);
       case 55:
-        return PushDistributor.decode(wrapped!);
+        return GestureConfig.decode(wrapped!);
       case 56:
-        return PushStatus.decode(wrapped!);
+        return SplitPairState.decode(wrapped!);
       case 57:
-        return PushSubscription.decode(wrapped!);
+        return SplitViewLabels.decode(wrapped!);
       case 58:
+        return FrozenPlaceholderLabel.decode(wrapped!);
+      case 59:
+        return SplitViewState.decode(wrapped!);
+      case 60:
+        return PushDistributor.decode(wrapped!);
+      case 61:
+        return PushStatus.decode(wrapped!);
+      case 62:
+        return PushSubscription.decode(wrapped!);
+      case 63:
         return NotificationClickHandoff.decode(wrapped!);
     }
     return null;
@@ -10206,706 +10551,741 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is TabLockRejection) {
       buffer.putUint8(157);
       writeValue(buffer, value.index);
-    } else if (value is TabResidency) {
+    } else if (value is IsolationHoldLifetime) {
       buffer.putUint8(158);
       writeValue(buffer, value.index);
-    } else if (value is TabSleepHold) {
+    } else if (value is TabResidency) {
       buffer.putUint8(159);
       writeValue(buffer, value.index);
-    } else if (value is LifecycleOperationState) {
+    } else if (value is TabSleepHold) {
       buffer.putUint8(160);
       writeValue(buffer, value.index);
-    } else if (value is LifecycleFailure) {
+    } else if (value is LifecycleOperationState) {
       buffer.putUint8(161);
       writeValue(buffer, value.index);
-    } else if (value is ProtectedActivity) {
+    } else if (value is LifecycleFailure) {
       buffer.putUint8(162);
       writeValue(buffer, value.index);
-    } else if (value is ContextFreezePhase) {
+    } else if (value is ProtectedActivity) {
       buffer.putUint8(163);
       writeValue(buffer, value.index);
-    } else if (value is LifecycleRegistryMode) {
+    } else if (value is ContextFreezePhase) {
       buffer.putUint8(164);
       writeValue(buffer, value.index);
-    } else if (value is EngineEnforcement) {
+    } else if (value is LifecycleRegistryMode) {
       buffer.putUint8(165);
       writeValue(buffer, value.index);
-    } else if (value is FreezeActivity) {
+    } else if (value is EngineEnforcement) {
       buffer.putUint8(166);
       writeValue(buffer, value.index);
-    } else if (value is MlProgressType) {
+    } else if (value is FreezeActivity) {
       buffer.putUint8(167);
       writeValue(buffer, value.index);
-    } else if (value is MlProgressStatus) {
+    } else if (value is MlProgressType) {
       buffer.putUint8(168);
       writeValue(buffer, value.index);
-    } else if (value is ClearDataType) {
+    } else if (value is MlProgressStatus) {
       buffer.putUint8(169);
       writeValue(buffer, value.index);
-    } else if (value is DownloadControl) {
+    } else if (value is ClearDataType) {
       buffer.putUint8(170);
       writeValue(buffer, value.index);
-    } else if (value is GeckoFetchMethod) {
+    } else if (value is DownloadControl) {
       buffer.putUint8(171);
       writeValue(buffer, value.index);
-    } else if (value is GeckoFetchRedircet) {
+    } else if (value is GeckoFetchMethod) {
       buffer.putUint8(172);
       writeValue(buffer, value.index);
-    } else if (value is GeckoFetchCookiePolicy) {
+    } else if (value is GeckoFetchRedircet) {
       buffer.putUint8(173);
       writeValue(buffer, value.index);
-    } else if (value is BookmarkNodeType) {
+    } else if (value is GeckoFetchCookiePolicy) {
       buffer.putUint8(174);
       writeValue(buffer, value.index);
-    } else if (value is SitePermissionStatus) {
+    } else if (value is BookmarkNodeType) {
       buffer.putUint8(175);
       writeValue(buffer, value.index);
-    } else if (value is AutoplayStatus) {
+    } else if (value is SitePermissionStatus) {
       buffer.putUint8(176);
       writeValue(buffer, value.index);
-    } else if (value is TrackerLogCategory) {
+    } else if (value is AutoplayStatus) {
       buffer.putUint8(177);
       writeValue(buffer, value.index);
-    } else if (value is TrackingStatisticsType) {
+    } else if (value is TrackerLogCategory) {
       buffer.putUint8(178);
       writeValue(buffer, value.index);
-    } else if (value is NativeAppLinkRuleDecision) {
+    } else if (value is TrackingStatisticsType) {
       buffer.putUint8(179);
       writeValue(buffer, value.index);
-    } else if (value is AppLinkPromptOwner) {
+    } else if (value is NativeAppLinkRuleDecision) {
       buffer.putUint8(180);
       writeValue(buffer, value.index);
-    } else if (value is AppLinkDecision) {
+    } else if (value is AppLinkPromptOwner) {
       buffer.putUint8(181);
       writeValue(buffer, value.index);
-    } else if (value is SplitPaneMode) {
+    } else if (value is AppLinkDecision) {
       buffer.putUint8(182);
       writeValue(buffer, value.index);
-    } else if (value is SplitAxis) {
+    } else if (value is SplitPaneMode) {
       buffer.putUint8(183);
       writeValue(buffer, value.index);
-    } else if (value is PushDistributorStatus) {
+    } else if (value is SplitAxis) {
       buffer.putUint8(184);
       writeValue(buffer, value.index);
-    } else if (value is NotificationClickOutcome) {
+    } else if (value is PushDistributorStatus) {
       buffer.putUint8(185);
       writeValue(buffer, value.index);
-    } else if (value is TranslationOptions) {
+    } else if (value is NotificationClickOutcome) {
       buffer.putUint8(186);
-      writeValue(buffer, value.encode());
-    } else if (value is TranslationLanguage) {
+      writeValue(buffer, value.index);
+    } else if (value is TranslationOptions) {
       buffer.putUint8(187);
       writeValue(buffer, value.encode());
-    } else if (value is TranslationDetectedLanguages) {
+    } else if (value is TranslationLanguage) {
       buffer.putUint8(188);
       writeValue(buffer, value.encode());
-    } else if (value is TranslationPair) {
+    } else if (value is TranslationDetectedLanguages) {
       buffer.putUint8(189);
       writeValue(buffer, value.encode());
-    } else if (value is TranslationEngineStateData) {
+    } else if (value is TranslationPair) {
       buffer.putUint8(190);
       writeValue(buffer, value.encode());
-    } else if (value is TabTranslationStateData) {
+    } else if (value is TranslationEngineStateData) {
       buffer.putUint8(191);
       writeValue(buffer, value.encode());
-    } else if (value is ReaderState) {
+    } else if (value is TabTranslationStateData) {
       buffer.putUint8(192);
       writeValue(buffer, value.encode());
-    } else if (value is AddTabParams) {
+    } else if (value is ReaderState) {
       buffer.putUint8(193);
       writeValue(buffer, value.encode());
-    } else if (value is LastMediaAccessState) {
+    } else if (value is AddTabParams) {
       buffer.putUint8(194);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryMetadataKey) {
+    } else if (value is LastMediaAccessState) {
       buffer.putUint8(195);
       writeValue(buffer, value.encode());
-    } else if (value is PackageCategoryValue) {
+    } else if (value is HistoryMetadataKey) {
       buffer.putUint8(196);
       writeValue(buffer, value.encode());
-    } else if (value is ExternalPackage) {
+    } else if (value is PackageCategoryValue) {
       buffer.putUint8(197);
       writeValue(buffer, value.encode());
-    } else if (value is LoadUrlFlagsValue) {
+    } else if (value is ExternalPackage) {
       buffer.putUint8(198);
       writeValue(buffer, value.encode());
-    } else if (value is SourceValue) {
+    } else if (value is LoadUrlFlagsValue) {
       buffer.putUint8(199);
       writeValue(buffer, value.encode());
-    } else if (value is TabState) {
+    } else if (value is SourceValue) {
       buffer.putUint8(200);
       writeValue(buffer, value.encode());
-    } else if (value is RecoverableTab) {
+    } else if (value is TabState) {
       buffer.putUint8(201);
       writeValue(buffer, value.encode());
-    } else if (value is IconRequest) {
+    } else if (value is RecoverableTab) {
       buffer.putUint8(202);
       writeValue(buffer, value.encode());
-    } else if (value is ResourceSize) {
+    } else if (value is IconRequest) {
       buffer.putUint8(203);
       writeValue(buffer, value.encode());
-    } else if (value is Resource) {
+    } else if (value is ResourceSize) {
       buffer.putUint8(204);
       writeValue(buffer, value.encode());
-    } else if (value is IconResult) {
+    } else if (value is Resource) {
       buffer.putUint8(205);
       writeValue(buffer, value.encode());
-    } else if (value is CookiePartitionKey) {
+    } else if (value is IconResult) {
       buffer.putUint8(206);
       writeValue(buffer, value.encode());
-    } else if (value is Cookie) {
+    } else if (value is CookiePartitionKey) {
       buffer.putUint8(207);
       writeValue(buffer, value.encode());
-    } else if (value is VisitInfo) {
+    } else if (value is Cookie) {
       buffer.putUint8(208);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryHighlightWeights) {
+    } else if (value is VisitInfo) {
       buffer.putUint8(209);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryHighlight) {
+    } else if (value is HistoryHighlightWeights) {
       buffer.putUint8(210);
       writeValue(buffer, value.encode());
-    } else if (value is TopFrecentSiteInfo) {
+    } else if (value is HistoryHighlight) {
       buffer.putUint8(211);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryMetadata) {
+    } else if (value is TopFrecentSiteInfo) {
       buffer.putUint8(212);
       writeValue(buffer, value.encode());
-    } else if (value is HistorySuggestion) {
+    } else if (value is HistoryMetadata) {
       buffer.putUint8(213);
       writeValue(buffer, value.encode());
-    } else if (value is PageObservation) {
+    } else if (value is HistorySuggestion) {
       buffer.putUint8(214);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryItem) {
+    } else if (value is PageObservation) {
       buffer.putUint8(215);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryState) {
+    } else if (value is HistoryItem) {
       buffer.putUint8(216);
       writeValue(buffer, value.encode());
-    } else if (value is ReaderableState) {
+    } else if (value is HistoryState) {
       buffer.putUint8(217);
       writeValue(buffer, value.encode());
-    } else if (value is SecurityInfoState) {
+    } else if (value is ReaderableState) {
       buffer.putUint8(218);
       writeValue(buffer, value.encode());
-    } else if (value is TabContentState) {
+    } else if (value is SecurityInfoState) {
       buffer.putUint8(219);
       writeValue(buffer, value.encode());
-    } else if (value is FindResultState) {
+    } else if (value is TabContentState) {
       buffer.putUint8(220);
       writeValue(buffer, value.encode());
-    } else if (value is CustomSelectionAction) {
+    } else if (value is FindResultState) {
       buffer.putUint8(221);
       writeValue(buffer, value.encode());
-    } else if (value is WebExtensionData) {
+    } else if (value is CustomSelectionAction) {
       buffer.putUint8(222);
       writeValue(buffer, value.encode());
-    } else if (value is AddonUpdatePermissionRequest) {
+    } else if (value is WebExtensionData) {
       buffer.putUint8(223);
       writeValue(buffer, value.encode());
-    } else if (value is AddonInfo) {
+    } else if (value is AddonUpdatePermissionRequest) {
       buffer.putUint8(224);
       writeValue(buffer, value.encode());
-    } else if (value is AddonListingPreview) {
+    } else if (value is AddonInfo) {
       buffer.putUint8(225);
       writeValue(buffer, value.encode());
-    } else if (value is AddonListing) {
+    } else if (value is AddonListingPreview) {
       buffer.putUint8(226);
       writeValue(buffer, value.encode());
-    } else if (value is AddonStoreInfo) {
+    } else if (value is AddonListing) {
       buffer.putUint8(227);
       writeValue(buffer, value.encode());
-    } else if (value is AddonUpdateAttemptInfo) {
+    } else if (value is AddonStoreInfo) {
       buffer.putUint8(228);
       writeValue(buffer, value.encode());
-    } else if (value is GeckoSuggestion) {
+    } else if (value is AddonUpdateAttemptInfo) {
       buffer.putUint8(229);
       writeValue(buffer, value.encode());
-    } else if (value is TabContent) {
+    } else if (value is GeckoSuggestion) {
       buffer.putUint8(230);
       writeValue(buffer, value.encode());
-    } else if (value is ContentBlocking) {
+    } else if (value is TabContent) {
       buffer.putUint8(231);
       writeValue(buffer, value.encode());
-    } else if (value is DohSettings) {
+    } else if (value is ContentBlocking) {
       buffer.putUint8(232);
       writeValue(buffer, value.encode());
-    } else if (value is GeckoEngineSettings) {
+    } else if (value is DohSettings) {
       buffer.putUint8(233);
       writeValue(buffer, value.encode());
-    } else if (value is AutocompleteResult) {
+    } else if (value is GeckoEngineSettings) {
       buffer.putUint8(234);
       writeValue(buffer, value.encode());
-    } else if (value is UnknownHitResult) {
+    } else if (value is AutocompleteResult) {
       buffer.putUint8(235);
       writeValue(buffer, value.encode());
-    } else if (value is ImageHitResult) {
+    } else if (value is UnknownHitResult) {
       buffer.putUint8(236);
       writeValue(buffer, value.encode());
-    } else if (value is VideoHitResult) {
+    } else if (value is ImageHitResult) {
       buffer.putUint8(237);
       writeValue(buffer, value.encode());
-    } else if (value is AudioHitResult) {
+    } else if (value is VideoHitResult) {
       buffer.putUint8(238);
       writeValue(buffer, value.encode());
-    } else if (value is ImageSrcHitResult) {
+    } else if (value is AudioHitResult) {
       buffer.putUint8(239);
       writeValue(buffer, value.encode());
-    } else if (value is PhoneHitResult) {
+    } else if (value is ImageSrcHitResult) {
       buffer.putUint8(240);
       writeValue(buffer, value.encode());
-    } else if (value is EmailHitResult) {
+    } else if (value is PhoneHitResult) {
       buffer.putUint8(241);
       writeValue(buffer, value.encode());
-    } else if (value is GeoHitResult) {
+    } else if (value is EmailHitResult) {
       buffer.putUint8(242);
       writeValue(buffer, value.encode());
-    } else if (value is DownloadState) {
+    } else if (value is GeoHitResult) {
       buffer.putUint8(243);
       writeValue(buffer, value.encode());
-    } else if (value is ShareInternetResourceState) {
+    } else if (value is DownloadState) {
       buffer.putUint8(244);
       writeValue(buffer, value.encode());
-    } else if (value is AddonCollection) {
+    } else if (value is ShareInternetResourceState) {
       buffer.putUint8(245);
       writeValue(buffer, value.encode());
-    } else if (value is GeckoComponentVersions) {
+    } else if (value is AddonCollection) {
       buffer.putUint8(246);
       writeValue(buffer, value.encode());
-    } else if (value is SyncEngineStatus) {
+    } else if (value is GeckoComponentVersions) {
       buffer.putUint8(247);
       writeValue(buffer, value.encode());
-    } else if (value is SyncAccountInfo) {
+    } else if (value is HistoryExclusionReadOrder) {
       buffer.putUint8(248);
       writeValue(buffer, value.encode());
-    } else if (value is SyncDevice) {
+    } else if (value is SyncEngineStatus) {
       buffer.putUint8(249);
       writeValue(buffer, value.encode());
-    } else if (value is SyncIncomingTab) {
+    } else if (value is SyncAccountInfo) {
       buffer.putUint8(250);
       writeValue(buffer, value.encode());
-    } else if (value is SyncRemoteTab) {
+    } else if (value is SyncDevice) {
       buffer.putUint8(251);
       writeValue(buffer, value.encode());
-    } else if (value is SyncDeviceTabs) {
+    } else if (value is SyncIncomingTab) {
       buffer.putUint8(252);
       writeValue(buffer, value.encode());
-    } else if (value is PreferredDownloadManager) {
+    } else if (value is SyncRemoteTab) {
       buffer.putUint8(253);
       writeValue(buffer, value.encode());
-    } else if (value is PullToRefreshSettings) {
+    } else if (value is SyncDeviceTabs) {
       buffer.putUint8(254);
       writeValue(buffer, value.encode());
-    } else if (value is RecentlyClosedTab) {
+    } else if (value is PreferredDownloadManager) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 0,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TabRemovalResult) {
+    } else if (value is PullToRefreshSettings) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 1,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TabLockChange) {
+    } else if (value is RecentlyClosedTab) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 2,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TabLifecycleState) {
+    } else if (value is TabRemovalResult) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 3,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TabSleepResult) {
+    } else if (value is TabLockChange) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 4,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TabSleepPolicy) {
+    } else if (value is NotificationWindowFiling) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 5,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ContainerAutoFreeze) {
+    } else if (value is IsolationHold) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 6,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ContextFreezeState) {
+    } else if (value is IsolationHoldsSnapshot) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 7,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is OwnerFreezeState) {
+    } else if (value is TabLifecycleState) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 8,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is LifecycleSnapshot) {
+    } else if (value is TabSleepResult) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 9,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is FreezeBlocker) {
+    } else if (value is TabSleepPolicy) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 10,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is FreezeOperationResult) {
+    } else if (value is ContainerAutoFreeze) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 11,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ContextReleaseResult) {
+    } else if (value is ContextFreezeState) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 12,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ContainerContexts) {
+    } else if (value is OwnerFreezeState) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 13,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is FrozenWindowHandoff) {
+    } else if (value is LifecycleSnapshot) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 14,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is PendingUndoTab) {
+    } else if (value is FreezeBlocker) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 15,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoPref) {
+    } else if (value is FreezeOperationResult) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 16,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is MlProgressData) {
+    } else if (value is ContextReleaseResult) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 17,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoProxySettings) {
+    } else if (value is ContainerContexts) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 18,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoProxyRoutingSnapshot) {
+    } else if (value is FrozenWindowHandoff) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 19,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoRoutingDemand) {
+    } else if (value is PendingUndoTab) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 20,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoProxyRoutingStatus) {
+    } else if (value is GeckoPref) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 21,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ContainerSiteAssignment) {
+    } else if (value is MlProgressData) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 22,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ProxyLoadError) {
+    } else if (value is GeckoProxySettings) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 23,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoHeader) {
+    } else if (value is GeckoProxyRoutingSnapshot) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 24,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoFetchRequest) {
+    } else if (value is GeckoRoutingDemand) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 25,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GeckoFetchResponse) {
+    } else if (value is GeckoProxyRoutingStatus) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 26,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is BookmarkNode) {
+    } else if (value is ContainerSiteAssignment) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 27,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is BookmarkImportNode) {
+    } else if (value is ProxyLoadError) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 28,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is BookmarkInsertTreeResult) {
+    } else if (value is GeckoHeader) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 29,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is BookmarkInfo) {
+    } else if (value is GeckoFetchRequest) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 30,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is SitePermissions) {
+    } else if (value is GeckoFetchResponse) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 31,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TrackingProtectionException) {
+    } else if (value is BookmarkNode) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 32,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TrackerLogEntry) {
+    } else if (value is BookmarkImportNode) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 33,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TrackingStatisticsRecord) {
+    } else if (value is BookmarkInsertTreeResult) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 34,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is TrackingStatistics) {
+    } else if (value is BookmarkInfo) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 35,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is AppLinkTarget) {
+    } else if (value is SitePermissions) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 36,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ProtectedTargetPattern) {
+    } else if (value is TrackingProtectionException) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 37,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is NativeAppLinkRule) {
+    } else if (value is TrackerLogEntry) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 38,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is NativeContextAppLinkPolicy) {
+    } else if (value is TrackingStatisticsRecord) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 39,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is AppLinkPolicySnapshot) {
+    } else if (value is TrackingStatistics) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 40,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is AppLinkPromptRequest) {
+    } else if (value is AppLinkTarget) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 41,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is AppLinkResolutionResult) {
+    } else if (value is ProtectedTargetPattern) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 42,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is PwaIcon) {
+    } else if (value is NativeAppLinkRule) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 43,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ShareTargetFiles) {
+    } else if (value is NativeContextAppLinkPolicy) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 44,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ShareTargetParams) {
+    } else if (value is AppLinkPolicySnapshot) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 45,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ShareTarget) {
+    } else if (value is AppLinkPromptRequest) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 46,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is ExternalApplicationResource) {
+    } else if (value is AppLinkResolutionResult) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 47,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is PwaManifest) {
+    } else if (value is PwaIcon) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 48,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is SandboxCaptureEntry) {
+    } else if (value is ShareTargetFiles) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 49,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is GestureConfig) {
+    } else if (value is ShareTargetParams) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 50,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is SplitPairState) {
+    } else if (value is ShareTarget) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 51,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is SplitViewLabels) {
+    } else if (value is ExternalApplicationResource) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 52,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is FrozenPlaceholderLabel) {
+    } else if (value is PwaManifest) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 53,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is SplitViewState) {
+    } else if (value is SandboxCaptureEntry) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 54,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is PushDistributor) {
+    } else if (value is GestureConfig) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 55,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is PushStatus) {
+    } else if (value is SplitPairState) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 56,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is PushSubscription) {
+    } else if (value is SplitViewLabels) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 57,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
       writeValue(buffer, wrap.encode());
-    } else if (value is NotificationClickHandoff) {
+    } else if (value is FrozenPlaceholderLabel) {
       final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
         type: 58,
+        wrapped: value.encode(),
+      );
+      buffer.putUint8(255);
+      writeValue(buffer, wrap.encode());
+    } else if (value is SplitViewState) {
+      final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
+        type: 59,
+        wrapped: value.encode(),
+      );
+      buffer.putUint8(255);
+      writeValue(buffer, wrap.encode());
+    } else if (value is PushDistributor) {
+      final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
+        type: 60,
+        wrapped: value.encode(),
+      );
+      buffer.putUint8(255);
+      writeValue(buffer, wrap.encode());
+    } else if (value is PushStatus) {
+      final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
+        type: 61,
+        wrapped: value.encode(),
+      );
+      buffer.putUint8(255);
+      writeValue(buffer, wrap.encode());
+    } else if (value is PushSubscription) {
+      final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
+        type: 62,
+        wrapped: value.encode(),
+      );
+      buffer.putUint8(255);
+      writeValue(buffer, wrap.encode());
+    } else if (value is NotificationClickHandoff) {
+      final _PigeonCodecOverflow wrap = _PigeonCodecOverflow(
+        type: 63,
         wrapped: value.encode(),
       );
       buffer.putUint8(255);
@@ -11009,226 +11389,227 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : TabLockRejection.values[value];
       case 158:
         final value = readValue(buffer) as int?;
-        return value == null ? null : TabResidency.values[value];
+        return value == null ? null : IsolationHoldLifetime.values[value];
       case 159:
         final value = readValue(buffer) as int?;
-        return value == null ? null : TabSleepHold.values[value];
+        return value == null ? null : TabResidency.values[value];
       case 160:
         final value = readValue(buffer) as int?;
-        return value == null ? null : LifecycleOperationState.values[value];
+        return value == null ? null : TabSleepHold.values[value];
       case 161:
         final value = readValue(buffer) as int?;
-        return value == null ? null : LifecycleFailure.values[value];
+        return value == null ? null : LifecycleOperationState.values[value];
       case 162:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ProtectedActivity.values[value];
+        return value == null ? null : LifecycleFailure.values[value];
       case 163:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ContextFreezePhase.values[value];
+        return value == null ? null : ProtectedActivity.values[value];
       case 164:
         final value = readValue(buffer) as int?;
-        return value == null ? null : LifecycleRegistryMode.values[value];
+        return value == null ? null : ContextFreezePhase.values[value];
       case 165:
         final value = readValue(buffer) as int?;
-        return value == null ? null : EngineEnforcement.values[value];
+        return value == null ? null : LifecycleRegistryMode.values[value];
       case 166:
         final value = readValue(buffer) as int?;
-        return value == null ? null : FreezeActivity.values[value];
+        return value == null ? null : EngineEnforcement.values[value];
       case 167:
         final value = readValue(buffer) as int?;
-        return value == null ? null : MlProgressType.values[value];
+        return value == null ? null : FreezeActivity.values[value];
       case 168:
         final value = readValue(buffer) as int?;
-        return value == null ? null : MlProgressStatus.values[value];
+        return value == null ? null : MlProgressType.values[value];
       case 169:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ClearDataType.values[value];
+        return value == null ? null : MlProgressStatus.values[value];
       case 170:
         final value = readValue(buffer) as int?;
-        return value == null ? null : DownloadControl.values[value];
+        return value == null ? null : ClearDataType.values[value];
       case 171:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GeckoFetchMethod.values[value];
+        return value == null ? null : DownloadControl.values[value];
       case 172:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GeckoFetchRedircet.values[value];
+        return value == null ? null : GeckoFetchMethod.values[value];
       case 173:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GeckoFetchCookiePolicy.values[value];
+        return value == null ? null : GeckoFetchRedircet.values[value];
       case 174:
         final value = readValue(buffer) as int?;
-        return value == null ? null : BookmarkNodeType.values[value];
+        return value == null ? null : GeckoFetchCookiePolicy.values[value];
       case 175:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SitePermissionStatus.values[value];
+        return value == null ? null : BookmarkNodeType.values[value];
       case 176:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AutoplayStatus.values[value];
+        return value == null ? null : SitePermissionStatus.values[value];
       case 177:
         final value = readValue(buffer) as int?;
-        return value == null ? null : TrackerLogCategory.values[value];
+        return value == null ? null : AutoplayStatus.values[value];
       case 178:
         final value = readValue(buffer) as int?;
-        return value == null ? null : TrackingStatisticsType.values[value];
+        return value == null ? null : TrackerLogCategory.values[value];
       case 179:
         final value = readValue(buffer) as int?;
-        return value == null ? null : NativeAppLinkRuleDecision.values[value];
+        return value == null ? null : TrackingStatisticsType.values[value];
       case 180:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AppLinkPromptOwner.values[value];
+        return value == null ? null : NativeAppLinkRuleDecision.values[value];
       case 181:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AppLinkDecision.values[value];
+        return value == null ? null : AppLinkPromptOwner.values[value];
       case 182:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SplitPaneMode.values[value];
+        return value == null ? null : AppLinkDecision.values[value];
       case 183:
         final value = readValue(buffer) as int?;
-        return value == null ? null : SplitAxis.values[value];
+        return value == null ? null : SplitPaneMode.values[value];
       case 184:
         final value = readValue(buffer) as int?;
-        return value == null ? null : PushDistributorStatus.values[value];
+        return value == null ? null : SplitAxis.values[value];
       case 185:
         final value = readValue(buffer) as int?;
-        return value == null ? null : NotificationClickOutcome.values[value];
+        return value == null ? null : PushDistributorStatus.values[value];
       case 186:
-        return TranslationOptions.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : NotificationClickOutcome.values[value];
       case 187:
-        return TranslationLanguage.decode(readValue(buffer)!);
+        return TranslationOptions.decode(readValue(buffer)!);
       case 188:
-        return TranslationDetectedLanguages.decode(readValue(buffer)!);
+        return TranslationLanguage.decode(readValue(buffer)!);
       case 189:
-        return TranslationPair.decode(readValue(buffer)!);
+        return TranslationDetectedLanguages.decode(readValue(buffer)!);
       case 190:
-        return TranslationEngineStateData.decode(readValue(buffer)!);
+        return TranslationPair.decode(readValue(buffer)!);
       case 191:
-        return TabTranslationStateData.decode(readValue(buffer)!);
+        return TranslationEngineStateData.decode(readValue(buffer)!);
       case 192:
-        return ReaderState.decode(readValue(buffer)!);
+        return TabTranslationStateData.decode(readValue(buffer)!);
       case 193:
-        return AddTabParams.decode(readValue(buffer)!);
+        return ReaderState.decode(readValue(buffer)!);
       case 194:
-        return LastMediaAccessState.decode(readValue(buffer)!);
+        return AddTabParams.decode(readValue(buffer)!);
       case 195:
-        return HistoryMetadataKey.decode(readValue(buffer)!);
+        return LastMediaAccessState.decode(readValue(buffer)!);
       case 196:
-        return PackageCategoryValue.decode(readValue(buffer)!);
+        return HistoryMetadataKey.decode(readValue(buffer)!);
       case 197:
-        return ExternalPackage.decode(readValue(buffer)!);
+        return PackageCategoryValue.decode(readValue(buffer)!);
       case 198:
-        return LoadUrlFlagsValue.decode(readValue(buffer)!);
+        return ExternalPackage.decode(readValue(buffer)!);
       case 199:
-        return SourceValue.decode(readValue(buffer)!);
+        return LoadUrlFlagsValue.decode(readValue(buffer)!);
       case 200:
-        return TabState.decode(readValue(buffer)!);
+        return SourceValue.decode(readValue(buffer)!);
       case 201:
-        return RecoverableTab.decode(readValue(buffer)!);
+        return TabState.decode(readValue(buffer)!);
       case 202:
-        return IconRequest.decode(readValue(buffer)!);
+        return RecoverableTab.decode(readValue(buffer)!);
       case 203:
-        return ResourceSize.decode(readValue(buffer)!);
+        return IconRequest.decode(readValue(buffer)!);
       case 204:
-        return Resource.decode(readValue(buffer)!);
+        return ResourceSize.decode(readValue(buffer)!);
       case 205:
-        return IconResult.decode(readValue(buffer)!);
+        return Resource.decode(readValue(buffer)!);
       case 206:
-        return CookiePartitionKey.decode(readValue(buffer)!);
+        return IconResult.decode(readValue(buffer)!);
       case 207:
-        return Cookie.decode(readValue(buffer)!);
+        return CookiePartitionKey.decode(readValue(buffer)!);
       case 208:
-        return VisitInfo.decode(readValue(buffer)!);
+        return Cookie.decode(readValue(buffer)!);
       case 209:
-        return HistoryHighlightWeights.decode(readValue(buffer)!);
+        return VisitInfo.decode(readValue(buffer)!);
       case 210:
-        return HistoryHighlight.decode(readValue(buffer)!);
+        return HistoryHighlightWeights.decode(readValue(buffer)!);
       case 211:
-        return TopFrecentSiteInfo.decode(readValue(buffer)!);
+        return HistoryHighlight.decode(readValue(buffer)!);
       case 212:
-        return HistoryMetadata.decode(readValue(buffer)!);
+        return TopFrecentSiteInfo.decode(readValue(buffer)!);
       case 213:
-        return HistorySuggestion.decode(readValue(buffer)!);
+        return HistoryMetadata.decode(readValue(buffer)!);
       case 214:
-        return PageObservation.decode(readValue(buffer)!);
+        return HistorySuggestion.decode(readValue(buffer)!);
       case 215:
-        return HistoryItem.decode(readValue(buffer)!);
+        return PageObservation.decode(readValue(buffer)!);
       case 216:
-        return HistoryState.decode(readValue(buffer)!);
+        return HistoryItem.decode(readValue(buffer)!);
       case 217:
-        return ReaderableState.decode(readValue(buffer)!);
+        return HistoryState.decode(readValue(buffer)!);
       case 218:
-        return SecurityInfoState.decode(readValue(buffer)!);
+        return ReaderableState.decode(readValue(buffer)!);
       case 219:
-        return TabContentState.decode(readValue(buffer)!);
+        return SecurityInfoState.decode(readValue(buffer)!);
       case 220:
-        return FindResultState.decode(readValue(buffer)!);
+        return TabContentState.decode(readValue(buffer)!);
       case 221:
-        return CustomSelectionAction.decode(readValue(buffer)!);
+        return FindResultState.decode(readValue(buffer)!);
       case 222:
-        return WebExtensionData.decode(readValue(buffer)!);
+        return CustomSelectionAction.decode(readValue(buffer)!);
       case 223:
-        return AddonUpdatePermissionRequest.decode(readValue(buffer)!);
+        return WebExtensionData.decode(readValue(buffer)!);
       case 224:
-        return AddonInfo.decode(readValue(buffer)!);
+        return AddonUpdatePermissionRequest.decode(readValue(buffer)!);
       case 225:
-        return AddonListingPreview.decode(readValue(buffer)!);
+        return AddonInfo.decode(readValue(buffer)!);
       case 226:
-        return AddonListing.decode(readValue(buffer)!);
+        return AddonListingPreview.decode(readValue(buffer)!);
       case 227:
-        return AddonStoreInfo.decode(readValue(buffer)!);
+        return AddonListing.decode(readValue(buffer)!);
       case 228:
-        return AddonUpdateAttemptInfo.decode(readValue(buffer)!);
+        return AddonStoreInfo.decode(readValue(buffer)!);
       case 229:
-        return GeckoSuggestion.decode(readValue(buffer)!);
+        return AddonUpdateAttemptInfo.decode(readValue(buffer)!);
       case 230:
-        return TabContent.decode(readValue(buffer)!);
+        return GeckoSuggestion.decode(readValue(buffer)!);
       case 231:
-        return ContentBlocking.decode(readValue(buffer)!);
+        return TabContent.decode(readValue(buffer)!);
       case 232:
-        return DohSettings.decode(readValue(buffer)!);
+        return ContentBlocking.decode(readValue(buffer)!);
       case 233:
-        return GeckoEngineSettings.decode(readValue(buffer)!);
+        return DohSettings.decode(readValue(buffer)!);
       case 234:
-        return AutocompleteResult.decode(readValue(buffer)!);
+        return GeckoEngineSettings.decode(readValue(buffer)!);
       case 235:
-        return UnknownHitResult.decode(readValue(buffer)!);
+        return AutocompleteResult.decode(readValue(buffer)!);
       case 236:
-        return ImageHitResult.decode(readValue(buffer)!);
+        return UnknownHitResult.decode(readValue(buffer)!);
       case 237:
-        return VideoHitResult.decode(readValue(buffer)!);
+        return ImageHitResult.decode(readValue(buffer)!);
       case 238:
-        return AudioHitResult.decode(readValue(buffer)!);
+        return VideoHitResult.decode(readValue(buffer)!);
       case 239:
-        return ImageSrcHitResult.decode(readValue(buffer)!);
+        return AudioHitResult.decode(readValue(buffer)!);
       case 240:
-        return PhoneHitResult.decode(readValue(buffer)!);
+        return ImageSrcHitResult.decode(readValue(buffer)!);
       case 241:
-        return EmailHitResult.decode(readValue(buffer)!);
+        return PhoneHitResult.decode(readValue(buffer)!);
       case 242:
-        return GeoHitResult.decode(readValue(buffer)!);
+        return EmailHitResult.decode(readValue(buffer)!);
       case 243:
-        return DownloadState.decode(readValue(buffer)!);
+        return GeoHitResult.decode(readValue(buffer)!);
       case 244:
-        return ShareInternetResourceState.decode(readValue(buffer)!);
+        return DownloadState.decode(readValue(buffer)!);
       case 245:
-        return AddonCollection.decode(readValue(buffer)!);
+        return ShareInternetResourceState.decode(readValue(buffer)!);
       case 246:
-        return GeckoComponentVersions.decode(readValue(buffer)!);
+        return AddonCollection.decode(readValue(buffer)!);
       case 247:
-        return SyncEngineStatus.decode(readValue(buffer)!);
+        return GeckoComponentVersions.decode(readValue(buffer)!);
       case 248:
-        return SyncAccountInfo.decode(readValue(buffer)!);
+        return HistoryExclusionReadOrder.decode(readValue(buffer)!);
       case 249:
-        return SyncDevice.decode(readValue(buffer)!);
+        return SyncEngineStatus.decode(readValue(buffer)!);
       case 250:
-        return SyncIncomingTab.decode(readValue(buffer)!);
+        return SyncAccountInfo.decode(readValue(buffer)!);
       case 251:
-        return SyncRemoteTab.decode(readValue(buffer)!);
+        return SyncDevice.decode(readValue(buffer)!);
       case 252:
-        return SyncDeviceTabs.decode(readValue(buffer)!);
+        return SyncIncomingTab.decode(readValue(buffer)!);
       case 253:
-        return PreferredDownloadManager.decode(readValue(buffer)!);
+        return SyncRemoteTab.decode(readValue(buffer)!);
       case 254:
-        return PullToRefreshSettings.decode(readValue(buffer)!);
+        return SyncDeviceTabs.decode(readValue(buffer)!);
       case 255:
         final _PigeonCodecOverflow wrapper = _PigeonCodecOverflow.decode(
           readValue(buffer)!,
@@ -11354,10 +11735,67 @@ class GeckoBrowserApi {
     );
   }
 
-  Future<void> openInCustomTab({
+  /// Names this native process: the same for every call while it runs, and
+  /// different in any other. Android can recreate Flutter while the process,
+  /// and Gecko with it, lives on, so a new Dart run does not mean the Gecko
+  /// sessions and workers of the last one are gone.
+  Future<String> processToken() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.processToken$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as String;
+  }
+
+  /// Names the Dart app half about to make its first write into native: a
+  /// number higher than any earlier one in this process. Each app half asks
+  /// once, whether it replaced the last one by a hot restart or in a new
+  /// engine, and every write it makes carries it
+  /// (`HistoryExclusionReadOrder.epoch`, `IsolationHoldsSnapshot.epoch`).
+  ///
+  /// From the moment a new half is named, the writes of the earlier ones are
+  /// ignored (`setHistoryExclusions`) or refused (`GeckoIsolationHoldsApi`,
+  /// `stale-epoch`), though what they wrote stays until the new half writes
+  /// over it. Works before Gecko is initialized, and before a profile is
+  /// committed.
+  Future<int> beginAppHalfEpoch() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.beginAppHalfEpoch$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as int;
+  }
+
+  /// Opens [url] in a new Custom Tab window and returns the tab's id.
+  Future<String> openInCustomTab({
     required String url,
     required bool private,
     required String? contextId,
+    required List<String> containerIds,
+    required bool excludeFromHistory,
+    required HistoryExclusionReadOrder? exclusionOrder,
   }) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.openInCustomTab$pigeonVar_messageChannelSuffix';
@@ -11367,15 +11805,23 @@ class GeckoBrowserApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[url, private, contextId],
+      <Object?>[
+        url,
+        private,
+        contextId,
+        containerIds,
+        excludeFromHistory,
+        exclusionOrder,
+      ],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
-    _extractReplyValueOrThrow(
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
       pigeonVar_replyList,
       pigeonVar_channelName,
-      isNullValid: true,
+      isNullValid: false,
     );
+    return pigeonVar_replyValue! as String;
   }
 
   Future<bool> isDefaultBrowser() async {
@@ -12016,10 +12462,23 @@ class GeckoEngineSettingsApi {
   /// falls back to inheriting the opener's exclusion. [excludedContextIds] are
   /// the Gecko contextual identities of excluded containers, used as a
   /// fallback before the first snapshot arrives (cold start / headless path).
+  /// [excludedContainerIds] are the excluded containers' ids, for the Custom
+  /// Tabs `openInCustomTab` opened for a container: they have no row, so they
+  /// follow their container's exclusion through these. [order] places the
+  /// snapshot's read of them, its generation taken before it, among the reads
+  /// Dart makes for Custom Tabs (`openInCustomTab`' `exclusionOrder`).
+  ///
+  /// Native ignores a snapshot from an app half older than the newest one
+  /// `GeckoBrowserApi.beginAppHalfEpoch` named: that half has been replaced.
+  /// The policy and Custom Tab launch marks native holds stay until the
+  /// first snapshot of the new epoch, which takes over from every earlier
+  /// one.
   Future<void> setHistoryExclusions(
     List<String> excludedTabIds,
     List<String> knownTabIds,
     List<String> excludedContextIds,
+    List<String> excludedContainerIds,
+    HistoryExclusionReadOrder order,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoEngineSettingsApi.setHistoryExclusions$pigeonVar_messageChannelSuffix';
@@ -12028,9 +12487,14 @@ class GeckoEngineSettingsApi {
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[excludedTabIds, knownTabIds, excludedContextIds],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel
+        .send(<Object?>[
+          excludedTabIds,
+          knownTabIds,
+          excludedContextIds,
+          excludedContainerIds,
+          order,
+        ]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     _extractReplyValueOrThrow(
@@ -12578,6 +13042,201 @@ class GeckoRecentlyClosedTabsApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+}
+
+/// The isolation contexts Gecko may serve while no tab row carries them: an
+/// isolated Custom Tab, an isolation group a Resume lets run for a web app
+/// window, and an open between the engine creating its tab and the tab's row
+/// being written. Each keeps the route of the container it is held in.
+///
+/// Native's, because it lives as long as Gecko's process does: Android can
+/// recreate Flutter while Gecko keeps running, and a hold has to be there
+/// before Gecko can use its context. Kept per profile, for the life of the
+/// process: a Flutter detach, a hot restart and a components rebuild keep it.
+///
+/// Every mutation carries the epoch of the app half that asks
+/// (`GeckoBrowserApi.beginAppHalfEpoch`), and is refused once a newer half
+/// has been named (`stale-epoch`): no late mutation of a replaced half can
+/// land after the read that replaced it without being in it. An app half
+/// binds it before its first read. Every call is refused with `no-profile`
+/// until a profile is committed.
+///
+/// Registered when the plugin attaches, before the engine starts: both
+/// routing producers read it before their first push.
+class GeckoIsolationHoldsApi {
+  /// Constructor for [GeckoIsolationHoldsApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  GeckoIsolationHoldsApi({
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// Binds the registry to the app half [epoch] names and returns the holds;
+  /// `stale-epoch` once a newer half has been named. Its first bind also ends
+  /// the windows of the notification clicks delivered with a hold
+  /// (`GeckoPushApi.deliverNotificationClick`), which the replaced halves'
+  /// handed out: this half judges their holds by what it reads now. A bind
+  /// again by the same half (a rebuild, a retry) ends nothing.
+  Future<IsolationHoldsSnapshot> bindIsolationHolds(int epoch) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.bindIsolationHolds$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[epoch],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as IsolationHoldsSnapshot;
+  }
+
+  /// The holds now, without binding: for an app half that lost a reply.
+  Future<IsolationHoldsSnapshot> readIsolationHolds() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.readIsolationHolds$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as IsolationHoldsSnapshot;
+  }
+
+  /// Adds [holds] for the app half [epoch] names. A hold whose id is
+  /// there already stays as it is, except that one asked for again with the
+  /// [IsolationHoldLifetime.process] lifetime keeps it from then on.
+  Future<IsolationHoldsSnapshot> holdIsolationContexts(
+    int epoch,
+    List<IsolationHold> holds,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.holdIsolationContexts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[epoch, holds],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as IsolationHoldsSnapshot;
+  }
+
+  /// Ends the holds [holdIds] names for the app half [epoch] names. An id
+  /// that is not there changes nothing.
+  Future<IsolationHoldsSnapshot> releaseIsolationHolds(
+    int epoch,
+    List<String> holdIds,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.releaseIsolationHolds$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[epoch, holdIds],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as IsolationHoldsSnapshot;
+  }
+
+  /// Ends those of the holds [holdIds] names that no tab is recorded on
+  /// yet ([IsolationHold.tabId]), for the app half [epoch] names, and
+  /// keeps the rest: for the holds of notification clicks
+  /// ([GeckoPushApi.deliverNotificationClick]) before a freeze or deletion of
+  /// their container reads what runs in it. On the main thread, where a
+  /// click's window is checked against its hold and recorded on it, so from
+  /// then on no window opens on an ended one, and the snapshot names every
+  /// window recorded on one that stays.
+  Future<IsolationHoldsSnapshot> releaseIsolationHoldsWithoutTab(
+    int epoch,
+    List<String> holdIds,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.releaseIsolationHoldsWithoutTab$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[epoch, holdIds],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as IsolationHoldsSnapshot;
+  }
+
+  /// The isolation contexts of the web apps installed in every profile (the
+  /// `iso1_` ids their launcher shortcuts carry). Native launches a web app
+  /// with no Dart call and no tab row (`IntentReceiverActivity`), one of
+  /// another profile too once the user chooses to open it in this one, so
+  /// both routing producers count these contexts known, each by the rows and
+  /// holds it has, or in no container. Read from the shortcuts alone, so it
+  /// needs no browser components.
+  Future<List<String>> webAppIsolationContexts() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.webAppIsolationContexts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
   }
 }
 
@@ -13300,6 +13959,37 @@ class GeckoTabsApi {
     return pigeonVar_replyValue! as TabRemovalResult;
   }
 
+  /// Removes [tabId], a tab WebLibre could not write a row for after it was
+  /// created: not undoable and kept off recently closed, since a copy brought
+  /// back would have no container to load in. Its engine session's close is
+  /// started before returning rather than later, as a removal does; Gecko
+  /// tears it down on its own thread afterwards and reports nothing when
+  /// done. The session file is written before it returns: an autosave may
+  /// have saved the tab already, and a process that ended before the next
+  /// one would restore it without a row. True when the tab is gone, false
+  /// when a lock keeps it or it was gone already. Throws when the removal
+  /// could not be written, the tab gone from memory.
+  Future<bool> removeUnsavedTab({required String tabId}) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoTabsApi.removeUnsavedTab$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[tabId],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
   Future<String> addTab({
     required String url,
     required bool selectTab,
@@ -13313,6 +14003,7 @@ class GeckoTabsApi {
     required Map<String, String>? additionalHeaders,
     required bool excludeFromHistory,
     required bool parentIsReferrer,
+    required String? isolationHoldId,
   }) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoTabsApi.addTab$pigeonVar_messageChannelSuffix';
@@ -13335,6 +14026,7 @@ class GeckoTabsApi {
           additionalHeaders,
           excludeFromHistory,
           parentIsReferrer,
+          isolationHoldId,
         ]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
@@ -13613,6 +14305,7 @@ class GeckoTabsApi {
     required bool selectNewTab,
     required String? newContextId,
     required bool excludeFromHistory,
+    required String? isolationHoldId,
   }) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoTabsApi.duplicateTab$pigeonVar_messageChannelSuffix';
@@ -13621,9 +14314,14 @@ class GeckoTabsApi {
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[selectTabId, selectNewTab, newContextId, excludeFromHistory],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel
+        .send(<Object?>[
+          selectTabId,
+          selectNewTab,
+          newContextId,
+          excludeFromHistory,
+          isolationHoldId,
+        ]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -14460,16 +15158,17 @@ abstract class GeckoStateEvents {
   /// service worker opens, can be filed under the container whose storage it
   /// uses rather than whichever one is selected.
   ///
-  /// [openedByServiceWorker] is true for the page a service worker's
+  /// [notificationWindow] is set for the page a service worker's
   /// `clients.openWindow()` opened, which Gecko allows only while the worker
   /// handles a notification click: the engine created and selected it with
-  /// nothing in Dart asking for it.
+  /// nothing in Dart asking for it, and it goes where the click's approval
+  /// decided. Null for any other tab.
   Future<void> onTabAdded(
     int sequence,
     String tabId,
     String? parentId,
     String? contextId,
-    bool openedByServiceWorker,
+    NotificationWindowFiling? notificationWindow,
   );
 
   Future<void> onTabListChange(int sequence, List<String> tabIds);
@@ -14674,14 +15373,15 @@ abstract class GeckoStateEvents {
           final String arg_tabId = args[1]! as String;
           final String? arg_parentId = args[2] as String?;
           final String? arg_contextId = args[3] as String?;
-          final bool arg_openedByServiceWorker = args[4]! as bool;
+          final NotificationWindowFiling? arg_notificationWindow =
+              args[4] as NotificationWindowFiling?;
           try {
             await api.onTabAdded(
               arg_sequence,
               arg_tabId,
               arg_parentId,
               arg_contextId,
-              arg_openedByServiceWorker,
+              arg_notificationWindow,
             );
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
@@ -16698,6 +17398,53 @@ class GeckoDeleteBrowsingDataController {
     );
   }
 
+  /// Completes once Gecko has answered every clear of [contextIds] that
+  /// [clearDataForSessionContext] started, done or failed. One reported failed
+  /// for taking too long is not cancelled, and goes on deleting: a caller
+  /// waits for it before anything uses the context again. Not bounded.
+  Future<void> awaitSessionContextClearsSettled(List<String> contextIds) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoDeleteBrowsingDataController.awaitSessionContextClearsSettled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[contextIds],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// The contexts Gecko has not answered every clear of yet
+  /// ([clearDataForSessionContext]): kept for the process, so that a Dart run
+  /// replacing another holds them as that one did, before it lets anything
+  /// use them.
+  Future<List<String>> contextsBeingCleared() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoDeleteBrowsingDataController.contextsBeingCleared$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+  }
+
   /// Clear browsing data for a specific host/domain
   Future<void> clearDataForHost(
     String host,
@@ -18522,7 +19269,15 @@ class GeckoAppLinksApi {
 
   /// Push the complete policy snapshot to native (last-write-wins). Native
   /// persists it durably to the active profile's prefs record before acking.
-  Future<void> setAppLinkPolicy(AppLinkPolicySnapshot snapshot) async {
+  ///
+  /// For the app half [epoch] names (`GeckoBrowserApi.beginAppHalfEpoch`):
+  /// refused with `stale-epoch`, writing nothing, once a newer one has been
+  /// named. Native commits on a worker thread, so a replaced half's write
+  /// still under way could otherwise land after its replacement's.
+  Future<void> setAppLinkPolicy(
+    int epoch,
+    AppLinkPolicySnapshot snapshot,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoAppLinksApi.setAppLinkPolicy$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -18531,7 +19286,7 @@ class GeckoAppLinksApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[snapshot],
+      <Object?>[epoch, snapshot],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
@@ -19586,9 +20341,27 @@ class GeckoPushApi {
   /// it once routing is ready for that storage, with the generation of the
   /// routing snapshot it checked ([routingGeneration]); native checks that it
   /// still holds that snapshot, and that it carries that storage's traffic.
+  ///
+  /// [holdId] names the isolation hold Dart took for the window the worker
+  /// may open ([GeckoIsolationHoldsApi]), keeping the storage in its
+  /// container: that window opens only while the hold lasts, and native
+  /// records the window's tab on it ([IsolationHold.tabId]) as it adds it.
+  /// Null for a storage that needs none: one not isolated, a private one, or
+  /// an isolated one in no container.
+  ///
+  /// [excludeFromHistory] is whether the container that owns the storage
+  /// keeps its tabs out of history: the window's tab is marked so as native
+  /// adds it, before its first navigation can commit, as Dart files it only
+  /// later. An isolated storage's context is no container's own, which the
+  /// replicated exclusions would name. [ownerContainerId] is that container,
+  /// null for none: native asks the replicated exclusions about it again as
+  /// the window opens, which can be well after the click.
   Future<NotificationClickOutcome> deliverNotificationClick(
     String clickId,
     int routingGeneration,
+    String? holdId,
+    bool excludeFromHistory,
+    String? ownerContainerId,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoPushApi.deliverNotificationClick$pigeonVar_messageChannelSuffix';
@@ -19598,7 +20371,13 @@ class GeckoPushApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[clickId, routingGeneration],
+      <Object?>[
+        clickId,
+        routingGeneration,
+        holdId,
+        excludeFromHistory,
+        ownerContainerId,
+      ],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 
@@ -19627,6 +20406,31 @@ class GeckoPushApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
       <Object?>[clickId, dismissNotification],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Ends the windows that the taps delivered in the storages [contextIds]
+  /// (session contexts, not private browsing) may still have their service
+  /// workers open: for a deletion of the container they belong to, before it
+  /// reads what runs there. On the main thread, where such a window is
+  /// checked and added, so none opens after it.
+  Future<void> endNotificationWindows(List<String> contextIds) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoPushApi.endNotificationWindows$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[contextIds],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
 

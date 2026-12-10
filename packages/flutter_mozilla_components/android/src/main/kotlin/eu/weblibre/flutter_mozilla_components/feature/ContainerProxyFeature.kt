@@ -11,6 +11,8 @@ import androidx.annotation.MainThread
 import androidx.annotation.VisibleForTesting
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
+import eu.weblibre.flutter_mozilla_components.ext.toStringList
+import eu.weblibre.flutter_mozilla_components.ext.toStringSet
 import eu.weblibre.flutter_mozilla_components.pigeons.ContainerSiteAssignment
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoStateEvents
 import java.util.concurrent.atomic.AtomicLong
@@ -309,6 +311,10 @@ object ContainerProxyFeature {
      * the interleavings a concurrent replay can see are the ones described
      * there — the generation goes first, so an acknowledgement for the dropped
      * snapshot no longer matches and is ignored.
+     *
+     * Its caller destroys the engine in the same main-thread step, which
+     * disposes the stopped isolate's API: the deferred send counts on no push
+     * of that isolate landing after this ([blockDeadEndpointsLocked]).
      */
     @MainThread
     fun onAppHalfStopped() = dropInstalledRouting(awaitSeed = false)
@@ -318,15 +324,13 @@ object ContainerProxyFeature {
      * restart, where the next isolate arrives in this same engine.
      *
      * The same drop, except the seed is on the extension before this returns.
-     * Deferring the send is safe for a teardown with nothing behind it: anything
-     * that pushes afterwards is by construction the dying isolate's last word,
-     * which names the same dead ports and is discarded on purpose. A restart
-     * breaks that reasoning — the next push on this channel is the
-     * *replacement's* — and a deferred send that reached the lock after it would
-     * wipe routing the new half had already installed, leaving every proxied
-     * context blocked until something pushed again. Nothing marks that push as
-     * belonging to a newer half, so ordering is what has to settle it, and
-     * blocking here settles it: the replacement does not exist yet.
+     * Deferring the send is safe for a teardown whose engine goes with it: the
+     * stopped isolate's API is disposed in that same step and pushes nothing
+     * more, and a deferred send that finds a push since leaves it, as the
+     * replacement's ([blockDeadEndpointsLocked]). A restart keeps the engine,
+     * and the next push on this channel is the replacement's; blocking here
+     * puts the seed under it rather than racing it: the replacement does not
+     * exist yet.
      */
     @MainThread
     fun onAppHalfReplaced() = dropInstalledRouting(awaitSeed = true)
@@ -354,7 +358,11 @@ object ContainerProxyFeature {
         // assignments go too: enforcing one means cancelling a navigation, and
         // the Dart half that reopens it in the right container is exactly what
         // has just stopped (see [installPersistedRouting]).
-        stale?.let { seedSnapshot = withoutSiteAssignments(toSeed(it)) }
+        //
+        // Its known isolation contexts stay known, held ones included: this
+        // process keeps their holds, and the windows they stand for (an
+        // isolated Custom Tab's) keep running without the app half.
+        stale?.let { seedSnapshot = withoutSiteAssignments(toSeed(it, forLaterProcess = false)) }
         // Nothing is going to push over it — the half that would have is gone —
         // so a request the seed blocks is answered rather than held.
         seedAwaitsPush = false
@@ -392,22 +400,32 @@ object ContainerProxyFeature {
             return
         }
 
-        replayScope.launch {
-            mutex.withLock { blockDeadEndpointsLocked(epoch) }
-        }
+        deferTeardown { mutex.withLock { blockDeadEndpointsLocked(epoch) } }
     }
 
+    private val defaultDeferTeardown: (suspend () -> Unit) -> Unit = { teardown ->
+        replayScope.launch { teardown() }
+    }
+
+    /**
+     * Runs a teardown's send off the caller's thread ([blockDeadEndpoints]);
+     * tests run it when they choose.
+     */
+    @VisibleForTesting
+    internal var deferTeardown: (suspend () -> Unit) -> Unit = defaultDeferTeardown
+
     private fun blockDeadEndpointsLocked(epoch: Long) {
-        // A new app half has pushed since; its routing is live and this
-        // teardown is history.
+        // Another teardown or a profile change since: this one is history.
         if (epoch != appHalfEpoch.get()) return
 
-        // A last push from the dying isolate can have landed between the
-        // clear above and this lock. It names the same dead ports.
-        lastSnapshot = null
-        lastSnapshotGeneration = null
-        lastSnapshotProfileKey = null
-        acknowledged = null
+        // A snapshot pushed since the drop is the replacement's: an engine's
+        // teardown disposes the stopped isolate's API in the same main-thread
+        // step as the drop, and a disposed API pushes nothing
+        // (`GeckoContainerProxyApiImpl.applySnapshot`). A push does not move
+        // [appHalfEpoch], so without this a teardown that reached the lock
+        // late would wipe the replacement's live routing and block every
+        // proxied context until something pushed again.
+        if (lastSnapshotGeneration != null) return
 
         sendSeedLocked()
     }
@@ -426,6 +444,14 @@ object ContainerProxyFeature {
      */
     fun installedRoutingVerdict(contextId: String): RoutingVerdict =
         RoutingResolution.verdict(installedRouting.value, contextId)
+
+    /**
+     * The route this process's installed routing gives [contextId] while its
+     * traffic can go out ([RoutingResolution.usableRoute]); null while it
+     * cannot. One read, as [installedRoutingVerdict].
+     */
+    fun installedRoute(contextId: String): List<String>? =
+        RoutingResolution.usableRoute(installedRouting.value, contextId)
 
     /**
      * The proxy ids this process's installed routing sends [contextId] through
@@ -458,13 +484,7 @@ object ContainerProxyFeature {
     ): RoutingVerdict =
         installedRouting
             .map { RoutingResolution.verdict(it, contextId) }
-            .first {
-                when (it) {
-                    RoutingVerdict.UNKNOWN -> false
-                    RoutingVerdict.BLOCKED -> acceptBlocked()
-                    else -> true
-                }
-            }
+            .first { it.carriesTraffic || (it == RoutingVerdict.BLOCKED && acceptBlocked()) }
 
     /**
      * Restores this profile's last routing, so the extension can be seeded
@@ -603,9 +623,26 @@ object ContainerProxyFeature {
      * The generation is zeroed because it means nothing across processes — Dart
      * starts counting from zero again — and a seed is never acknowledged as an
      * installed generation anyway.
+     *
+     * A seed [forLaterProcess] does not list the held isolation contexts as
+     * known (`heldIsolationContexts`): their policy depends on holds that end
+     * with this process, so a later one would certify a decision nothing
+     * stands for any more. Until its app half decides them, they are unknown
+     * there. A seed for this process keeps them, as it keeps their holds.
      */
-    private fun toSeed(snapshot: JSONObject): JSONObject {
+    private fun toSeed(snapshot: JSONObject, forLaterProcess: Boolean): JSONObject {
         return JSONObject(snapshot.toString()).apply {
+            val held = optJSONArray("heldIsolationContexts").toStringSet()
+            remove("heldIsolationContexts")
+            if (forLaterProcess && held.isNotEmpty()) {
+                put(
+                    "knownIsolationContexts",
+                    JSONArray(
+                        optJSONArray("knownIsolationContexts").toStringList()
+                            .filterNot { it in held },
+                    ),
+                )
+            }
             put("proxies", JSONArray())
             put("generation", 0)
             // Both say something about the process that pushed it, not about
@@ -799,7 +836,7 @@ object ContainerProxyFeature {
         // write, and [RoutingSnapshotStore.write] cannot re-derive it.
         lastSnapshot?.let { snapshot ->
             try {
-                persistSeed(toSeed(snapshot), profileKey)
+                persistSeed(toSeed(snapshot, forLaterProcess = true), profileKey)
             } catch (e: Exception) {
                 // Losing the seed costs the next headless start its routing; it
                 // must not cost this one its acknowledgement.
@@ -1071,6 +1108,7 @@ object ContainerProxyFeature {
                 connectionEpoch.set(0)
                 appHalfEpoch.set(0)
                 requestTimeoutMs = 60_000L
+                deferTeardown = defaultDeferTeardown
             }
         }
     }

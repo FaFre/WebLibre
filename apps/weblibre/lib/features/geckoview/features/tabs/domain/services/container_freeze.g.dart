@@ -78,7 +78,7 @@ final class ContainerFreezeServiceProvider
 }
 
 String _$containerFreezeServiceHash() =>
-    r'810f1e8783ae36e97dd3f57aafffe52a22ecb791';
+    r'a6208d3e9d82475bebeddf02ebeab005bee46fa3';
 
 /// Container freeze on Dart's side (5.3, 5.5, 5.7 of
 /// `plans/TAB_LOCK_AND_FREEZE_IMPLEMENTATION_PLAN.md`): the only way a freeze

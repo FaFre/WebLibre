@@ -180,6 +180,12 @@ class SandboxCaptureController extends _$SandboxCaptureController {
   // doesn't either. Records compare structurally so this is safer than the
   // earlier "tabId|url" string concat.
   final _inFlight = <(String, Uri)>{};
+
+  /// Links being captured into a new tab, keyed by the tab they came from
+  /// and the URL: [_inFlight] has the new tab's key only once the tab exists,
+  /// and opening it can wait seconds for its route, during which a repeated
+  /// click would open a second one.
+  final _openingFromParent = <(String, Uri)>{};
   final _hostEvents = _SandboxHostEventsHandler();
 
   /// In-memory record of the (method, variant) used to capture each sandbox
@@ -255,8 +261,26 @@ class SandboxCaptureController extends _$SandboxCaptureController {
     required Uri targetUrl,
     bool selectTab = true,
   }) async {
+    // A sandbox tab navigating to the URL it is being captured from.
     if (_inFlight.contains((parentTabId, targetUrl))) return;
+    final key = (parentTabId, targetUrl);
+    if (!_openingFromParent.add(key)) return;
+    try {
+      await _captureIntoNewTab(
+        parentTabId: parentTabId,
+        targetUrl: targetUrl,
+        selectTab: selectTab,
+      );
+    } finally {
+      _openingFromParent.remove(key);
+    }
+  }
 
+  Future<void> _captureIntoNewTab({
+    required String parentTabId,
+    required Uri targetUrl,
+    required bool selectTab,
+  }) async {
     final parent = ref.read(tabStatesProvider)[parentTabId];
     final parentTabMode =
         parent?.tabMode ??
@@ -280,15 +304,17 @@ class SandboxCaptureController extends _$SandboxCaptureController {
     // targetUrl: Gecko's app-link resolution would fire on load/restore
     // (e.g. github.com → "Open in GitHub app?" dialog) before the
     // interceptor can redirect.
-    final newTabId = await ref
-        .read(tabRepositoryProvider.notifier)
-        .addTab(
-          tabMode: parentTabMode,
-          selectTab: selectTab,
-          parentId: parentTabId,
-          containerSelection: containerSelection,
-          startLoading: false,
-        );
+    final tabs = ref.read(tabRepositoryProvider.notifier);
+    final newTabId = await tabs.openOrReportRefusal(
+      () => tabs.addTab(
+        tabMode: parentTabMode,
+        selectTab: selectTab,
+        parentId: parentTabId,
+        containerSelection: containerSelection,
+        startLoading: false,
+      ),
+    );
+    if (newTabId == null) return;
 
     await _runCapture(
       parentTabId: parentTabId,

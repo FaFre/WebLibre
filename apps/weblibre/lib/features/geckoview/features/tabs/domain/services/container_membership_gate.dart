@@ -127,6 +127,32 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
   /// Freezes and Resumes running, per container.
   final _operations = <String, int>{};
 
+  /// Clears of a container's storage running, or that Gecko has not
+  /// confirmed ended ([holdClearing]), with the contexts they delete the data
+  /// of. A clear of storage no container is known to own (one an earlier
+  /// Dart run started, [recoverClears]) has none.
+  final _clears = <({String? containerId, List<String> contextIds})>[];
+
+  /// Changes a clear may not run alongside ([whileChanging]'s
+  /// `refusedWhileClearing`) in flight, per container and per context they
+  /// bring a tab into, and what a clear starting waits on ([holdClearing]):
+  /// completed whenever one of them, or a change of containers known only
+  /// once it is done ([whileChangingAnywhere]), ends.
+  final _clearSensitive = <String, int>{};
+  final _clearSensitiveContexts = <String, int>{};
+  Completer<void>? _clearSensitiveEnded;
+
+  /// Containers a "Clear data" runs on, from the close of its tabs to their
+  /// reopen ([whileClearingContainer]).
+  final _clearOperations = <String>{};
+
+  /// What [recoverClears] found running: until it has, a change a clear may
+  /// not run alongside waits for it.
+  Future<void>? _clearsRecovered;
+
+  /// Completed once the last of them ends ([operationsFinished]).
+  final _operationsDone = <String, Completer<void>>{};
+
   /// Native's registry as last read; null until [seed] succeeded.
   LifecycleSnapshot? _snapshot;
 
@@ -283,8 +309,18 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
       // gets in between the reservation's end and the fresh snapshot.
       await refresh();
       _release(_operations, containerId);
+      if (!_operations.containsKey(containerId)) {
+        _operationsDone.remove(containerId)?.complete();
+      }
     }
   }
+
+  /// Completes once no freeze or Resume of [containerId] runs
+  /// ([whileOperating]).
+  Future<void> operationsFinished(String containerId) =>
+      _operations.containsKey(containerId)
+      ? (_operationsDone[containerId] ??= Completer()).future
+      : Future.value();
 
   /// How many freezes and Resumes of [containerId] hold an operation
   /// reservation ([whileOperating]) right now, the caller's own included.
@@ -322,16 +358,44 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
   /// [openedTabId] names a tab the engine already opened from one of the
   /// container's pages. On a refusal it is recorded for the deletion to close
   /// (see the class documentation).
+  ///
+  /// [refusedWhileClearing] for a change the user or the app asks for (an
+  /// open, a restore, a move, a notification tap) rather than one that files
+  /// a tab the engine runs already: throws [ContainerStorageClearingException]
+  /// while the data of one of the containers, or of one of [contextIds], is
+  /// being deleted ([holdClearing]). [contextIds] are the storages the change
+  /// brings a tab into or takes one out of: an isolated tab can carry a
+  /// context into another container or into none, and a clear an earlier
+  /// Dart run started may have no container known ([recoverClears]). A clear
+  /// starting waits for such a change under way on its container or its
+  /// contexts.
+  ///
+  /// A change made inside another `refusedWhileClearing` one, which it is
+  /// part of, goes on under that one's reservation as far as clears go: the
+  /// tab a move closed is reopened in its new container by an open of its
+  /// own, and a clear the move's reservation holds off waits for that open
+  /// too ([holdClearing]), rather than refusing it with the tab gone. A
+  /// clear that does not wait for the enclosing change refuses it as any.
+  ///
+  /// Every wait comes first, then the checks and the reservations in one
+  /// step: no deletion, freeze or clear starts between the two.
   Future<T> whileChanging<T>(
     Iterable<String?> containerIds,
     Future<T> Function() change, {
     String? openedTabId,
     ContainerChange kind = ContainerChange.addition,
+    bool refusedWhileClearing = false,
+    Iterable<String?> contextIds = const [],
   }) async {
     final ids = containerIds.nonNulls.toSet();
-    if (ids.isEmpty) return await change();
+    final contexts = refusedWhileClearing
+        ? contextIds.nonNulls.toSet()
+        : const <String>{};
+    if (ids.isEmpty && contexts.isEmpty) return await change();
 
-    if (kind == ContainerChange.membership) await seed();
+    if (kind == ContainerChange.membership && ids.isNotEmpty) await seed();
+    if (refusedWhileClearing) await _clearsRecovered;
+
     for (final id in ids) {
       final deletion = _deletions[id];
       if (deletion != null) {
@@ -342,6 +406,17 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
         throw ContainerBeingDeletedException(id);
       }
     }
+    if (refusedWhileClearing) {
+      final within = _admittedAround();
+      for (final clear in _clears) {
+        if (_waitsForAny(clear, within)) continue;
+        final containerId = clear.containerId;
+        if ((containerId != null && ids.contains(containerId)) ||
+            clear.contextIds.any(contexts.contains)) {
+          throw ContainerStorageClearingException(containerId);
+        }
+      }
+    }
     if (kind == ContainerChange.membership) {
       for (final id in ids) {
         if (isRestricted(id)) throw ContainerFrozenException(id);
@@ -349,16 +424,187 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
     }
     for (final id in ids) {
       _acquire(_changes, id);
+      if (refusedWhileClearing) _acquire(_clearSensitive, id);
     }
+    for (final contextId in contexts) {
+      _acquire(_clearSensitiveContexts, contextId);
+    }
+    final admitted = refusedWhileClearing ? _Admitted(ids, contexts) : null;
 
     try {
-      return await change();
+      if (admitted == null) return await change();
+      return await runZoned(change, zoneValues: {_admittedKey: admitted});
     } finally {
+      admitted?.active = false;
       for (final id in ids) {
         _release(_changes, id);
+        if (refusedWhileClearing) _release(_clearSensitive, id);
       }
+      for (final contextId in contexts) {
+        _release(_clearSensitiveContexts, contextId);
+      }
+      if (refusedWhileClearing) _clearSensitiveEnd();
     }
   }
+
+  /// The `refusedWhileClearing` changes still running that the code running
+  /// now is part of ([whileChanging]), innermost first.
+  static List<_Admitted> _admittedAround() {
+    final around = <_Admitted>[];
+    for (Zone? zone = Zone.current; zone != null; zone = zone.parent) {
+      if (zone[_admittedKey] case final _Admitted admitted
+          when admitted.active && !around.contains(admitted)) {
+        around.add(admitted);
+      }
+    }
+    return around;
+  }
+
+  /// Whether [clear] waits for one of [changes] before it starts
+  /// ([holdClearing]): it deletes the storage of a container one of them
+  /// holds, or a context one of them brings a tab into. Present while one of
+  /// them runs, it started after that one was let in, which a clear running
+  /// already refuses.
+  static bool _waitsForAny(
+    ({String? containerId, List<String> contextIds}) clear,
+    List<_Admitted> changes,
+  ) => changes.any(
+    (change) =>
+        (clear.containerId != null && change.ids.contains(clear.containerId)) ||
+        clear.contextIds.any(change.contexts.contains),
+  );
+
+  /// Tells a clear waiting to start ([holdClearing]) that a change it waits
+  /// for may have ended.
+  void _clearSensitiveEnd() {
+    _clearSensitiveEnded?.complete();
+    _clearSensitiveEnded = null;
+  }
+
+  /// Keeps the storage of container [containerId] from the changes asked for
+  /// ([whileChanging]'s `refusedWhileClearing`) until the function it
+  /// completes with is called: from before the clear the user asked for
+  /// starts until Gecko confirms it ended, which may be long past the clear's
+  /// own bound. A tab opened into it meanwhile, restored there, or moved into
+  /// or out of it with its storage, would lose what it stores to the clear,
+  /// and a notification tap would wake its worker there. Moves elsewhere are
+  /// not held up. [contextIds] are the contexts whose data the clear deletes,
+  /// for a check by storage ([clearingContainerOf]).
+  ///
+  /// Refuses such changes at once, and completes once those already under
+  /// way are done, the changes of containers known only afterwards (an undo)
+  /// included: the clear starts after them, never alongside. A caller that
+  /// holds such a change of [containerId] itself would wait for good. Calling
+  /// the function again does nothing.
+  ///
+  /// Holds nest: a caller can hold every storage a clear might delete while
+  /// it reads which of them it does, and the clear then holds its own before
+  /// that hold ends (`TabRepository.closeAndReopenContainerTabs`).
+  Future<void Function()> holdClearing(
+    String containerId,
+    List<String> contextIds,
+  ) async {
+    final release = _holdClearing(containerId, contextIds);
+    bool busy() =>
+        _clearSensitive.containsKey(containerId) ||
+        contextIds.any(_clearSensitiveContexts.containsKey) ||
+        _changesAnywhere > 0;
+    try {
+      while (busy()) {
+        await (_clearSensitiveEnded ??= Completer<void>()).future;
+      }
+    } catch (_) {
+      release();
+      rethrow;
+    }
+    return release;
+  }
+
+  /// Runs [clear], a "Clear data" of container [containerId] from the close
+  /// of its tabs to their reopen, as the only one on it: another would close
+  /// and clear while this one reopens its tabs into storage it is deleting.
+  /// Throws [ContainerStorageClearingException], running nothing, while one
+  /// runs, or Gecko still deletes the container's data ([isClearing]).
+  Future<T> whileClearingContainer<T>(
+    String containerId,
+    Future<T> Function() clear,
+  ) async {
+    await _clearsRecovered;
+    if (_clearOperations.contains(containerId) || isClearing(containerId)) {
+      throw ContainerStorageClearingException(containerId);
+    }
+    _clearOperations.add(containerId);
+    try {
+      return await clear();
+    } finally {
+      _clearOperations.remove(containerId);
+    }
+  }
+
+  /// [holdClearing] without waiting: for clears running already.
+  void Function() _holdClearing(String? containerId, List<String> contextIds) {
+    final clear = (containerId: containerId, contextIds: [...contextIds]);
+    _clears.add(clear);
+    var released = false;
+    return () {
+      if (released) return;
+      released = true;
+      _clears.remove(clear);
+    };
+  }
+
+  /// Takes over the clears Gecko was still running when this Dart run
+  /// started, which [read] lists ([GeckoDeleteBrowserDataService]): each
+  /// context, with the container found to own it, if any, is held as
+  /// [holdClearing] holds it until [settled] completes for it. Changes a
+  /// clear may not run alongside wait until this is done: one taken before
+  /// it would not see the clear. A [read] that fails is tried again after
+  /// [retryDelay], however long that takes: taken for none running, it
+  /// would let them through.
+  void recoverClears(
+    Future<List<({String contextId, String? containerId})>> Function() read, {
+    required Future<void> Function(String contextId) settled,
+    Duration retryDelay = const Duration(seconds: 1),
+  }) {
+    _clearsRecovered = () async {
+      while (ref.mounted) {
+        try {
+          for (final (:contextId, :containerId) in await read()) {
+            final release = _holdClearing(containerId, [contextId]);
+            unawaited(
+              settled(contextId).then((_) => release(), onError: (Object _) {}),
+            );
+          }
+          return;
+        } catch (error, stackTrace) {
+          logger.e(
+            'Could not read the clears Gecko still runs; asking again',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }
+        await Future<void>.delayed(retryDelay);
+      }
+    }();
+  }
+
+  /// Whether the data of [containerId]'s storage is being deleted
+  /// ([holdClearing]).
+  bool isClearing(String containerId) =>
+      _clears.any((clear) => clear.containerId == containerId);
+
+  /// Whether a clear deletes the data of context [contextId]
+  /// ([holdClearing]), with the container it was asked for; null while none
+  /// does. A clear an earlier Dart run started may name none.
+  ({String? containerId})? clearOf(String contextId) => switch (_clears
+      .firstWhereOrNull((clear) => clear.contextIds.contains(contextId))) {
+    final clear? => (containerId: clear.containerId),
+    null => null,
+  };
+
+  /// Waits for the clears an earlier Dart run left running to be taken over
+  /// ([recoverClears]), for a check by storage ([clearOf]).
+  Future<void> clearsRecovered() async => await _clearsRecovered;
 
   /// Runs [change] holding off every deletion, for a change whose containers
   /// are known only once it is done. Returns null without running it while a
@@ -372,6 +618,7 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
       return await change();
     } finally {
       _changesAnywhere--;
+      _clearSensitiveEnd();
     }
   }
 
@@ -463,4 +710,18 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
         .listen(_adopt);
     ref.onDispose(snapshots.cancel);
   }
+}
+
+/// The zone key under which [ContainerMembershipGate.whileChanging] runs a
+/// `refusedWhileClearing` change, with its [_Admitted] reservation.
+final _admittedKey = Object();
+
+/// A `refusedWhileClearing` change [ContainerMembershipGate.whileChanging]
+/// let in: the containers and contexts it holds, while it runs.
+class _Admitted {
+  final Set<String> ids;
+  final Set<String> contexts;
+  bool active = true;
+
+  _Admitted(this.ids, this.contexts);
 }

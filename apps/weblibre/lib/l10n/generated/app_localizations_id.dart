@@ -3730,6 +3730,30 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get browser_containerTabsNotReopened =>
+      'Couldn\'t reopen the container\'s tabs';
+
+  @override
+  String get browser_containerDataNotClearedTabsNotReopened =>
+      'Couldn\'t clear the container\'s data or reopen its tabs';
+
+  @override
+  String get browser_containerDataClearPendingTabsNotReopened =>
+      'The container\'s data is still being deleted, so its tabs were not reopened';
+
+  @override
+  String browser_containerDataClearPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count tabs closed. The container\'s data is still being deleted.',
+      one: '$count tab closed. The container\'s data is still being deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get browser_appLinksSectionTitle => 'Tautan Aplikasi';
 
   @override
@@ -4116,6 +4140,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get browser_containerBeingDeleted => 'Kontainer ini sedang dihapus';
 
   @override
+  String get browser_containerStorageClearing =>
+      'This container\'s data is still being deleted. Try again in a moment.';
+
+  @override
+  String get browser_tabConnectionNotReady =>
+      'The connection for this tab is not ready yet, so it did not open. Try again in a moment.';
+
+  @override
   String get browser_containerFrozen => 'Lanjutkan kontainer terlebih dahulu';
 
   @override
@@ -4337,6 +4369,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get browser_freezeRecoveryPending =>
       'Kontainer yang dibekukan sedang dipulihkan. Coba lagi sebentar lagi.';
+
+  @override
+  String get browser_freezeWindowsUnknown =>
+      'The container was not frozen because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
 
   @override
   String get browser_undoWaitsForSiteData =>
@@ -6937,6 +6973,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get tabs_deleteContainerFreezeStateUnknown =>
       'Kontainer tidak dihapus karena WebLibre tidak dapat memeriksa apakah kontainer tersebut dibekukan. Coba lagi.';
+
+  @override
+  String get tabs_deleteContainerWindowsUnknown =>
+      'The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
 
   @override
   String get tabs_deleteContainerSiteDataPending =>
@@ -15397,6 +15437,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get webPush_notificationContainerFrozen =>
       'Kontainer situs ini dibekukan, sehingga notifikasinya tidak terbuka. Ketuk lagi untuk melanjutkan kontainer.';
+
+  @override
+  String get webPush_notificationStorageClearing =>
+      'This site\'s container is still deleting its data, so its notification did not open. Tap it again in a moment.';
 
   @override
   String get webPush_notificationRoutingNotReady =>

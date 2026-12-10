@@ -36,6 +36,8 @@ fun AppLinkPolicySnapshot.toAppLinkPolicy(): AppLinkPolicy {
                 rules = override.rules.mapValues { (_, rule) -> rule.toAppLinkRule() },
             )
         },
+        knownIsolationContexts = knownIsolationContexts.toSet(),
+        heldIsolationContexts = heldIsolationContexts.toSet(),
     )
 }
 

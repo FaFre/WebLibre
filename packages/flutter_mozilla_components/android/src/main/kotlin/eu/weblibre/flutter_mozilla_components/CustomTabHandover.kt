@@ -61,3 +61,22 @@ internal fun handOverCustomTabs(from: BrowserStore, to: BrowserStore) {
         }
     }
 }
+
+/**
+ * The custom tabs (Custom Tab and web app windows) of [stores] running in
+ * [contextIds]: the current store and, mid-handover, the outgoing one, which
+ * holds a window's session until the current one has restored the browser's
+ * tabs and takes it over ([handOverCustomTabs]). Asked of the current store
+ * alone, a window that is running would read as gone.
+ */
+internal fun customTabIdsInContexts(
+    stores: List<BrowserStore>,
+    contextIds: Collection<String>,
+): List<String> {
+    val wanted = contextIds.toSet()
+    return stores
+        .flatMap { it.state.customTabs }
+        .filter { it.contextId in wanted }
+        .map { it.id }
+        .distinct()
+}

@@ -178,6 +178,19 @@ TabRouting resolveTabRouting({
   final isContextMismatch =
       containerContextId != null && containerContextId != contextId;
 
+  if (!isContextKnown(snapshot, contextId)) {
+    // Its traffic is held until routing decides the context: no route yet,
+    // and not the general one.
+    return TabRouting(
+      status: TabRoutingStatus.unknown,
+      isContextMismatch: isContextMismatch,
+      contextId: contextId,
+      proxyConnectionId: null,
+      proxyTitle: null,
+      containerName: containerName,
+    );
+  }
+
   final relation = effectiveRelationFor(snapshot, contextId);
 
   if (relation.isEmpty) {

@@ -4,6 +4,8 @@
       "name": "a context with no relation anywhere is direct",
       "contextId": "work",
       "expected": "DIRECT",
+      "expectedRelation": null,
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -17,6 +19,8 @@
       "name": "an empty relation is an explicit direct connection",
       "contextId": "work",
       "expected": "DIRECT",
+      "expectedRelation": [],
+      "expectedDirectScope": "work",
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -30,6 +34,8 @@
       "name": "an explicit direct relation beats a routed general one",
       "contextId": "work",
       "expected": "DIRECT",
+      "expectedRelation": [],
+      "expectedDirectScope": "work",
       "snapshot": {
         "generation": 1,
         "proxies": [
@@ -45,6 +51,8 @@
       "name": "a context without a relation inherits the general one",
       "contextId": "work",
       "expected": "BLOCKED",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -58,6 +66,8 @@
       "name": "a context inheriting a live general relation is live",
       "contextId": "work",
       "expected": "LIVE",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [
@@ -73,6 +83,8 @@
       "name": "private never inherits the general relation",
       "contextId": "private",
       "expected": "DIRECT",
+      "expectedRelation": null,
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [
@@ -88,6 +100,8 @@
       "name": "private with its own routed relation is routed",
       "contextId": "private",
       "expected": "LIVE",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [
@@ -103,6 +117,8 @@
       "name": "a relation with a live endpoint is live",
       "contextId": "work",
       "expected": "LIVE",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [
@@ -118,6 +134,8 @@
       "name": "one live endpoint among several makes the relation live",
       "contextId": "work",
       "expected": "LIVE",
+      "expectedRelation": ["singbox:profile-1", "tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [
@@ -134,6 +152,8 @@
       "name": "a relation whose backend is starting is not yet blocked",
       "contextId": "work",
       "expected": "STARTING",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -148,6 +168,8 @@
       "name": "a relation with no endpoint and nothing starting is blocked",
       "contextId": "work",
       "expected": "BLOCKED",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -161,6 +183,8 @@
       "name": "a start for someone else's backend does not unblock this one",
       "contextId": "work",
       "expected": "BLOCKED",
+      "expectedRelation": ["singbox:profile-1"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -175,6 +199,8 @@
       "name": "a context inheriting a starting general relation is starting",
       "contextId": "work",
       "expected": "STARTING",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 1,
         "proxies": [],
@@ -189,6 +215,8 @@
       "name": "the seed's shape: relations restored, endpoints deliberately dropped",
       "contextId": "work",
       "expected": "BLOCKED",
+      "expectedRelation": ["singbox:profile-1"],
+      "expectedDirectScope": null,
       "snapshot": {
         "generation": 0,
         "proxies": [],
@@ -196,6 +224,166 @@
         "directScopes": {},
         "siteAssignments": { "https://example.com": "work" },
         "strictContexts": {}
+      }
+    },
+    {
+      "name": "a context inheriting a direct general relation takes the general direct scope",
+      "contextId": "work",
+      "expected": "DIRECT",
+      "expectedRelation": [],
+      "expectedDirectScope": "general",
+      "snapshot": {
+        "generation": 1,
+        "proxies": [],
+        "relations": { "general": [] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {}
+      }
+    },
+    {
+      "name": "an inherited direct scope is the one the general relation names",
+      "contextId": "work",
+      "expected": "DIRECT",
+      "expectedRelation": [],
+      "expectedDirectScope": "bypass",
+      "snapshot": {
+        "generation": 1,
+        "proxies": [],
+        "relations": { "general": [] },
+        "directScopes": { "general": "bypass" },
+        "siteAssignments": {},
+        "strictContexts": {}
+      }
+    },
+    {
+      "name": "private does not take the general direct scope",
+      "contextId": "private",
+      "expected": "DIRECT",
+      "expectedRelation": null,
+      "expectedDirectScope": null,
+      "snapshot": {
+        "generation": 1,
+        "proxies": [],
+        "relations": { "general": [] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {}
+      }
+    },
+    {
+      "name": "a routed relation has no direct scope, even over a direct general one",
+      "contextId": "work",
+      "expected": "LIVE",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
+      "snapshot": {
+        "generation": 1,
+        "proxies": [
+          { "id": "tor", "type": "socks", "host": "127.0.0.1", "port": 9050, "doNotProxyLocal": true }
+        ],
+        "relations": { "general": [], "work": ["tor"] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {}
+      }
+    },
+    {
+      "name": "a known isolated context with a direct relation takes its container's scope",
+      "contextId": "iso1_a",
+      "expected": "DIRECT",
+      "expectedRelation": [],
+      "expectedDirectScope": "work",
+      "snapshot": {
+        "generation": 1,
+        "proxies": [],
+        "relations": { "iso1_a": [] },
+        "directScopes": { "iso1_a": "work" },
+        "siteAssignments": {},
+        "strictContexts": {},
+        "knownIsolationContexts": ["iso1_a"]
+      }
+    },
+    {
+      "name": "a known isolated context without a relation inherits the general one",
+      "contextId": "iso1_a",
+      "expected": "LIVE",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
+      "snapshot": {
+        "generation": 1,
+        "proxies": [
+          { "id": "tor", "type": "socks", "host": "127.0.0.1", "port": 9050, "doNotProxyLocal": true }
+        ],
+        "relations": { "general": ["tor"] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {},
+        "knownIsolationContexts": ["iso1_a"]
+      }
+    },
+    {
+      "name": "an isolated context the snapshot does not know does not take the general route",
+      "contextId": "iso1_new",
+      "expected": "UNKNOWN_ISOLATION",
+      "snapshot": {
+        "generation": 1,
+        "proxies": [
+          { "id": "tor", "type": "socks", "host": "127.0.0.1", "port": 9050, "doNotProxyLocal": true }
+        ],
+        "relations": { "general": ["tor"] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {},
+        "knownIsolationContexts": ["iso1_a"]
+      }
+    },
+    {
+      "name": "an isolated context the snapshot does not know is not direct either",
+      "contextId": "iso1_new",
+      "expected": "UNKNOWN_ISOLATION",
+      "snapshot": {
+        "generation": 1,
+        "proxies": [],
+        "relations": {},
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {},
+        "knownIsolationContexts": []
+      }
+    },
+    {
+      "name": "a route for an isolated context the snapshot does not know is not its decision",
+      "contextId": "iso1_new",
+      "expected": "UNKNOWN_ISOLATION",
+      "snapshot": {
+        "generation": 1,
+        "proxies": [
+          { "id": "tor", "type": "socks", "host": "127.0.0.1", "port": 9050, "doNotProxyLocal": true }
+        ],
+        "relations": { "iso1_new": ["tor"] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {},
+        "knownIsolationContexts": []
+      }
+    },
+    {
+      "name": "known isolation contexts say nothing about contexts that are not isolated",
+      "contextId": "work",
+      "expected": "LIVE",
+      "expectedRelation": ["tor"],
+      "expectedDirectScope": null,
+      "snapshot": {
+        "generation": 1,
+        "proxies": [
+          { "id": "tor", "type": "socks", "host": "127.0.0.1", "port": 9050, "doNotProxyLocal": true }
+        ],
+        "relations": { "general": ["tor"] },
+        "directScopes": {},
+        "siteAssignments": {},
+        "strictContexts": {},
+        "knownIsolationContexts": []
       }
     }
   ]

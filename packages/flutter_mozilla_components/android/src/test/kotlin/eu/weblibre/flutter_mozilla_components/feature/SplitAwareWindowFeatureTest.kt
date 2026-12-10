@@ -12,9 +12,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import java.util.concurrent.Executor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.EngineAction
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
@@ -133,6 +136,38 @@ class SplitAwareWindowFeatureTest {
         openStore.dispatch(ContentAction.UpdateWindowRequestAction("opener", openRequest(popup)))
 
         assertEquals(3, openStore.state.tabs.size)
+        openingFeature.stop()
+    }
+
+    @Test
+    fun aWindowRequestHandledAfterItsOpenerWentOpensNothing() {
+        val (openStore, _) = storeWithSession("opener")
+        val popup = mock(EngineSession::class.java)
+        // The feature's thread runs only when the test lets it, as the main
+        // thread gets to the feature only once its current work is done.
+        val queued = ArrayDeque<Runnable>()
+        val openingFeature = SplitAwareWindowFeature(
+            openStore,
+            TabsUseCases(openStore),
+            visibleTabIds = { emptySet() },
+            mainDispatcher = Executor { queued.addLast(it) }.asCoroutineDispatcher(),
+            isRestricted = { false },
+        )
+        fun runQueued() {
+            while (queued.isNotEmpty()) queued.removeFirst().run()
+        }
+        openingFeature.start()
+        runQueued()
+
+        // The request reaches the feature with its opener; the opener is
+        // removed before the feature handles it.
+        openStore.dispatch(ContentAction.UpdateWindowRequestAction("opener", openRequest(popup)))
+        openStore.dispatch(TabListAction.RemoveTabAction("opener"))
+        runQueued()
+
+        // No tab, the prepared session closed.
+        assertEquals(listOf("other"), openStore.state.tabs.map { it.id })
+        verify(popup).close()
         openingFeature.stop()
     }
 

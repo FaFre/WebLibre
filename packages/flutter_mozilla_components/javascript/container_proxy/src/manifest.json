@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Container proxy",
-  "version": "0.1.22",
+  "version": "0.1.25",
   "description": "Container Proxy",
   "browser_specific_settings": {
     "gecko": {

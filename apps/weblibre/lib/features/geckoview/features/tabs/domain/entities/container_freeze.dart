@@ -41,12 +41,20 @@ enum FreezeUnavailability {
   /// An automatic freeze found the container without a schedule any more,
   /// or the freeze feature hidden (phase C2).
   notScheduled,
+
+  /// Native's isolation holds could not be read, so a Custom Tab or web app
+  /// window running in an isolated context of the container without a row
+  /// would be missed.
+  windowsUnknown,
 }
 
 /// A container refused a tab opening, duplicating or restoring into it:
-/// [ContainerFrozenException] or [ContainerBeingDeletedException].
+/// [ContainerFrozenException], [ContainerBeingDeletedException] or
+/// [ContainerRoutingNotReadyException].
 sealed class ContainerRefusedTabException implements Exception {
-  String get containerId;
+  /// Null only for [ContainerRoutingNotReadyException] of a tab in no
+  /// container.
+  String? get containerId;
 }
 
 /// A tab could not move into or out of a container, an isolated tab could not
@@ -77,6 +85,46 @@ class ContainerBeingDeletedException implements ContainerRefusedTabException {
   @override
   String toString() =>
       'ContainerBeingDeletedException: container $containerId is being deleted';
+}
+
+/// A new isolated tab did not open because the proxy extension did not take
+/// up the route of the tab's new context in time: its container's
+/// ([containerId]), or the one its isolation group was given (a duplicate's,
+/// which may be in no container). Opened anyway, its first requests would
+/// skip that proxy.
+class ContainerRoutingNotReadyException
+    implements ContainerRefusedTabException {
+  @override
+  final String? containerId;
+
+  const ContainerRoutingNotReadyException(this.containerId);
+
+  @override
+  String toString() =>
+      'ContainerRoutingNotReadyException: container $containerId has no '
+      'route installed for a new isolated tab';
+}
+
+/// A tab could not be opened into a container, restored there, or moved into
+/// or out of it, nor a notification of its storage delivered, because the
+/// data of its storage is being deleted ("Clear data" in the container menu),
+/// possibly past the clear's own bound: Gecko goes on with it. Opened or
+/// moved meanwhile, the tab would lose what it stores to the clear, or take
+/// the storage elsewhere while it is deleted. Lifted once Gecko confirms the
+/// clear ended (`ContainerMembershipGate.holdClearing`).
+class ContainerStorageClearingException
+    implements ContainerRefusedTabException {
+  /// Null for storage no container is known to own, whose clear an earlier
+  /// Dart run started.
+  @override
+  final String? containerId;
+
+  const ContainerStorageClearingException(this.containerId);
+
+  @override
+  String toString() =>
+      'ContainerStorageClearingException: the data of container '
+      '$containerId is still being deleted';
 }
 
 /// The phases of a frozen container's context that no freeze or Resume is
@@ -279,6 +327,14 @@ final class NotificationContainerFrozen extends ContainerFreezeNotice {
   const NotificationContainerFrozen();
 }
 
+/// A web notification the user tapped did not open: the data of its storage
+/// is being deleted ("Clear data" of its container), and its worker would
+/// wake in storage Gecko is deleting. The notification stays, to be tapped
+/// again once that is done.
+final class NotificationStorageClearing extends ContainerFreezeNotice {
+  const NotificationStorageClearing();
+}
+
 /// A web notification the user tapped did not open: the proxy routing of its
 /// storage is not ready, and the site's service worker is not woken without
 /// it (E12, D34). The notification stays, to be tapped again.
@@ -295,7 +351,9 @@ final class NotificationGroupWithoutRoute extends ContainerFreezeNotice {
 }
 
 /// A page the user opened was not opened in the container its site is
-/// assigned to, which refused it ([refusal]). Nothing opened in its place.
+/// assigned to, or the one it was opened into without a screen of its own (a
+/// search from a page's text selection, say), which refused it ([refusal]).
+/// Nothing opened in its place.
 final class PageNotOpened extends ContainerFreezeNotice {
   final ContainerRefusedTabException refusal;
 

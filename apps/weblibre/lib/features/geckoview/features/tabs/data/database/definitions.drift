@@ -80,6 +80,50 @@ CREATE TABLE closed_tab_container(
   closed_at DATETIME NOT NULL
 );
 
+-- A tab whose container was decided after the open that created it, by a
+-- move the user asked for or by that open itself once its tab was filed:
+-- not inferred from the tab it was opened from. Native holds the context of
+-- an open in the container it named, and records the tab on that hold
+-- (`IsolationHold.tabId`), which keys this row to the open. Without it, the
+-- tab, and what it opened, would be filed in another open's container
+-- (`PendingIsolationContexts`, `openedTabs`). Written in the transaction
+-- that moves the row (`TabDataRepository`) or files it
+-- (`TabDao.fileInOpenedContainer`), or as the open's hold is handed over,
+-- or, with the container its open named, as a tab of this Dart run's open
+-- that had none closes (`TabDao.checkClosedDecision`).
+-- No foreign key: the tab may close while native still holds the open, and
+-- the decision has to outlive it until no hold names the tab
+-- (`TabDao.forgetContainerChoices`). container_id is the container the tab's
+-- row had when it went (`open_container_choice_keeps_container`): the open's
+-- hold routes its context there until the windows the tab opened carry it,
+-- and it is cleared then (`TabDao.handOverClosedDecision`), for a later Dart
+-- run too. No foreign key there either: the container may go first. closes
+-- counts how often the tab's row went while the decision was kept: an undo
+-- gives the row back, and what was learned of one close must not settle the
+-- next. checks counts the checks of what runs on after a close
+-- (`TabDao.checkClosedDecision`): native is asked after each, and only the
+-- last one hands the hold over, a later one having maybe seen a window an
+-- earlier one missed. revision counts the moves recorded for the tab after
+-- the first (`TabDao.recordingContainerChoices`): pruning forgets a
+-- decision only as it read it (`TabDao.forgetContainerChoices`), so a move
+-- recorded since, the tab's first or a later one, stays.
+CREATE TABLE open_container_choice(
+  tab_id TEXT PRIMARY KEY NOT NULL,
+  container_id TEXT,
+  closes INTEGER NOT NULL DEFAULT 0,
+  checks INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 0
+);
+
+-- The container a decided tab was in when its row went, the user's move
+-- included, kept with the decision (`open_container_choice`), and which close
+-- that was.
+CREATE TRIGGER open_container_choice_keeps_container AFTER DELETE ON tab BEGIN
+  UPDATE open_container_choice
+  SET container_id = OLD.container_id, closes = closes + 1
+  WHERE tab_id = OLD.id;
+END;
+
 -- Composite index used by `tabsWithRootAndDepth` (the seed checks
 -- `parent_id IS NULL OR NOT EXISTS(... WHERE p.id = parent_id AND
 -- p.container_id IS :container_id)`) and by `lastChildTabId`
@@ -1149,6 +1193,68 @@ engineOpenedContainerDescendants:
   SELECT id
   FROM descendants;
 
+-- Tab :tab_id, which an open native holds :context_id for created, and what the
+-- engine opened from it, transitively: tabs whose engine opener is in the set,
+-- in :context_id or not yet in any context (a row whose tab mode has not
+-- arrived), whatever container they are in. :tab_id need not have a row any
+-- more: what it opened still runs in its context. A tab whose container was
+-- decided (`open_container_choice`), :tab_id included, is part of the set but
+-- ends its branch, and a tab of another open native holds (:boundaries) is not
+-- part of it at all: it goes by its own open. As the routing reads it
+-- (`OpenedTabs.of`). Rows only: :tab_id without one is not returned.
+openedTabs:
+  WITH RECURSIVE opened(id, chosen) AS (
+      SELECT :tab_id,
+        EXISTS (SELECT 1 FROM open_container_choice c WHERE c.tab_id = :tab_id)
+
+      UNION
+
+      SELECT t.id,
+        EXISTS (SELECT 1 FROM open_container_choice c WHERE c.tab_id = t.id)
+      FROM tab t
+      JOIN opened o ON t.engine_opener_id = o.id
+      WHERE NOT o.chosen
+        AND t.id NOT IN :boundaries
+        AND (t.isolation_context_id = :context_id
+          OR t.isolation_context_id IS NULL)
+  )
+  SELECT t.id, t.container_id, t.isolation_context_id, o.chosen AS chosen
+  FROM tab t
+  JOIN opened o ON t.id = o.id
+  WHERE t.isolation_context_id IS NULL
+    OR t.isolation_context_id = :context_id;
+
+-- Every isolated tab, with its context, and every tab not yet in a context
+-- (its tab mode may be on its way) that the engine opened from another, or
+-- whose container was decided after an open: their containers, engine
+-- openers, and whether their container was decided so
+-- (`open_container_choice`), which an open's tab opened from no other tab
+-- needs as much as a window does. Also every such decision whose tab has no
+-- row any more (closed), with the container its row had when it went and
+-- which close that was, which still ends that tab's branch while an open
+-- native holds names it (`openedTabs`). What the routing reads the isolation
+-- contexts from (`isolationMembershipOf`), ordered by tab.
+isolatedTabMemberships:
+  SELECT t.id AS tab_id, t.isolation_context_id AS context_id,
+    t.container_id AS container_id, t.engine_opener_id AS engine_opener_id,
+    c.tab_id IS NOT NULL AS chosen,
+    FALSE AS closed,
+    c.closes AS closes,
+    -- Any row but a placeholder the tab list sync wrote before anything said
+    -- the tab's container (`TabSource.syncEvent`, stored as 0). Its open's
+    -- decision raises it (`TabDao.recordOpensDecided`).
+    (t.source <> 0 OR t.container_id IS NOT NULL) AS settled
+  FROM tab t
+  LEFT JOIN open_container_choice c ON c.tab_id = t.id
+  WHERE (t.tab_mode = 2 AND t.isolation_context_id IS NOT NULL)
+    OR (t.isolation_context_id IS NULL
+      AND (t.engine_opener_id IS NOT NULL OR c.tab_id IS NOT NULL))
+  UNION ALL
+  SELECT c.tab_id, NULL, c.container_id, NULL, TRUE, TRUE, c.closes, TRUE
+  FROM open_container_choice c
+  WHERE NOT EXISTS (SELECT 1 FROM tab t WHERE t.id = c.tab_id)
+  ORDER BY 1;
+
 -- As `unorderedTabDescendants`, but the walk stops at the container the seed
 -- tab lives in. Bulk-close actions are offered from a container-scoped view and
 -- count what that view shows, so they must not reach into a tab that a site
@@ -1252,12 +1358,20 @@ containersToClearOnExit:
 --   * VisitContainerRecorder, which needs the tab→container mapping in memory to
 --     resolve a visit at the instant it is reported, before an in-flight
 --     container reassignment can rewrite it.
+--
+-- `settled` is false for a placeholder the tab list sync wrote before anything
+-- said the tab's container (`TabSource.syncEvent`, stored as 0, in none), unless
+-- the user chose that since (`open_container_choice`): its container is not
+-- decided yet, so the snapshot does not answer for it.
 historyExclusionTabs:
   SELECT
     tab.id AS tab_id,
     tab.container_id AS container_id,
     COALESCE(json_extract(container.metadata, '$.excludeFromHistory'), 0)
-      AS excluded
+      AS excluded,
+    (tab.source <> 0 OR tab.container_id IS NOT NULL
+      OR EXISTS (SELECT 1 FROM open_container_choice c WHERE c.tab_id = tab.id))
+      AS settled
   FROM tab
   LEFT JOIN container ON container.id = tab.container_id;
 
@@ -1270,6 +1384,17 @@ excludedHistoryContextIds:
   WHERE
     json_extract(container.metadata, '$.excludeFromHistory') = 1
     AND container.metadata ->> '$.contextualIdentity' IS NOT NULL;
+
+-- Containers excluded from history, by id and by contextual identity (null
+-- unless cookie-isolated). The ids are for the Custom Tabs native keeps
+-- associated with the container they opened for: a Custom Tab has no tab row,
+-- so it can only follow its container's exclusion by the container's id.
+excludedHistoryContainers:
+  SELECT
+    container.id,
+    container.metadata ->> '$.contextualIdentity' AS context_id
+  FROM container
+  WHERE json_extract(container.metadata, '$.excludeFromHistory') = 1;
 
 -- Strict-mode enforcement map for the container-proxy extension. Each row maps
 -- a Gecko cookie-store context (`context_id`) that must be enforced to the

@@ -59,7 +59,7 @@ final class SetupStepRunnerProvider
   }
 }
 
-String _$setupStepRunnerHash() => r'f326d3629e3ba5715a5ada45a78ffeb1469d7751';
+String _$setupStepRunnerHash() => r'fe4abbbb92a081c52720b49e0b7f90a2fea36bb5';
 
 /// Steps that have not finished yet, and the outcome of the last run.
 ///

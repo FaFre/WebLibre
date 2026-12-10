@@ -1,8 +1,13 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:weblibre/data/database/functions/lexo_rank_functions.dart';
 import 'package:weblibre/data/database/functions/url_functions.dart';
+import 'package:weblibre/features/geckoview/domain/providers/app_half_epoch.dart';
+import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/database.dart';
+
+import '../../features/geckoview/fake_isolation_holds_service.dart';
 
 void main() {
   late TabDatabase db;
@@ -115,6 +120,45 @@ void main() {
     expect(await _indexedCanonicals(db), isEmpty);
   });
 
+  test("leaves a placeholder the tab list's sync wrote out of the tabs native "
+      'is told it knows until its container is decided: a provisional mark '
+      'native holds for the tab (a notification window being filed) must '
+      'stand until then', () async {
+    final epochs = FakeIsolationHoldsService();
+    final container = ProviderContainer(
+      overrides: [
+        appHalfEpochProvider.overrideWith((ref) => epochs.appHalfEpoch()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final generations = container.read(
+      historyExclusionGenerationsProvider.notifier,
+    );
+    Future<List<String>> known() async =>
+        (await readHistoryExclusionSnapshot(db, generations)).knownTabIds;
+
+    await _insertContainer(db, 'work', excludeFromHistory: true);
+    await _insertContainer(db, 'home', excludeFromHistory: false);
+    await _insertTab(db, id: 'filed', containerId: 'home');
+    // Sync (source 0), in no container yet.
+    await _insertTab(db, id: 'window', containerId: null, source: 0);
+    await _insertTab(db, id: 'moved', containerId: null, source: 0);
+    await _insertTab(db, id: 'placed', containerId: 'home', source: 0);
+
+    expect(await known(), ['filed', 'placed']);
+
+    // Its event files it.
+    await db.customStatement(
+      "UPDATE tab SET source = 1, container_id = 'work' WHERE id = 'window'",
+    );
+    // The user chose no container for it.
+    await db.customStatement(
+      "INSERT INTO open_container_choice (tab_id) VALUES ('moved')",
+    );
+
+    expect(await known(), ['filed', 'moved', 'placed', 'window']);
+  });
+
   test('follows a tab moved between containers', () async {
     await _insertContainer(db, 'excluded', excludeFromHistory: true);
     await _insertContainer(db, 'recorded', excludeFromHistory: false);
@@ -177,10 +221,11 @@ Future<void> _insertTab(
   TabDatabase db, {
   required String id,
   required String? containerId,
+  int source = 2,
 }) {
   return db.customStatement(
     'INSERT INTO tab (id, source, container_id, order_key, url, timestamp) '
-    'VALUES (?, 2, ?, ?, ?, 1)',
-    [id, containerId, id, 'https://example.com/$id'],
+    'VALUES (?, ?, ?, ?, ?, 1)',
+    [id, source, containerId, id, 'https://example.com/$id'],
   );
 }

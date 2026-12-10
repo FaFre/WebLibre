@@ -8,6 +8,81 @@ part of 'proxy_settings_replication.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// How often to re-check that the extension still holds the snapshot this
+/// notifier believes it installed, as one keepAlive instance so tests can
+/// replace it.
+///
+/// Everything else here is edge-driven: a snapshot is pushed when its inputs
+/// change. The extension can lose one without any input changing — its
+/// background script restarts and the native replay fails, or its
+/// acknowledgement never arrives — and an extension with no snapshot blocks
+/// every request. Without a probe that state persists until the user happens to
+/// change a container setting, or restarts the app.
+
+@ProviderFor(proxyReadinessProbeInterval)
+final proxyReadinessProbeIntervalProvider =
+    ProxyReadinessProbeIntervalProvider._();
+
+/// How often to re-check that the extension still holds the snapshot this
+/// notifier believes it installed, as one keepAlive instance so tests can
+/// replace it.
+///
+/// Everything else here is edge-driven: a snapshot is pushed when its inputs
+/// change. The extension can lose one without any input changing — its
+/// background script restarts and the native replay fails, or its
+/// acknowledgement never arrives — and an extension with no snapshot blocks
+/// every request. Without a probe that state persists until the user happens to
+/// change a container setting, or restarts the app.
+
+final class ProxyReadinessProbeIntervalProvider
+    extends $FunctionalProvider<Duration, Duration, Duration>
+    with $Provider<Duration> {
+  /// How often to re-check that the extension still holds the snapshot this
+  /// notifier believes it installed, as one keepAlive instance so tests can
+  /// replace it.
+  ///
+  /// Everything else here is edge-driven: a snapshot is pushed when its inputs
+  /// change. The extension can lose one without any input changing — its
+  /// background script restarts and the native replay fails, or its
+  /// acknowledgement never arrives — and an extension with no snapshot blocks
+  /// every request. Without a probe that state persists until the user happens to
+  /// change a container setting, or restarts the app.
+  ProxyReadinessProbeIntervalProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'proxyReadinessProbeIntervalProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$proxyReadinessProbeIntervalHash();
+
+  @$internal
+  @override
+  $ProviderElement<Duration> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Duration create(Ref ref) {
+    return proxyReadinessProbeInterval(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Duration value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Duration>(value),
+    );
+  }
+}
+
+String _$proxyReadinessProbeIntervalHash() =>
+    r'9be5ec5243463b0c8a4c98770030d4a770640791';
+
 /// The routing state to install, or null while the inputs that decide it are
 /// still loading.
 ///
@@ -116,7 +191,7 @@ final class ContainerRoutingSnapshotProvider
 }
 
 String _$containerRoutingSnapshotHash() =>
-    r'3878a817b56d62793fceaac69a83412f2eed7b14';
+    r'e54aaf8d4b632e95f03dc5075f5189a1993a59cd';
 
 /// Single serialised writer that installs [containerRoutingSnapshotProvider]
 /// into Gecko's proxy extension.
@@ -170,7 +245,7 @@ final class ProxySettingsReplicationProvider
 }
 
 String _$proxySettingsReplicationHash() =>
-    r'61a0c8498f0677b10ae9d820841fd88c21c405f6';
+    r'12242b72d79fade5159192ff2c2ed9db8642918c';
 
 /// Single serialised writer that installs [containerRoutingSnapshotProvider]
 /// into Gecko's proxy extension.

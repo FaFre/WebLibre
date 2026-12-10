@@ -6,6 +6,8 @@
 
 package eu.weblibre.flutter_mozilla_components.applinks
 
+import eu.weblibre.flutter_mozilla_components.middleware.isIsolatedContextId
+
 /**
  * Global app-links behaviour, Kotlin-native mirror of the Pigeon `AppLinksMode` transport enum.
  */
@@ -75,7 +77,29 @@ data class AppLinkPolicy(
      * source contextId is a key uses the entry's mode + rules instead of the global ones (replace).
      */
     val contextOverrides: Map<String, ContextAppLinkPolicy> = emptyMap(),
+    /**
+     * The `iso1_` isolation contexts whose policy this one decided: their protection, strict rule
+     * and override are in it. A navigation in an isolated context it does not list hands nothing
+     * off on its own ([decides]). Empty in the seed and in a record persisted before the list
+     * existed: neither decided any context the app half has since.
+     */
+    val knownIsolationContexts: Set<String> = emptySet(),
+    /**
+     * Those of [knownIsolationContexts] whose policy depends on what only this process holds (an
+     * isolation hold, an open in flight). In force here, but not persisted as known: a later
+     * process has none of their holds.
+     */
+    val heldIsolationContexts: Set<String> = emptySet(),
 ) {
+    /**
+     * Whether this policy decided [contextId]'s: every context but an isolated one, and an isolated
+     * one it lists ([knownIsolationContexts]). An isolated context it does not list has no decided
+     * policy at all, which is not the global one: its container may protect it, or override the
+     * mode, and nothing says yet.
+     */
+    fun decides(contextId: String?): Boolean =
+        !isIsolatedContextId(contextId) || contextId in knownIsolationContexts
+
     companion object {
         val SAFE_DEFAULT = AppLinkPolicy(
             globalMode = AppLinkMode.ASK,
@@ -138,6 +162,12 @@ data class ClassifierInput(
     val isPrivate: Boolean,
     val isWallet: Boolean,
     val missingSession: Boolean,
+    /**
+     * The navigation's isolated context has no decided policy yet ([AppLinkPolicy.decides]). Answered
+     * like a missing session: nothing is launched or asked, an engine-supported URL stays in Gecko,
+     * and nothing is replayed once the policy arrives.
+     */
+    val undecidedContext: Boolean = false,
     val suppressionHit: Boolean,
     val matchingRule: AppLinkRule?,
     val globalMode: AppLinkMode,
@@ -165,11 +195,18 @@ object AppLinkClassifier {
     fun classify(input: ClassifierInput): AppLinkDecision {
         val resolved = input.resolved
 
+        // Step 4's guard, which the marketplace prompt answers to as well: a missing session cannot
+        // host a prompt, and a context whose policy is not decided yet may have a container that
+        // protects it or overrides the mode, so the global answer must not ask on its behalf.
+        val cannotAsk = input.missingSession || input.undecidedContext
+
         // Step 3 — no external app resolves.
         if (!resolved.hasExternalApp) {
             resolved.fallbackUrl?.let { return AppLinkDecision.LoadFallback(it) }
-            // Step 8 — marketplace, only when enabled, mode != never, and no validated fallback.
-            if (input.marketplaceFallbackEnabled &&
+            // Step 8 — marketplace, only when enabled, mode != never, and no validated fallback;
+            // and only where a prompt may be shown at all.
+            if (!cannotAsk &&
+                input.marketplaceFallbackEnabled &&
                 input.globalMode != AppLinkMode.NEVER &&
                 resolved.marketplaceIntent != null
             ) {
@@ -187,7 +224,9 @@ object AppLinkClassifier {
         }
 
         // Step 4 — missing session cannot host a prompt: fall back to the safe non-launch behaviour.
-        if (input.missingSession) {
+        // Nor can a context whose policy is not decided yet: its container may protect it, or
+        // override the mode, and the global answer would launch where that one asks or refuses.
+        if (cannotAsk) {
             return safeNonLaunch(resolved)
         }
 

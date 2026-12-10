@@ -21,6 +21,7 @@ import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/features/geckoview/domain/providers/app_half_epoch.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/database.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
@@ -40,13 +41,28 @@ class HistoryExclusionSnapshot with FastEquatable {
   /// Tabs whose container has exclude-from-history enabled.
   final List<String> excludedTabIds;
 
-  /// Every tab WebLibre holds a row for, excluded or not.
+  /// Every tab WebLibre holds a row for whose container is decided, excluded
+  /// or not. Not a placeholder the tab list sync wrote before anything said
+  /// its container: it is in no container yet, and listed here it would
+  /// retire the provisional mark native holds for the tab (an isolated
+  /// notification window's, while the window waits to be filed in its
+  /// container) before Dart can answer for it.
   final List<String> knownTabIds;
 
   /// Gecko contextual identities of excluded containers. Only cookie-isolated
   /// containers have one; native uses these before the first snapshot lands
   /// (cold start, headless path).
   final List<String> excludedContextIds;
+
+  /// Ids of the excluded containers. Native follows them for the Custom Tabs
+  /// it keeps associated with a container, which have no tab row.
+  final List<String> excludedContainerIds;
+
+  /// Where the read of [excludedContainerIds] began among the reads
+  /// [HistoryExclusionGenerations] orders. Not part of equality: a read that
+  /// finds nothing changed is no news.
+  // ignore: fast_equatable_lint/missing_field_in_equatable_props
+  final HistoryExclusionReadOrder order;
 
   /// The same projection as a tab → container map, for [VisitContainerRecorder],
   /// which has to resolve a tab the instant a visit is reported. Absent key = a
@@ -63,7 +79,9 @@ class HistoryExclusionSnapshot with FastEquatable {
     required this.excludedTabIds,
     required this.knownTabIds,
     required this.excludedContextIds,
+    required this.excludedContainerIds,
     required this.tabContainerIds,
+    required this.order,
   });
 
   @override
@@ -71,19 +89,106 @@ class HistoryExclusionSnapshot with FastEquatable {
     excludedTabIds,
     knownTabIds,
     excludedContextIds,
+    excludedContainerIds,
     tabContainerIds,
   ];
+}
+
+/// Orders the reads of whether containers are excluded from history, so that
+/// native can tell a snapshot read before a Custom Tab opened from one read
+/// after (see `HistoryExclusions.registerCustomTab`).
+///
+/// A snapshot takes its generation before it reads, a Custom Tab after: a
+/// snapshot of a higher generation then began its read after the tab's
+/// ended, and knows at least what the tab did.
+///
+/// Generations count from one in each app half. Custom Tabs outlive it
+/// (a hot restart, or Android recreating Flutter while Gecko lives on), so
+/// native names each half with an epoch ([AppHalfEpoch]), taken before its
+/// first read: the first snapshot of a new epoch takes over from the marks
+/// every earlier one left, and a late update from a replaced half is ignored.
+@Riverpod(keepAlive: true)
+class HistoryExclusionGenerations extends _$HistoryExclusionGenerations {
+  var _last = 0;
+
+  @override
+  void build() {}
+
+  /// Where a snapshot about to be read stands among this app half's reads.
+  Future<HistoryExclusionReadOrder> next() async {
+    final epoch = await ref.read(appHalfEpochProvider).epoch;
+    return HistoryExclusionReadOrder(epoch: epoch, generation: ++_last);
+  }
+
+  /// Opens [url] in a Custom Tab that stays out of history while any of the
+  /// containers [containerIds] is excluded, as it does when it opens: read
+  /// now, ordered among the snapshots ([GeckoBrowserService.openInCustomTab]),
+  /// as a container passed in may be older than the snapshots native has had
+  /// since. Completes with the tab's id, or with null, opening nothing, when
+  /// [stillWanted] says no once that is read.
+  Future<String?> openCustomTab({
+    required Uri url,
+    required bool private,
+    required String? contextId,
+    required List<String> containerIds,
+    bool Function()? stillWanted,
+  }) async {
+    final exclusion = await _readForCustomTab(containerIds);
+    if (!(stillWanted?.call() ?? true)) return null;
+    return await GeckoBrowserService().openInCustomTab(
+      url: url,
+      private: private,
+      contextId: contextId,
+      containerIds: containerIds,
+      excludeFromHistory: exclusion.excluded,
+      exclusionOrder: exclusion.order,
+    );
+  }
+
+  /// Whether any of the containers [containerIds] is excluded from history,
+  /// read now, with where this read stands. Not excluded, and no order, for
+  /// none.
+  Future<({bool excluded, HistoryExclusionReadOrder? order})> _readForCustomTab(
+    List<String> containerIds,
+  ) async {
+    if (containerIds.isEmpty) return (excluded: false, order: null);
+    final epoch = await ref.read(appHalfEpochProvider).epoch;
+    final excludedIds = {
+      for (final container
+          in await ref
+              .read(tabDatabaseProvider)
+              .containerDao
+              .excludedHistoryContainers()
+              .get())
+        container.id,
+    };
+    return (
+      excluded: containerIds.any(excludedIds.contains),
+      order: HistoryExclusionReadOrder(epoch: epoch, generation: ++_last),
+    );
+  }
 }
 
 /// Read the snapshot once, outside the provider graph. Used at startup, before
 /// the engine is initialized, where awaiting the streams below would be circular.
 Future<HistoryExclusionSnapshot> readHistoryExclusionSnapshot(
   TabDatabase db,
+  HistoryExclusionGenerations generations,
 ) async {
   final tabs = await db.tabDao.historyExclusionTabs().get();
-  final contextIds = await db.containerDao.excludedHistoryContextIds().get();
+  return await _readSnapshot(db, generations, tabs);
+}
 
-  return _buildSnapshot(tabs, contextIds);
+/// The snapshot of [tabs], with the excluded containers read now, after its
+/// generation is taken ([HistoryExclusionGenerations]).
+Future<HistoryExclusionSnapshot> _readSnapshot(
+  TabDatabase db,
+  HistoryExclusionGenerations generations,
+  List<HistoryExclusionTabsResult> tabs,
+) async {
+  final order = await generations.next();
+  final containers = await db.containerDao.excludedHistoryContainers().get();
+  return _buildSnapshot(tabs, containers, order);
 }
 
 /// The tab → container map from the latest snapshot, for consumers that need to
@@ -102,14 +207,15 @@ Map<String, String?> tabContainerIds(Ref ref) {
 
 HistoryExclusionSnapshot _buildSnapshot(
   List<HistoryExclusionTabsResult> tabs,
-  List<String?> contextIds,
+  List<ExcludedHistoryContainersResult> containers,
+  HistoryExclusionReadOrder order,
 ) {
   final knownTabIds = <String>[];
   final excludedTabIds = <String>[];
   final tabContainerIds = <String, String?>{};
 
   for (final tab in tabs) {
-    knownTabIds.add(tab.tabId);
+    if (tab.settled) knownTabIds.add(tab.tabId);
     tabContainerIds[tab.tabId] = tab.containerId;
     if (tab.excluded != 0) {
       excludedTabIds.add(tab.tabId);
@@ -120,9 +226,11 @@ HistoryExclusionSnapshot _buildSnapshot(
     // Sorted so an unchanged set compares equal and doesn't re-push.
     excludedTabIds: excludedTabIds..sort(),
     knownTabIds: knownTabIds..sort(),
-    excludedContextIds: contextIds.whereType<String>().toList(growable: false)
+    excludedContextIds: containers.map((c) => c.contextId).nonNulls.toList()
       ..sort(),
+    excludedContainerIds: containers.map((c) => c.id).toList()..sort(),
     tabContainerIds: tabContainerIds,
+    order: order,
   );
 }
 
@@ -144,11 +252,13 @@ HistoryExclusionSnapshot _buildSnapshot(
 @Riverpod(keepAlive: true)
 Stream<HistoryExclusionSnapshot> watchHistoryExclusionSnapshot(Ref ref) {
   final db = ref.watch(tabDatabaseProvider);
+  final generations = ref.watch(historyExclusionGenerationsProvider.notifier);
 
-  return db.tabDao.historyExclusionTabs().watch().asyncMap((tabs) async {
-    final contextIds = await db.containerDao.excludedHistoryContextIds().get();
-    return _buildSnapshot(tabs, contextIds);
-  }).distinct();
+  return db.tabDao
+      .historyExclusionTabs()
+      .watch()
+      .asyncMap((tabs) => _readSnapshot(db, generations, tabs))
+      .distinct();
 }
 
 /// Keeps native's exclude-from-history snapshot in sync with WebLibre's
@@ -165,5 +275,7 @@ Future<void> historyExclusionReplication(Ref ref) async {
     excludedTabIds: snapshot.excludedTabIds,
     knownTabIds: snapshot.knownTabIds,
     excludedContextIds: snapshot.excludedContextIds,
+    excludedContainerIds: snapshot.excludedContainerIds,
+    order: snapshot.order,
   );
 }

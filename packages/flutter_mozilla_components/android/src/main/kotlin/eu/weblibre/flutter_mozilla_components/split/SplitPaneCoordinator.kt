@@ -11,7 +11,6 @@ import android.view.View
 import com.google.android.material.color.MaterialColors
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
 import eu.weblibre.flutter_mozilla_components.feature.ContainerProxyFeature
-import eu.weblibre.flutter_mozilla_components.feature.RoutingVerdict
 import eu.weblibre.flutter_mozilla_components.lifecycle.HeldTab
 import eu.weblibre.flutter_mozilla_components.lifecycle.PresentationMemory
 import eu.weblibre.flutter_mozilla_components.lifecycle.TabLifecycleRegistry
@@ -688,7 +687,4 @@ internal fun installedRoutingCovers(tab: TabSessionState): Boolean =
 
 /** [installedRoutingCovers] for the routing context [contextId] itself. */
 internal fun installedRoutingCovers(contextId: String): Boolean =
-    when (ContainerProxyFeature.installedRoutingVerdict(contextId)) {
-        RoutingVerdict.DIRECT, RoutingVerdict.LIVE, RoutingVerdict.STARTING -> true
-        RoutingVerdict.UNKNOWN, RoutingVerdict.BLOCKED -> false
-    }
+    ContainerProxyFeature.installedRoute(contextId) != null

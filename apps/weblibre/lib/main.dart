@@ -60,10 +60,12 @@ import 'package:weblibre/core/secure_storage/secure_storage_migration.dart';
 import 'package:weblibre/domain/services/app_initialization.dart';
 import 'package:weblibre/domain/services/display_mode.dart';
 import 'package:weblibre/features/account/domain/services/account_callback_handler.dart';
+import 'package:weblibre/features/app_links/domain/services/app_link_policy_replication.dart';
 import 'package:weblibre/features/app_widget/domain/services/home_widget.dart';
 import 'package:weblibre/features/bangs/domain/services/search_history_cleanup.dart';
 import 'package:weblibre/features/geckoview/domain/providers/web_extensions_state.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/intent.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/engine_settings_replication.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/proxy_settings_replication.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/contextual_toolbar/data/providers/toolbar_button_configs.dart';
@@ -75,6 +77,7 @@ import 'package:weblibre/features/geckoview/features/preferences/data/repositori
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/local_index_pruner.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/local_index_settings_sync.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/tab_sleep_policy_replication.dart';
@@ -411,12 +414,15 @@ class _MainWidget extends HookConsumerWidget {
         try {
           final snapshot = await readHistoryExclusionSnapshot(
             ref.read(tabDatabaseProvider),
+            ref.read(historyExclusionGenerationsProvider.notifier),
           );
 
           await GeckoEngineSettingsService().setHistoryExclusions(
             excludedTabIds: snapshot.excludedTabIds,
             knownTabIds: snapshot.knownTabIds,
             excludedContextIds: snapshot.excludedContextIds,
+            excludedContainerIds: snapshot.excludedContainerIds,
+            order: snapshot.order,
           );
         } catch (e, s) {
           logger.w(
@@ -489,6 +495,18 @@ class _MainWidget extends HookConsumerWidget {
         },
       );
 
+      // The clears of container storage Gecko still runs in this process,
+      // which a Dart run this one replaced may have started: held by the
+      // membership gate as this run's own are, and opens, moves, restores and
+      // notification taps into that storage wait until they are known.
+      final browserData = ref.read(browserDataServiceProvider.notifier);
+      ref
+          .read(containerMembershipGateProvider.notifier)
+          .recoverClears(
+            browserData.unsettledClears,
+            settled: (contextId) => browserData.untilClearsSettled([contextId]),
+          );
+
       // Container freeze: seeds the membership gate from native's registry,
       // reconciles the registry with tab.db once the engine is up, and
       // answers the frozen placeholders' Resume buttons. App scope, like the
@@ -536,6 +554,13 @@ class _MainWidget extends HookConsumerWidget {
       // installed the shorter the window in which protected containers cannot
       // load — and it is a barrier, never a leak, if it is late.
       _activateService(ref, proxySettingsReplicationProvider);
+
+      // The app-link policy's twin of the routing push, from the same point
+      // and for the same reason: native judges an isolated tab's links by
+      // the policy it holds, and hands nothing off from a context that policy
+      // does not name. Not from the browser view, which a start onto the home
+      // surface, or a headless launch, never mounts.
+      _activateService(ref, appLinkPolicyReplicationProvider);
 
       // What the proxy screens say about a connection beyond on or off: the
       // evidence has to be collected from the first failed load, not from when

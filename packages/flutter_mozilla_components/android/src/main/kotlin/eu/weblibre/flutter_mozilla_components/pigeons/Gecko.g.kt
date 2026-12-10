@@ -669,6 +669,28 @@ enum class TabLockRejection(val raw: Int) {
   }
 }
 
+/** How long an [IsolationHold] may have to last. */
+enum class IsolationHoldLifetime(val raw: Int) {
+  /**
+   * An open in flight: it ends once the open's tab has its row, or once the
+   * engine created no tab for it ([IsolationHold.tabId]). An app half that
+   * replaced the one that asked for it may end it on those grounds.
+   */
+  OPEN(0),
+  /**
+   * A session may use the context without a row for as long as Gecko's
+   * process runs (a Custom Tab, a web app window, a tab whose row could not
+   * be written): only the app half that asked for it ends it.
+   */
+  PROCESS(1);
+
+  companion object {
+    fun ofRaw(raw: Int): IsolationHoldLifetime? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
  * Whether a tab's page is in memory (section 3.3 of
  * `plans/TAB_LOCK_AND_FREEZE_IMPLEMENTATION_PLAN.md`).
@@ -1231,7 +1253,20 @@ enum class NotificationClickOutcome(val raw: Int) {
    */
   NOT_FOUND(5),
   /** There is no engine to deliver to yet. */
-  ENGINE_UNAVAILABLE(6);
+  ENGINE_UNAVAILABLE(6),
+  /**
+   * The isolation hold Dart took for its window has ended: a freeze or
+   * deletion of its container ended it before it could be delivered
+   * (`releaseIsolationHoldsWithoutTab`). Delivered, it would wake the
+   * worker in storage nothing holds in the container any more.
+   */
+  WINDOW_HOLD_ENDED(7),
+  /**
+   * Gecko is still deleting the data of its storage (a clear Gecko has not
+   * answered, `UnsettledContextClears`): woken there, the worker would lose
+   * what it stores to the clear.
+   */
+  CONTEXT_CLEARING(8);
 
   companion object {
     fun ofRaw(raw: Int): NotificationClickOutcome? {
@@ -1651,7 +1686,12 @@ data class AddTabParams (
   val source: SourceValue,
   val private: Boolean,
   val historyMetadata: HistoryMetadataKey? = null,
-  val additionalHeaders: Map<String, String>? = null
+  val additionalHeaders: Map<String, String>? = null,
+  /**
+   * The isolation hold of the open this tab is for: native records the tab
+   * on it as it creates the tab (`IsolationHold.tabId`).
+   */
+  val isolationHoldId: String? = null
 )
  {
   companion object {
@@ -1665,7 +1705,8 @@ data class AddTabParams (
       val private = pigeonVar_list[6] as Boolean
       val historyMetadata = pigeonVar_list[7] as HistoryMetadataKey?
       val additionalHeaders = pigeonVar_list[8] as Map<String, String>?
-      return AddTabParams(url, startLoading, parentId, flags, contextId, source, private, historyMetadata, additionalHeaders)
+      val isolationHoldId = pigeonVar_list[9] as String?
+      return AddTabParams(url, startLoading, parentId, flags, contextId, source, private, historyMetadata, additionalHeaders, isolationHoldId)
     }
   }
   fun toList(): List<Any?> {
@@ -1679,6 +1720,7 @@ data class AddTabParams (
       private,
       historyMetadata,
       additionalHeaders,
+      isolationHoldId,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1689,7 +1731,7 @@ data class AddTabParams (
       return true
     }
     val other = other as AddTabParams
-    return GeckoPigeonUtils.deepEquals(this.url, other.url) && GeckoPigeonUtils.deepEquals(this.startLoading, other.startLoading) && GeckoPigeonUtils.deepEquals(this.parentId, other.parentId) && GeckoPigeonUtils.deepEquals(this.flags, other.flags) && GeckoPigeonUtils.deepEquals(this.contextId, other.contextId) && GeckoPigeonUtils.deepEquals(this.source, other.source) && GeckoPigeonUtils.deepEquals(this.private, other.private) && GeckoPigeonUtils.deepEquals(this.historyMetadata, other.historyMetadata) && GeckoPigeonUtils.deepEquals(this.additionalHeaders, other.additionalHeaders)
+    return GeckoPigeonUtils.deepEquals(this.url, other.url) && GeckoPigeonUtils.deepEquals(this.startLoading, other.startLoading) && GeckoPigeonUtils.deepEquals(this.parentId, other.parentId) && GeckoPigeonUtils.deepEquals(this.flags, other.flags) && GeckoPigeonUtils.deepEquals(this.contextId, other.contextId) && GeckoPigeonUtils.deepEquals(this.source, other.source) && GeckoPigeonUtils.deepEquals(this.private, other.private) && GeckoPigeonUtils.deepEquals(this.historyMetadata, other.historyMetadata) && GeckoPigeonUtils.deepEquals(this.additionalHeaders, other.additionalHeaders) && GeckoPigeonUtils.deepEquals(this.isolationHoldId, other.isolationHoldId)
   }
 
   override fun hashCode(): Int {
@@ -1703,10 +1745,11 @@ data class AddTabParams (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.private)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.historyMetadata)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.additionalHeaders)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.isolationHoldId)
     return result
   }
   override fun toString(): String {
-    return "AddTabParams(url=$url, startLoading=$startLoading, parentId=$parentId, flags=$flags, contextId=$contextId, source=$source, private=$private, historyMetadata=$historyMetadata, additionalHeaders=$additionalHeaders)"
+    return "AddTabParams(url=$url, startLoading=$startLoading, parentId=$parentId, flags=$flags, contextId=$contextId, source=$source, private=$private, historyMetadata=$historyMetadata, additionalHeaders=$additionalHeaders, isolationHoldId=$isolationHoldId)"
   }
 }
 
@@ -4907,6 +4950,65 @@ data class GeckoComponentVersions (
   }
 }
 
+/**
+ * Where a read of the containers excluded from history stands among the
+ * reads Dart makes for `GeckoEngineSettingsApi.setHistoryExclusions` and
+ * `GeckoBrowserApi.openInCustomTab`.
+ *
+ * A later read knows at least what an earlier one did. Within one Dart app
+ * half, [generation] orders the reads. Across app halves, the later [epoch]
+ * is later: an app half reads only after the one it replaces has stopped.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class HistoryExclusionReadOrder (
+  /**
+   * The app half that read, as `GeckoBrowserApi.beginAppHalfEpoch` named
+   * it.
+   */
+  val epoch: Long,
+  /**
+   * Strictly increasing within [epoch]. A snapshot takes its generation
+   * before its read, a Custom Tab after.
+   */
+  val generation: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): HistoryExclusionReadOrder {
+      val epoch = pigeonVar_list[0] as Long
+      val generation = pigeonVar_list[1] as Long
+      return HistoryExclusionReadOrder(epoch, generation)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      epoch,
+      generation,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as HistoryExclusionReadOrder
+    return GeckoPigeonUtils.deepEquals(this.epoch, other.epoch) && GeckoPigeonUtils.deepEquals(this.generation, other.generation)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.epoch)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.generation)
+    return result
+  }
+  override fun toString(): String {
+    return "HistoryExclusionReadOrder(epoch=$epoch, generation=$generation)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class SyncEngineStatus (
   val engine: SyncEngineValue,
@@ -5464,6 +5566,193 @@ data class TabLockChange (
   }
   override fun toString(): String {
     return "TabLockChange(previouslyLocked=$previouslyLocked, rejection=$rejection)"
+  }
+}
+
+/**
+ * Where the page a service worker's `clients.openWindow()` opened goes,
+ * decided by the notification click native let the window open on
+ * (`PendingNotificationClicks.Approval`), and carried to the tab's added
+ * event: the tab is filed by it as it gets its row, never by a later lookup
+ * of who owns its storage or which hold names it.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class NotificationWindowFiling (
+  /**
+   * The container the window's tab belongs to, null for none: the
+   * container its click was held into, or the one that owned the storage
+   * when the click was delivered.
+   */
+  val ownerContainerId: String? = null,
+  /**
+   * The isolation hold native recorded the window's tab on before the tab
+   * was added, null when its storage needs none: the reservation Dart took
+   * for the click, which waits for this tab's row.
+   */
+  val holdId: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): NotificationWindowFiling {
+      val ownerContainerId = pigeonVar_list[0] as String?
+      val holdId = pigeonVar_list[1] as String?
+      return NotificationWindowFiling(ownerContainerId, holdId)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      ownerContainerId,
+      holdId,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as NotificationWindowFiling
+    return GeckoPigeonUtils.deepEquals(this.ownerContainerId, other.ownerContainerId) && GeckoPigeonUtils.deepEquals(this.holdId, other.holdId)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.ownerContainerId)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.holdId)
+    return result
+  }
+  override fun toString(): String {
+    return "NotificationWindowFiling(ownerContainerId=$ownerContainerId, holdId=$holdId)"
+  }
+}
+
+/**
+ * One hold on an isolation context in native's registry
+ * ([GeckoIsolationHoldsApi]): while it lasts, the context keeps the route of
+ * [containerId] although no tab row may carry it.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class IsolationHold (
+  /**
+   * Names the hold, stable for the operation that asks for it: a hold asked
+   * for again under the same id changes nothing, and a release names what it
+   * ends.
+   */
+  val holdId: String,
+  /** The `iso1_` isolation context. */
+  val contextId: String,
+  /** The container whose route the context keeps while held; null for none. */
+  val containerId: String? = null,
+  val lifetime: IsolationHoldLifetime,
+  /**
+   * The tab the engine created for the open that asked for the hold,
+   * recorded by native as it creates the tab, before it can load; null
+   * while it created none. An app half that replaced the one that opened it
+   * judges the open by this tab: the engine answers every call in order, so
+   * none of the replaced half's is still running once the replacement has
+   * bound the registry.
+   */
+  val tabId: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): IsolationHold {
+      val holdId = pigeonVar_list[0] as String
+      val contextId = pigeonVar_list[1] as String
+      val containerId = pigeonVar_list[2] as String?
+      val lifetime = pigeonVar_list[3] as IsolationHoldLifetime
+      val tabId = pigeonVar_list[4] as String?
+      return IsolationHold(holdId, contextId, containerId, lifetime, tabId)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      holdId,
+      contextId,
+      containerId,
+      lifetime,
+      tabId,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as IsolationHold
+    return GeckoPigeonUtils.deepEquals(this.holdId, other.holdId) && GeckoPigeonUtils.deepEquals(this.contextId, other.contextId) && GeckoPigeonUtils.deepEquals(this.containerId, other.containerId) && GeckoPigeonUtils.deepEquals(this.lifetime, other.lifetime) && GeckoPigeonUtils.deepEquals(this.tabId, other.tabId)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.holdId)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.contextId)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.containerId)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.lifetime)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.tabId)
+    return result
+  }
+  override fun toString(): String {
+    return "IsolationHold(holdId=$holdId, contextId=$contextId, containerId=$containerId, lifetime=$lifetime, tabId=$tabId)"
+  }
+}
+
+/**
+ * Native's isolation holds for the committed profile, as of [revision].
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class IsolationHoldsSnapshot (
+  /**
+   * The newest app half (`GeckoBrowserApi.beginAppHalfEpoch`): a mutation
+   * under an older one is refused.
+   */
+  val epoch: Long,
+  /** Raised by every change: a snapshot with a lower one is older. */
+  val revision: Long,
+  val holds: List<IsolationHold>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): IsolationHoldsSnapshot {
+      val epoch = pigeonVar_list[0] as Long
+      val revision = pigeonVar_list[1] as Long
+      val holds = pigeonVar_list[2] as List<IsolationHold>
+      return IsolationHoldsSnapshot(epoch, revision, holds)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      epoch,
+      revision,
+      holds,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as IsolationHoldsSnapshot
+    return GeckoPigeonUtils.deepEquals(this.epoch, other.epoch) && GeckoPigeonUtils.deepEquals(this.revision, other.revision) && GeckoPigeonUtils.deepEquals(this.holds, other.holds)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.epoch)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.revision)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.holds)
+    return result
+  }
+  override fun toString(): String {
+    return "IsolationHoldsSnapshot(epoch=$epoch, revision=$revision, holds=$holds)"
   }
 }
 
@@ -6528,7 +6817,24 @@ data class GeckoProxyRoutingSnapshot (
    * nobody is starting must fail immediately even while Tor happens to be
    * bootstrapping for some other container.
    */
-  val awaitingProxyIds: List<String>
+  val awaitingProxyIds: List<String>,
+  /**
+   * The `iso1_` isolation contexts whose policy this snapshot decided, sorted:
+   * their membership, assignments and overrides are in it, a context
+   * decided to be in no container included (it takes the general route).
+   * An isolated context it does not list is unknown, which is neither
+   * direct nor the general route: the extension holds its requests until a
+   * snapshot lists it, and blocks them if none does in time
+   * (`shared/routing/README.md`).
+   */
+  val knownIsolationContexts: List<String>,
+  /**
+   * Those of [knownIsolationContexts] whose policy depends on what only
+   * this process holds (a native isolation hold, an open in flight), sorted.
+   * A seed filed from this snapshot for a later process does not list them
+   * as known: their holds end with this process.
+   */
+  val heldIsolationContexts: List<String>
 )
  {
   companion object {
@@ -6540,7 +6846,9 @@ data class GeckoProxyRoutingSnapshot (
       val siteAssignments = pigeonVar_list[4] as Map<String, String>
       val strictContexts = pigeonVar_list[5] as Map<String, List<String>>
       val awaitingProxyIds = pigeonVar_list[6] as List<String>
-      return GeckoProxyRoutingSnapshot(generation, proxies, relations, directScopes, siteAssignments, strictContexts, awaitingProxyIds)
+      val knownIsolationContexts = pigeonVar_list[7] as List<String>
+      val heldIsolationContexts = pigeonVar_list[8] as List<String>
+      return GeckoProxyRoutingSnapshot(generation, proxies, relations, directScopes, siteAssignments, strictContexts, awaitingProxyIds, knownIsolationContexts, heldIsolationContexts)
     }
   }
   fun toList(): List<Any?> {
@@ -6552,6 +6860,8 @@ data class GeckoProxyRoutingSnapshot (
       siteAssignments,
       strictContexts,
       awaitingProxyIds,
+      knownIsolationContexts,
+      heldIsolationContexts,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -6562,7 +6872,7 @@ data class GeckoProxyRoutingSnapshot (
       return true
     }
     val other = other as GeckoProxyRoutingSnapshot
-    return GeckoPigeonUtils.deepEquals(this.generation, other.generation) && GeckoPigeonUtils.deepEquals(this.proxies, other.proxies) && GeckoPigeonUtils.deepEquals(this.relations, other.relations) && GeckoPigeonUtils.deepEquals(this.directScopes, other.directScopes) && GeckoPigeonUtils.deepEquals(this.siteAssignments, other.siteAssignments) && GeckoPigeonUtils.deepEquals(this.strictContexts, other.strictContexts) && GeckoPigeonUtils.deepEquals(this.awaitingProxyIds, other.awaitingProxyIds)
+    return GeckoPigeonUtils.deepEquals(this.generation, other.generation) && GeckoPigeonUtils.deepEquals(this.proxies, other.proxies) && GeckoPigeonUtils.deepEquals(this.relations, other.relations) && GeckoPigeonUtils.deepEquals(this.directScopes, other.directScopes) && GeckoPigeonUtils.deepEquals(this.siteAssignments, other.siteAssignments) && GeckoPigeonUtils.deepEquals(this.strictContexts, other.strictContexts) && GeckoPigeonUtils.deepEquals(this.awaitingProxyIds, other.awaitingProxyIds) && GeckoPigeonUtils.deepEquals(this.knownIsolationContexts, other.knownIsolationContexts) && GeckoPigeonUtils.deepEquals(this.heldIsolationContexts, other.heldIsolationContexts)
   }
 
   override fun hashCode(): Int {
@@ -6574,10 +6884,12 @@ data class GeckoProxyRoutingSnapshot (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.siteAssignments)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.strictContexts)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.awaitingProxyIds)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.knownIsolationContexts)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.heldIsolationContexts)
     return result
   }
   override fun toString(): String {
-    return "GeckoProxyRoutingSnapshot(generation=$generation, proxies=$proxies, relations=$relations, directScopes=$directScopes, siteAssignments=$siteAssignments, strictContexts=$strictContexts, awaitingProxyIds=$awaitingProxyIds)"
+    return "GeckoProxyRoutingSnapshot(generation=$generation, proxies=$proxies, relations=$relations, directScopes=$directScopes, siteAssignments=$siteAssignments, strictContexts=$strictContexts, awaitingProxyIds=$awaitingProxyIds, knownIsolationContexts=$knownIsolationContexts, heldIsolationContexts=$heldIsolationContexts)"
   }
 }
 
@@ -7786,7 +8098,21 @@ data class AppLinkPolicySnapshot (
    * containers appear here; a navigation whose source contextId is a key uses
    * the entry's mode + rules in place of the global ones (replace semantics).
    */
-  val contextOverrides: Map<String, NativeContextAppLinkPolicy>
+  val contextOverrides: Map<String, NativeContextAppLinkPolicy>,
+  /**
+   * The `iso1_` isolation contexts whose policy this snapshot decided: their
+   * protection, strict rule and override are in it. A navigation in an
+   * isolated context it does not list hands nothing off to an app on its
+   * own: native keeps an engine-supported URL in Gecko and refuses an
+   * external target, and replays nothing once the context is known.
+   */
+  val knownIsolationContexts: List<String>,
+  /**
+   * Those of [knownIsolationContexts] whose policy depends on what only
+   * this process holds (a native isolation hold, an open in flight). The
+   * policy native persists for a later process does not list them as known.
+   */
+  val heldIsolationContexts: List<String>
 )
  {
   companion object {
@@ -7801,7 +8127,9 @@ data class AppLinkPolicySnapshot (
       val strictContextIds = pigeonVar_list[7] as List<String>
       val protectedTargetPatterns = pigeonVar_list[8] as List<ProtectedTargetPattern>
       val contextOverrides = pigeonVar_list[9] as Map<String, NativeContextAppLinkPolicy>
-      return AppLinkPolicySnapshot(globalMode, rules, marketplaceFallbackEnabled, authExceptionsEnabled, blockWhilePrompting, protectGeneralContext, protectedContextIds, strictContextIds, protectedTargetPatterns, contextOverrides)
+      val knownIsolationContexts = pigeonVar_list[10] as List<String>
+      val heldIsolationContexts = pigeonVar_list[11] as List<String>
+      return AppLinkPolicySnapshot(globalMode, rules, marketplaceFallbackEnabled, authExceptionsEnabled, blockWhilePrompting, protectGeneralContext, protectedContextIds, strictContextIds, protectedTargetPatterns, contextOverrides, knownIsolationContexts, heldIsolationContexts)
     }
   }
   fun toList(): List<Any?> {
@@ -7816,6 +8144,8 @@ data class AppLinkPolicySnapshot (
       strictContextIds,
       protectedTargetPatterns,
       contextOverrides,
+      knownIsolationContexts,
+      heldIsolationContexts,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -7826,7 +8156,7 @@ data class AppLinkPolicySnapshot (
       return true
     }
     val other = other as AppLinkPolicySnapshot
-    return GeckoPigeonUtils.deepEquals(this.globalMode, other.globalMode) && GeckoPigeonUtils.deepEquals(this.rules, other.rules) && GeckoPigeonUtils.deepEquals(this.marketplaceFallbackEnabled, other.marketplaceFallbackEnabled) && GeckoPigeonUtils.deepEquals(this.authExceptionsEnabled, other.authExceptionsEnabled) && GeckoPigeonUtils.deepEquals(this.blockWhilePrompting, other.blockWhilePrompting) && GeckoPigeonUtils.deepEquals(this.protectGeneralContext, other.protectGeneralContext) && GeckoPigeonUtils.deepEquals(this.protectedContextIds, other.protectedContextIds) && GeckoPigeonUtils.deepEquals(this.strictContextIds, other.strictContextIds) && GeckoPigeonUtils.deepEquals(this.protectedTargetPatterns, other.protectedTargetPatterns) && GeckoPigeonUtils.deepEquals(this.contextOverrides, other.contextOverrides)
+    return GeckoPigeonUtils.deepEquals(this.globalMode, other.globalMode) && GeckoPigeonUtils.deepEquals(this.rules, other.rules) && GeckoPigeonUtils.deepEquals(this.marketplaceFallbackEnabled, other.marketplaceFallbackEnabled) && GeckoPigeonUtils.deepEquals(this.authExceptionsEnabled, other.authExceptionsEnabled) && GeckoPigeonUtils.deepEquals(this.blockWhilePrompting, other.blockWhilePrompting) && GeckoPigeonUtils.deepEquals(this.protectGeneralContext, other.protectGeneralContext) && GeckoPigeonUtils.deepEquals(this.protectedContextIds, other.protectedContextIds) && GeckoPigeonUtils.deepEquals(this.strictContextIds, other.strictContextIds) && GeckoPigeonUtils.deepEquals(this.protectedTargetPatterns, other.protectedTargetPatterns) && GeckoPigeonUtils.deepEquals(this.contextOverrides, other.contextOverrides) && GeckoPigeonUtils.deepEquals(this.knownIsolationContexts, other.knownIsolationContexts) && GeckoPigeonUtils.deepEquals(this.heldIsolationContexts, other.heldIsolationContexts)
   }
 
   override fun hashCode(): Int {
@@ -7841,10 +8171,12 @@ data class AppLinkPolicySnapshot (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.strictContextIds)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.protectedTargetPatterns)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.contextOverrides)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.knownIsolationContexts)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.heldIsolationContexts)
     return result
   }
   override fun toString(): String {
-    return "AppLinkPolicySnapshot(globalMode=$globalMode, rules=$rules, marketplaceFallbackEnabled=$marketplaceFallbackEnabled, authExceptionsEnabled=$authExceptionsEnabled, blockWhilePrompting=$blockWhilePrompting, protectGeneralContext=$protectGeneralContext, protectedContextIds=$protectedContextIds, strictContextIds=$strictContextIds, protectedTargetPatterns=$protectedTargetPatterns, contextOverrides=$contextOverrides)"
+    return "AppLinkPolicySnapshot(globalMode=$globalMode, rules=$rules, marketplaceFallbackEnabled=$marketplaceFallbackEnabled, authExceptionsEnabled=$authExceptionsEnabled, blockWhilePrompting=$blockWhilePrompting, protectGeneralContext=$protectGeneralContext, protectedContextIds=$protectedContextIds, strictContextIds=$strictContextIds, protectedTargetPatterns=$protectedTargetPatterns, contextOverrides=$contextOverrides, knownIsolationContexts=$knownIsolationContexts, heldIsolationContexts=$heldIsolationContexts)"
   }
 }
 
@@ -9026,7 +9358,13 @@ data class NotificationClickHandoff (
    * Whether the notification came from private browsing, whose worker runs in
    * private storage and takes the private route.
    */
-  val private: Boolean
+  val private: Boolean,
+  /**
+   * How long after it is delivered the tap lets its service worker open a
+   * window ([GeckoPushApi.deliverNotificationClick]), in milliseconds. A
+   * window asked for later is refused.
+   */
+  val windowMillis: Long
 )
  {
   companion object {
@@ -9034,7 +9372,8 @@ data class NotificationClickHandoff (
       val clickId = pigeonVar_list[0] as String
       val contextId = pigeonVar_list[1] as String?
       val private = pigeonVar_list[2] as Boolean
-      return NotificationClickHandoff(clickId, contextId, private)
+      val windowMillis = pigeonVar_list[3] as Long
+      return NotificationClickHandoff(clickId, contextId, private, windowMillis)
     }
   }
   fun toList(): List<Any?> {
@@ -9042,6 +9381,7 @@ data class NotificationClickHandoff (
       clickId,
       contextId,
       private,
+      windowMillis,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -9052,7 +9392,7 @@ data class NotificationClickHandoff (
       return true
     }
     val other = other as NotificationClickHandoff
-    return GeckoPigeonUtils.deepEquals(this.clickId, other.clickId) && GeckoPigeonUtils.deepEquals(this.contextId, other.contextId) && GeckoPigeonUtils.deepEquals(this.private, other.private)
+    return GeckoPigeonUtils.deepEquals(this.clickId, other.clickId) && GeckoPigeonUtils.deepEquals(this.contextId, other.contextId) && GeckoPigeonUtils.deepEquals(this.private, other.private) && GeckoPigeonUtils.deepEquals(this.windowMillis, other.windowMillis)
   }
 
   override fun hashCode(): Int {
@@ -9060,10 +9400,11 @@ data class NotificationClickHandoff (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.clickId)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.contextId)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.private)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.windowMillis)
     return result
   }
   override fun toString(): String {
-    return "NotificationClickHandoff(clickId=$clickId, contextId=$contextId, private=$private)"
+    return "NotificationClickHandoff(clickId=$clickId, contextId=$contextId, private=$private, windowMillis=$windowMillis)"
   }
 }
 private data class GeckoPigeonInternalCodecOverflow (
@@ -9094,122 +9435,132 @@ private data class GeckoPigeonInternalCodecOverflow (
         
     when (type.toInt()) {
       0 ->
-        return RecentlyClosedTab.fromList(wrapped as List<Any?>)
+        return PreferredDownloadManager.fromList(wrapped as List<Any?>)
       1 ->
-        return TabRemovalResult.fromList(wrapped as List<Any?>)
+        return PullToRefreshSettings.fromList(wrapped as List<Any?>)
       2 ->
-        return TabLockChange.fromList(wrapped as List<Any?>)
+        return RecentlyClosedTab.fromList(wrapped as List<Any?>)
       3 ->
-        return TabLifecycleState.fromList(wrapped as List<Any?>)
+        return TabRemovalResult.fromList(wrapped as List<Any?>)
       4 ->
-        return TabSleepResult.fromList(wrapped as List<Any?>)
+        return TabLockChange.fromList(wrapped as List<Any?>)
       5 ->
-        return TabSleepPolicy.fromList(wrapped as List<Any?>)
+        return NotificationWindowFiling.fromList(wrapped as List<Any?>)
       6 ->
-        return ContainerAutoFreeze.fromList(wrapped as List<Any?>)
+        return IsolationHold.fromList(wrapped as List<Any?>)
       7 ->
-        return ContextFreezeState.fromList(wrapped as List<Any?>)
+        return IsolationHoldsSnapshot.fromList(wrapped as List<Any?>)
       8 ->
-        return OwnerFreezeState.fromList(wrapped as List<Any?>)
+        return TabLifecycleState.fromList(wrapped as List<Any?>)
       9 ->
-        return LifecycleSnapshot.fromList(wrapped as List<Any?>)
+        return TabSleepResult.fromList(wrapped as List<Any?>)
       10 ->
-        return FreezeBlocker.fromList(wrapped as List<Any?>)
+        return TabSleepPolicy.fromList(wrapped as List<Any?>)
       11 ->
-        return FreezeOperationResult.fromList(wrapped as List<Any?>)
+        return ContainerAutoFreeze.fromList(wrapped as List<Any?>)
       12 ->
-        return ContextReleaseResult.fromList(wrapped as List<Any?>)
+        return ContextFreezeState.fromList(wrapped as List<Any?>)
       13 ->
-        return ContainerContexts.fromList(wrapped as List<Any?>)
+        return OwnerFreezeState.fromList(wrapped as List<Any?>)
       14 ->
-        return FrozenWindowHandoff.fromList(wrapped as List<Any?>)
+        return LifecycleSnapshot.fromList(wrapped as List<Any?>)
       15 ->
-        return PendingUndoTab.fromList(wrapped as List<Any?>)
+        return FreezeBlocker.fromList(wrapped as List<Any?>)
       16 ->
-        return GeckoPref.fromList(wrapped as List<Any?>)
+        return FreezeOperationResult.fromList(wrapped as List<Any?>)
       17 ->
-        return MlProgressData.fromList(wrapped as List<Any?>)
+        return ContextReleaseResult.fromList(wrapped as List<Any?>)
       18 ->
-        return GeckoProxySettings.fromList(wrapped as List<Any?>)
+        return ContainerContexts.fromList(wrapped as List<Any?>)
       19 ->
-        return GeckoProxyRoutingSnapshot.fromList(wrapped as List<Any?>)
+        return FrozenWindowHandoff.fromList(wrapped as List<Any?>)
       20 ->
-        return GeckoRoutingDemand.fromList(wrapped as List<Any?>)
+        return PendingUndoTab.fromList(wrapped as List<Any?>)
       21 ->
-        return GeckoProxyRoutingStatus.fromList(wrapped as List<Any?>)
+        return GeckoPref.fromList(wrapped as List<Any?>)
       22 ->
-        return ContainerSiteAssignment.fromList(wrapped as List<Any?>)
+        return MlProgressData.fromList(wrapped as List<Any?>)
       23 ->
-        return ProxyLoadError.fromList(wrapped as List<Any?>)
+        return GeckoProxySettings.fromList(wrapped as List<Any?>)
       24 ->
-        return GeckoHeader.fromList(wrapped as List<Any?>)
+        return GeckoProxyRoutingSnapshot.fromList(wrapped as List<Any?>)
       25 ->
-        return GeckoFetchRequest.fromList(wrapped as List<Any?>)
+        return GeckoRoutingDemand.fromList(wrapped as List<Any?>)
       26 ->
-        return GeckoFetchResponse.fromList(wrapped as List<Any?>)
+        return GeckoProxyRoutingStatus.fromList(wrapped as List<Any?>)
       27 ->
-        return BookmarkNode.fromList(wrapped as List<Any?>)
+        return ContainerSiteAssignment.fromList(wrapped as List<Any?>)
       28 ->
-        return BookmarkImportNode.fromList(wrapped as List<Any?>)
+        return ProxyLoadError.fromList(wrapped as List<Any?>)
       29 ->
-        return BookmarkInsertTreeResult.fromList(wrapped as List<Any?>)
+        return GeckoHeader.fromList(wrapped as List<Any?>)
       30 ->
-        return BookmarkInfo.fromList(wrapped as List<Any?>)
+        return GeckoFetchRequest.fromList(wrapped as List<Any?>)
       31 ->
-        return SitePermissions.fromList(wrapped as List<Any?>)
+        return GeckoFetchResponse.fromList(wrapped as List<Any?>)
       32 ->
-        return TrackingProtectionException.fromList(wrapped as List<Any?>)
+        return BookmarkNode.fromList(wrapped as List<Any?>)
       33 ->
-        return TrackerLogEntry.fromList(wrapped as List<Any?>)
+        return BookmarkImportNode.fromList(wrapped as List<Any?>)
       34 ->
-        return TrackingStatisticsRecord.fromList(wrapped as List<Any?>)
+        return BookmarkInsertTreeResult.fromList(wrapped as List<Any?>)
       35 ->
-        return TrackingStatistics.fromList(wrapped as List<Any?>)
+        return BookmarkInfo.fromList(wrapped as List<Any?>)
       36 ->
-        return AppLinkTarget.fromList(wrapped as List<Any?>)
+        return SitePermissions.fromList(wrapped as List<Any?>)
       37 ->
-        return ProtectedTargetPattern.fromList(wrapped as List<Any?>)
+        return TrackingProtectionException.fromList(wrapped as List<Any?>)
       38 ->
-        return NativeAppLinkRule.fromList(wrapped as List<Any?>)
+        return TrackerLogEntry.fromList(wrapped as List<Any?>)
       39 ->
-        return NativeContextAppLinkPolicy.fromList(wrapped as List<Any?>)
+        return TrackingStatisticsRecord.fromList(wrapped as List<Any?>)
       40 ->
-        return AppLinkPolicySnapshot.fromList(wrapped as List<Any?>)
+        return TrackingStatistics.fromList(wrapped as List<Any?>)
       41 ->
-        return AppLinkPromptRequest.fromList(wrapped as List<Any?>)
+        return AppLinkTarget.fromList(wrapped as List<Any?>)
       42 ->
-        return AppLinkResolutionResult.fromList(wrapped as List<Any?>)
+        return ProtectedTargetPattern.fromList(wrapped as List<Any?>)
       43 ->
-        return PwaIcon.fromList(wrapped as List<Any?>)
+        return NativeAppLinkRule.fromList(wrapped as List<Any?>)
       44 ->
-        return ShareTargetFiles.fromList(wrapped as List<Any?>)
+        return NativeContextAppLinkPolicy.fromList(wrapped as List<Any?>)
       45 ->
-        return ShareTargetParams.fromList(wrapped as List<Any?>)
+        return AppLinkPolicySnapshot.fromList(wrapped as List<Any?>)
       46 ->
-        return ShareTarget.fromList(wrapped as List<Any?>)
+        return AppLinkPromptRequest.fromList(wrapped as List<Any?>)
       47 ->
-        return ExternalApplicationResource.fromList(wrapped as List<Any?>)
+        return AppLinkResolutionResult.fromList(wrapped as List<Any?>)
       48 ->
-        return PwaManifest.fromList(wrapped as List<Any?>)
+        return PwaIcon.fromList(wrapped as List<Any?>)
       49 ->
-        return SandboxCaptureEntry.fromList(wrapped as List<Any?>)
+        return ShareTargetFiles.fromList(wrapped as List<Any?>)
       50 ->
-        return GestureConfig.fromList(wrapped as List<Any?>)
+        return ShareTargetParams.fromList(wrapped as List<Any?>)
       51 ->
-        return SplitPairState.fromList(wrapped as List<Any?>)
+        return ShareTarget.fromList(wrapped as List<Any?>)
       52 ->
-        return SplitViewLabels.fromList(wrapped as List<Any?>)
+        return ExternalApplicationResource.fromList(wrapped as List<Any?>)
       53 ->
-        return FrozenPlaceholderLabel.fromList(wrapped as List<Any?>)
+        return PwaManifest.fromList(wrapped as List<Any?>)
       54 ->
-        return SplitViewState.fromList(wrapped as List<Any?>)
+        return SandboxCaptureEntry.fromList(wrapped as List<Any?>)
       55 ->
-        return PushDistributor.fromList(wrapped as List<Any?>)
+        return GestureConfig.fromList(wrapped as List<Any?>)
       56 ->
-        return PushStatus.fromList(wrapped as List<Any?>)
+        return SplitPairState.fromList(wrapped as List<Any?>)
       57 ->
-        return PushSubscription.fromList(wrapped as List<Any?>)
+        return SplitViewLabels.fromList(wrapped as List<Any?>)
       58 ->
+        return FrozenPlaceholderLabel.fromList(wrapped as List<Any?>)
+      59 ->
+        return SplitViewState.fromList(wrapped as List<Any?>)
+      60 ->
+        return PushDistributor.fromList(wrapped as List<Any?>)
+      61 ->
+        return PushStatus.fromList(wrapped as List<Any?>)
+      62 ->
+        return PushSubscription.fromList(wrapped as List<Any?>)
+      63 ->
         return NotificationClickHandoff.fromList(wrapped as List<Any?>)
     }
     return null
@@ -9365,487 +9716,487 @@ private open class GeckoPigeonCodec : StandardMessageCodec() {
       }
       158.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          TabResidency.ofRaw(it.toInt())
+          IsolationHoldLifetime.ofRaw(it.toInt())
         }
       }
       159.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          TabSleepHold.ofRaw(it.toInt())
+          TabResidency.ofRaw(it.toInt())
         }
       }
       160.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          LifecycleOperationState.ofRaw(it.toInt())
+          TabSleepHold.ofRaw(it.toInt())
         }
       }
       161.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          LifecycleFailure.ofRaw(it.toInt())
+          LifecycleOperationState.ofRaw(it.toInt())
         }
       }
       162.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          ProtectedActivity.ofRaw(it.toInt())
+          LifecycleFailure.ofRaw(it.toInt())
         }
       }
       163.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          ContextFreezePhase.ofRaw(it.toInt())
+          ProtectedActivity.ofRaw(it.toInt())
         }
       }
       164.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          LifecycleRegistryMode.ofRaw(it.toInt())
+          ContextFreezePhase.ofRaw(it.toInt())
         }
       }
       165.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          EngineEnforcement.ofRaw(it.toInt())
+          LifecycleRegistryMode.ofRaw(it.toInt())
         }
       }
       166.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          FreezeActivity.ofRaw(it.toInt())
+          EngineEnforcement.ofRaw(it.toInt())
         }
       }
       167.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          MlProgressType.ofRaw(it.toInt())
+          FreezeActivity.ofRaw(it.toInt())
         }
       }
       168.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          MlProgressStatus.ofRaw(it.toInt())
+          MlProgressType.ofRaw(it.toInt())
         }
       }
       169.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          ClearDataType.ofRaw(it.toInt())
+          MlProgressStatus.ofRaw(it.toInt())
         }
       }
       170.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          DownloadControl.ofRaw(it.toInt())
+          ClearDataType.ofRaw(it.toInt())
         }
       }
       171.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          GeckoFetchMethod.ofRaw(it.toInt())
+          DownloadControl.ofRaw(it.toInt())
         }
       }
       172.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          GeckoFetchRedircet.ofRaw(it.toInt())
+          GeckoFetchMethod.ofRaw(it.toInt())
         }
       }
       173.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          GeckoFetchCookiePolicy.ofRaw(it.toInt())
+          GeckoFetchRedircet.ofRaw(it.toInt())
         }
       }
       174.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          BookmarkNodeType.ofRaw(it.toInt())
+          GeckoFetchCookiePolicy.ofRaw(it.toInt())
         }
       }
       175.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          SitePermissionStatus.ofRaw(it.toInt())
+          BookmarkNodeType.ofRaw(it.toInt())
         }
       }
       176.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          AutoplayStatus.ofRaw(it.toInt())
+          SitePermissionStatus.ofRaw(it.toInt())
         }
       }
       177.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          TrackerLogCategory.ofRaw(it.toInt())
+          AutoplayStatus.ofRaw(it.toInt())
         }
       }
       178.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          TrackingStatisticsType.ofRaw(it.toInt())
+          TrackerLogCategory.ofRaw(it.toInt())
         }
       }
       179.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          NativeAppLinkRuleDecision.ofRaw(it.toInt())
+          TrackingStatisticsType.ofRaw(it.toInt())
         }
       }
       180.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          AppLinkPromptOwner.ofRaw(it.toInt())
+          NativeAppLinkRuleDecision.ofRaw(it.toInt())
         }
       }
       181.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          AppLinkDecision.ofRaw(it.toInt())
+          AppLinkPromptOwner.ofRaw(it.toInt())
         }
       }
       182.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          SplitPaneMode.ofRaw(it.toInt())
+          AppLinkDecision.ofRaw(it.toInt())
         }
       }
       183.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          SplitAxis.ofRaw(it.toInt())
+          SplitPaneMode.ofRaw(it.toInt())
         }
       }
       184.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          PushDistributorStatus.ofRaw(it.toInt())
+          SplitAxis.ofRaw(it.toInt())
         }
       }
       185.toByte() -> {
         return (readValue(buffer) as Long?)?.let {
-          NotificationClickOutcome.ofRaw(it.toInt())
+          PushDistributorStatus.ofRaw(it.toInt())
         }
       }
       186.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          TranslationOptions.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          NotificationClickOutcome.ofRaw(it.toInt())
         }
       }
       187.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TranslationLanguage.fromList(it)
+          TranslationOptions.fromList(it)
         }
       }
       188.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TranslationDetectedLanguages.fromList(it)
+          TranslationLanguage.fromList(it)
         }
       }
       189.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TranslationPair.fromList(it)
+          TranslationDetectedLanguages.fromList(it)
         }
       }
       190.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TranslationEngineStateData.fromList(it)
+          TranslationPair.fromList(it)
         }
       }
       191.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TabTranslationStateData.fromList(it)
+          TranslationEngineStateData.fromList(it)
         }
       }
       192.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ReaderState.fromList(it)
+          TabTranslationStateData.fromList(it)
         }
       }
       193.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddTabParams.fromList(it)
+          ReaderState.fromList(it)
         }
       }
       194.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          LastMediaAccessState.fromList(it)
+          AddTabParams.fromList(it)
         }
       }
       195.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistoryMetadataKey.fromList(it)
+          LastMediaAccessState.fromList(it)
         }
       }
       196.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PackageCategoryValue.fromList(it)
+          HistoryMetadataKey.fromList(it)
         }
       }
       197.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ExternalPackage.fromList(it)
+          PackageCategoryValue.fromList(it)
         }
       }
       198.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          LoadUrlFlagsValue.fromList(it)
+          ExternalPackage.fromList(it)
         }
       }
       199.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SourceValue.fromList(it)
+          LoadUrlFlagsValue.fromList(it)
         }
       }
       200.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TabState.fromList(it)
+          SourceValue.fromList(it)
         }
       }
       201.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          RecoverableTab.fromList(it)
+          TabState.fromList(it)
         }
       }
       202.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          IconRequest.fromList(it)
+          RecoverableTab.fromList(it)
         }
       }
       203.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ResourceSize.fromList(it)
+          IconRequest.fromList(it)
         }
       }
       204.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          Resource.fromList(it)
+          ResourceSize.fromList(it)
         }
       }
       205.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          IconResult.fromList(it)
+          Resource.fromList(it)
         }
       }
       206.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CookiePartitionKey.fromList(it)
+          IconResult.fromList(it)
         }
       }
       207.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          Cookie.fromList(it)
+          CookiePartitionKey.fromList(it)
         }
       }
       208.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          VisitInfo.fromList(it)
+          Cookie.fromList(it)
         }
       }
       209.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistoryHighlightWeights.fromList(it)
+          VisitInfo.fromList(it)
         }
       }
       210.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistoryHighlight.fromList(it)
+          HistoryHighlightWeights.fromList(it)
         }
       }
       211.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TopFrecentSiteInfo.fromList(it)
+          HistoryHighlight.fromList(it)
         }
       }
       212.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistoryMetadata.fromList(it)
+          TopFrecentSiteInfo.fromList(it)
         }
       }
       213.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistorySuggestion.fromList(it)
+          HistoryMetadata.fromList(it)
         }
       }
       214.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PageObservation.fromList(it)
+          HistorySuggestion.fromList(it)
         }
       }
       215.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistoryItem.fromList(it)
+          PageObservation.fromList(it)
         }
       }
       216.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HistoryState.fromList(it)
+          HistoryItem.fromList(it)
         }
       }
       217.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ReaderableState.fromList(it)
+          HistoryState.fromList(it)
         }
       }
       218.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SecurityInfoState.fromList(it)
+          ReaderableState.fromList(it)
         }
       }
       219.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TabContentState.fromList(it)
+          SecurityInfoState.fromList(it)
         }
       }
       220.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          FindResultState.fromList(it)
+          TabContentState.fromList(it)
         }
       }
       221.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CustomSelectionAction.fromList(it)
+          FindResultState.fromList(it)
         }
       }
       222.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          WebExtensionData.fromList(it)
+          CustomSelectionAction.fromList(it)
         }
       }
       223.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonUpdatePermissionRequest.fromList(it)
+          WebExtensionData.fromList(it)
         }
       }
       224.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonInfo.fromList(it)
+          AddonUpdatePermissionRequest.fromList(it)
         }
       }
       225.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonListingPreview.fromList(it)
+          AddonInfo.fromList(it)
         }
       }
       226.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonListing.fromList(it)
+          AddonListingPreview.fromList(it)
         }
       }
       227.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonStoreInfo.fromList(it)
+          AddonListing.fromList(it)
         }
       }
       228.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonUpdateAttemptInfo.fromList(it)
+          AddonStoreInfo.fromList(it)
         }
       }
       229.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoSuggestion.fromList(it)
+          AddonUpdateAttemptInfo.fromList(it)
         }
       }
       230.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TabContent.fromList(it)
+          GeckoSuggestion.fromList(it)
         }
       }
       231.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ContentBlocking.fromList(it)
+          TabContent.fromList(it)
         }
       }
       232.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          DohSettings.fromList(it)
+          ContentBlocking.fromList(it)
         }
       }
       233.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoEngineSettings.fromList(it)
+          DohSettings.fromList(it)
         }
       }
       234.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AutocompleteResult.fromList(it)
+          GeckoEngineSettings.fromList(it)
         }
       }
       235.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          UnknownHitResult.fromList(it)
+          AutocompleteResult.fromList(it)
         }
       }
       236.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ImageHitResult.fromList(it)
+          UnknownHitResult.fromList(it)
         }
       }
       237.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          VideoHitResult.fromList(it)
+          ImageHitResult.fromList(it)
         }
       }
       238.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AudioHitResult.fromList(it)
+          VideoHitResult.fromList(it)
         }
       }
       239.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ImageSrcHitResult.fromList(it)
+          AudioHitResult.fromList(it)
         }
       }
       240.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PhoneHitResult.fromList(it)
+          ImageSrcHitResult.fromList(it)
         }
       }
       241.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          EmailHitResult.fromList(it)
+          PhoneHitResult.fromList(it)
         }
       }
       242.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeoHitResult.fromList(it)
+          EmailHitResult.fromList(it)
         }
       }
       243.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          DownloadState.fromList(it)
+          GeoHitResult.fromList(it)
         }
       }
       244.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ShareInternetResourceState.fromList(it)
+          DownloadState.fromList(it)
         }
       }
       245.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonCollection.fromList(it)
+          ShareInternetResourceState.fromList(it)
         }
       }
       246.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoComponentVersions.fromList(it)
+          AddonCollection.fromList(it)
         }
       }
       247.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncEngineStatus.fromList(it)
+          GeckoComponentVersions.fromList(it)
         }
       }
       248.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncAccountInfo.fromList(it)
+          HistoryExclusionReadOrder.fromList(it)
         }
       }
       249.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncDevice.fromList(it)
+          SyncEngineStatus.fromList(it)
         }
       }
       250.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncIncomingTab.fromList(it)
+          SyncAccountInfo.fromList(it)
         }
       }
       251.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncRemoteTab.fromList(it)
+          SyncDevice.fromList(it)
         }
       }
       252.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncDeviceTabs.fromList(it)
+          SyncIncomingTab.fromList(it)
         }
       }
       253.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PreferredDownloadManager.fromList(it)
+          SyncRemoteTab.fromList(it)
         }
       }
       254.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PullToRefreshSettings.fromList(it)
+          SyncDeviceTabs.fromList(it)
         }
       }
       255.toByte() -> {
@@ -9974,686 +10325,711 @@ private open class GeckoPigeonCodec : StandardMessageCodec() {
         stream.write(157)
         writeValue(stream, value.raw.toLong())
       }
-      is TabResidency -> {
+      is IsolationHoldLifetime -> {
         stream.write(158)
         writeValue(stream, value.raw.toLong())
       }
-      is TabSleepHold -> {
+      is TabResidency -> {
         stream.write(159)
         writeValue(stream, value.raw.toLong())
       }
-      is LifecycleOperationState -> {
+      is TabSleepHold -> {
         stream.write(160)
         writeValue(stream, value.raw.toLong())
       }
-      is LifecycleFailure -> {
+      is LifecycleOperationState -> {
         stream.write(161)
         writeValue(stream, value.raw.toLong())
       }
-      is ProtectedActivity -> {
+      is LifecycleFailure -> {
         stream.write(162)
         writeValue(stream, value.raw.toLong())
       }
-      is ContextFreezePhase -> {
+      is ProtectedActivity -> {
         stream.write(163)
         writeValue(stream, value.raw.toLong())
       }
-      is LifecycleRegistryMode -> {
+      is ContextFreezePhase -> {
         stream.write(164)
         writeValue(stream, value.raw.toLong())
       }
-      is EngineEnforcement -> {
+      is LifecycleRegistryMode -> {
         stream.write(165)
         writeValue(stream, value.raw.toLong())
       }
-      is FreezeActivity -> {
+      is EngineEnforcement -> {
         stream.write(166)
         writeValue(stream, value.raw.toLong())
       }
-      is MlProgressType -> {
+      is FreezeActivity -> {
         stream.write(167)
         writeValue(stream, value.raw.toLong())
       }
-      is MlProgressStatus -> {
+      is MlProgressType -> {
         stream.write(168)
         writeValue(stream, value.raw.toLong())
       }
-      is ClearDataType -> {
+      is MlProgressStatus -> {
         stream.write(169)
         writeValue(stream, value.raw.toLong())
       }
-      is DownloadControl -> {
+      is ClearDataType -> {
         stream.write(170)
         writeValue(stream, value.raw.toLong())
       }
-      is GeckoFetchMethod -> {
+      is DownloadControl -> {
         stream.write(171)
         writeValue(stream, value.raw.toLong())
       }
-      is GeckoFetchRedircet -> {
+      is GeckoFetchMethod -> {
         stream.write(172)
         writeValue(stream, value.raw.toLong())
       }
-      is GeckoFetchCookiePolicy -> {
+      is GeckoFetchRedircet -> {
         stream.write(173)
         writeValue(stream, value.raw.toLong())
       }
-      is BookmarkNodeType -> {
+      is GeckoFetchCookiePolicy -> {
         stream.write(174)
         writeValue(stream, value.raw.toLong())
       }
-      is SitePermissionStatus -> {
+      is BookmarkNodeType -> {
         stream.write(175)
         writeValue(stream, value.raw.toLong())
       }
-      is AutoplayStatus -> {
+      is SitePermissionStatus -> {
         stream.write(176)
         writeValue(stream, value.raw.toLong())
       }
-      is TrackerLogCategory -> {
+      is AutoplayStatus -> {
         stream.write(177)
         writeValue(stream, value.raw.toLong())
       }
-      is TrackingStatisticsType -> {
+      is TrackerLogCategory -> {
         stream.write(178)
         writeValue(stream, value.raw.toLong())
       }
-      is NativeAppLinkRuleDecision -> {
+      is TrackingStatisticsType -> {
         stream.write(179)
         writeValue(stream, value.raw.toLong())
       }
-      is AppLinkPromptOwner -> {
+      is NativeAppLinkRuleDecision -> {
         stream.write(180)
         writeValue(stream, value.raw.toLong())
       }
-      is AppLinkDecision -> {
+      is AppLinkPromptOwner -> {
         stream.write(181)
         writeValue(stream, value.raw.toLong())
       }
-      is SplitPaneMode -> {
+      is AppLinkDecision -> {
         stream.write(182)
         writeValue(stream, value.raw.toLong())
       }
-      is SplitAxis -> {
+      is SplitPaneMode -> {
         stream.write(183)
         writeValue(stream, value.raw.toLong())
       }
-      is PushDistributorStatus -> {
+      is SplitAxis -> {
         stream.write(184)
         writeValue(stream, value.raw.toLong())
       }
-      is NotificationClickOutcome -> {
+      is PushDistributorStatus -> {
         stream.write(185)
         writeValue(stream, value.raw.toLong())
       }
-      is TranslationOptions -> {
+      is NotificationClickOutcome -> {
         stream.write(186)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is TranslationLanguage -> {
+      is TranslationOptions -> {
         stream.write(187)
         writeValue(stream, value.toList())
       }
-      is TranslationDetectedLanguages -> {
+      is TranslationLanguage -> {
         stream.write(188)
         writeValue(stream, value.toList())
       }
-      is TranslationPair -> {
+      is TranslationDetectedLanguages -> {
         stream.write(189)
         writeValue(stream, value.toList())
       }
-      is TranslationEngineStateData -> {
+      is TranslationPair -> {
         stream.write(190)
         writeValue(stream, value.toList())
       }
-      is TabTranslationStateData -> {
+      is TranslationEngineStateData -> {
         stream.write(191)
         writeValue(stream, value.toList())
       }
-      is ReaderState -> {
+      is TabTranslationStateData -> {
         stream.write(192)
         writeValue(stream, value.toList())
       }
-      is AddTabParams -> {
+      is ReaderState -> {
         stream.write(193)
         writeValue(stream, value.toList())
       }
-      is LastMediaAccessState -> {
+      is AddTabParams -> {
         stream.write(194)
         writeValue(stream, value.toList())
       }
-      is HistoryMetadataKey -> {
+      is LastMediaAccessState -> {
         stream.write(195)
         writeValue(stream, value.toList())
       }
-      is PackageCategoryValue -> {
+      is HistoryMetadataKey -> {
         stream.write(196)
         writeValue(stream, value.toList())
       }
-      is ExternalPackage -> {
+      is PackageCategoryValue -> {
         stream.write(197)
         writeValue(stream, value.toList())
       }
-      is LoadUrlFlagsValue -> {
+      is ExternalPackage -> {
         stream.write(198)
         writeValue(stream, value.toList())
       }
-      is SourceValue -> {
+      is LoadUrlFlagsValue -> {
         stream.write(199)
         writeValue(stream, value.toList())
       }
-      is TabState -> {
+      is SourceValue -> {
         stream.write(200)
         writeValue(stream, value.toList())
       }
-      is RecoverableTab -> {
+      is TabState -> {
         stream.write(201)
         writeValue(stream, value.toList())
       }
-      is IconRequest -> {
+      is RecoverableTab -> {
         stream.write(202)
         writeValue(stream, value.toList())
       }
-      is ResourceSize -> {
+      is IconRequest -> {
         stream.write(203)
         writeValue(stream, value.toList())
       }
-      is Resource -> {
+      is ResourceSize -> {
         stream.write(204)
         writeValue(stream, value.toList())
       }
-      is IconResult -> {
+      is Resource -> {
         stream.write(205)
         writeValue(stream, value.toList())
       }
-      is CookiePartitionKey -> {
+      is IconResult -> {
         stream.write(206)
         writeValue(stream, value.toList())
       }
-      is Cookie -> {
+      is CookiePartitionKey -> {
         stream.write(207)
         writeValue(stream, value.toList())
       }
-      is VisitInfo -> {
+      is Cookie -> {
         stream.write(208)
         writeValue(stream, value.toList())
       }
-      is HistoryHighlightWeights -> {
+      is VisitInfo -> {
         stream.write(209)
         writeValue(stream, value.toList())
       }
-      is HistoryHighlight -> {
+      is HistoryHighlightWeights -> {
         stream.write(210)
         writeValue(stream, value.toList())
       }
-      is TopFrecentSiteInfo -> {
+      is HistoryHighlight -> {
         stream.write(211)
         writeValue(stream, value.toList())
       }
-      is HistoryMetadata -> {
+      is TopFrecentSiteInfo -> {
         stream.write(212)
         writeValue(stream, value.toList())
       }
-      is HistorySuggestion -> {
+      is HistoryMetadata -> {
         stream.write(213)
         writeValue(stream, value.toList())
       }
-      is PageObservation -> {
+      is HistorySuggestion -> {
         stream.write(214)
         writeValue(stream, value.toList())
       }
-      is HistoryItem -> {
+      is PageObservation -> {
         stream.write(215)
         writeValue(stream, value.toList())
       }
-      is HistoryState -> {
+      is HistoryItem -> {
         stream.write(216)
         writeValue(stream, value.toList())
       }
-      is ReaderableState -> {
+      is HistoryState -> {
         stream.write(217)
         writeValue(stream, value.toList())
       }
-      is SecurityInfoState -> {
+      is ReaderableState -> {
         stream.write(218)
         writeValue(stream, value.toList())
       }
-      is TabContentState -> {
+      is SecurityInfoState -> {
         stream.write(219)
         writeValue(stream, value.toList())
       }
-      is FindResultState -> {
+      is TabContentState -> {
         stream.write(220)
         writeValue(stream, value.toList())
       }
-      is CustomSelectionAction -> {
+      is FindResultState -> {
         stream.write(221)
         writeValue(stream, value.toList())
       }
-      is WebExtensionData -> {
+      is CustomSelectionAction -> {
         stream.write(222)
         writeValue(stream, value.toList())
       }
-      is AddonUpdatePermissionRequest -> {
+      is WebExtensionData -> {
         stream.write(223)
         writeValue(stream, value.toList())
       }
-      is AddonInfo -> {
+      is AddonUpdatePermissionRequest -> {
         stream.write(224)
         writeValue(stream, value.toList())
       }
-      is AddonListingPreview -> {
+      is AddonInfo -> {
         stream.write(225)
         writeValue(stream, value.toList())
       }
-      is AddonListing -> {
+      is AddonListingPreview -> {
         stream.write(226)
         writeValue(stream, value.toList())
       }
-      is AddonStoreInfo -> {
+      is AddonListing -> {
         stream.write(227)
         writeValue(stream, value.toList())
       }
-      is AddonUpdateAttemptInfo -> {
+      is AddonStoreInfo -> {
         stream.write(228)
         writeValue(stream, value.toList())
       }
-      is GeckoSuggestion -> {
+      is AddonUpdateAttemptInfo -> {
         stream.write(229)
         writeValue(stream, value.toList())
       }
-      is TabContent -> {
+      is GeckoSuggestion -> {
         stream.write(230)
         writeValue(stream, value.toList())
       }
-      is ContentBlocking -> {
+      is TabContent -> {
         stream.write(231)
         writeValue(stream, value.toList())
       }
-      is DohSettings -> {
+      is ContentBlocking -> {
         stream.write(232)
         writeValue(stream, value.toList())
       }
-      is GeckoEngineSettings -> {
+      is DohSettings -> {
         stream.write(233)
         writeValue(stream, value.toList())
       }
-      is AutocompleteResult -> {
+      is GeckoEngineSettings -> {
         stream.write(234)
         writeValue(stream, value.toList())
       }
-      is UnknownHitResult -> {
+      is AutocompleteResult -> {
         stream.write(235)
         writeValue(stream, value.toList())
       }
-      is ImageHitResult -> {
+      is UnknownHitResult -> {
         stream.write(236)
         writeValue(stream, value.toList())
       }
-      is VideoHitResult -> {
+      is ImageHitResult -> {
         stream.write(237)
         writeValue(stream, value.toList())
       }
-      is AudioHitResult -> {
+      is VideoHitResult -> {
         stream.write(238)
         writeValue(stream, value.toList())
       }
-      is ImageSrcHitResult -> {
+      is AudioHitResult -> {
         stream.write(239)
         writeValue(stream, value.toList())
       }
-      is PhoneHitResult -> {
+      is ImageSrcHitResult -> {
         stream.write(240)
         writeValue(stream, value.toList())
       }
-      is EmailHitResult -> {
+      is PhoneHitResult -> {
         stream.write(241)
         writeValue(stream, value.toList())
       }
-      is GeoHitResult -> {
+      is EmailHitResult -> {
         stream.write(242)
         writeValue(stream, value.toList())
       }
-      is DownloadState -> {
+      is GeoHitResult -> {
         stream.write(243)
         writeValue(stream, value.toList())
       }
-      is ShareInternetResourceState -> {
+      is DownloadState -> {
         stream.write(244)
         writeValue(stream, value.toList())
       }
-      is AddonCollection -> {
+      is ShareInternetResourceState -> {
         stream.write(245)
         writeValue(stream, value.toList())
       }
-      is GeckoComponentVersions -> {
+      is AddonCollection -> {
         stream.write(246)
         writeValue(stream, value.toList())
       }
-      is SyncEngineStatus -> {
+      is GeckoComponentVersions -> {
         stream.write(247)
         writeValue(stream, value.toList())
       }
-      is SyncAccountInfo -> {
+      is HistoryExclusionReadOrder -> {
         stream.write(248)
         writeValue(stream, value.toList())
       }
-      is SyncDevice -> {
+      is SyncEngineStatus -> {
         stream.write(249)
         writeValue(stream, value.toList())
       }
-      is SyncIncomingTab -> {
+      is SyncAccountInfo -> {
         stream.write(250)
         writeValue(stream, value.toList())
       }
-      is SyncRemoteTab -> {
+      is SyncDevice -> {
         stream.write(251)
         writeValue(stream, value.toList())
       }
-      is SyncDeviceTabs -> {
+      is SyncIncomingTab -> {
         stream.write(252)
         writeValue(stream, value.toList())
       }
-      is PreferredDownloadManager -> {
+      is SyncRemoteTab -> {
         stream.write(253)
         writeValue(stream, value.toList())
       }
-      is PullToRefreshSettings -> {
+      is SyncDeviceTabs -> {
         stream.write(254)
         writeValue(stream, value.toList())
       }
-      is RecentlyClosedTab -> {
+      is PreferredDownloadManager -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 0, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TabRemovalResult -> {
+      is PullToRefreshSettings -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 1, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TabLockChange -> {
+      is RecentlyClosedTab -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 2, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TabLifecycleState -> {
+      is TabRemovalResult -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 3, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TabSleepResult -> {
+      is TabLockChange -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 4, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TabSleepPolicy -> {
+      is NotificationWindowFiling -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 5, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ContainerAutoFreeze -> {
+      is IsolationHold -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 6, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ContextFreezeState -> {
+      is IsolationHoldsSnapshot -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 7, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is OwnerFreezeState -> {
+      is TabLifecycleState -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 8, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is LifecycleSnapshot -> {
+      is TabSleepResult -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 9, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is FreezeBlocker -> {
+      is TabSleepPolicy -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 10, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is FreezeOperationResult -> {
+      is ContainerAutoFreeze -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 11, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ContextReleaseResult -> {
+      is ContextFreezeState -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 12, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ContainerContexts -> {
+      is OwnerFreezeState -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 13, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is FrozenWindowHandoff -> {
+      is LifecycleSnapshot -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 14, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is PendingUndoTab -> {
+      is FreezeBlocker -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 15, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoPref -> {
+      is FreezeOperationResult -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 16, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is MlProgressData -> {
+      is ContextReleaseResult -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 17, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoProxySettings -> {
+      is ContainerContexts -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 18, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoProxyRoutingSnapshot -> {
+      is FrozenWindowHandoff -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 19, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoRoutingDemand -> {
+      is PendingUndoTab -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 20, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoProxyRoutingStatus -> {
+      is GeckoPref -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 21, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ContainerSiteAssignment -> {
+      is MlProgressData -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 22, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ProxyLoadError -> {
+      is GeckoProxySettings -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 23, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoHeader -> {
+      is GeckoProxyRoutingSnapshot -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 24, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoFetchRequest -> {
+      is GeckoRoutingDemand -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 25, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GeckoFetchResponse -> {
+      is GeckoProxyRoutingStatus -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 26, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is BookmarkNode -> {
+      is ContainerSiteAssignment -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 27, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is BookmarkImportNode -> {
+      is ProxyLoadError -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 28, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is BookmarkInsertTreeResult -> {
+      is GeckoHeader -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 29, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is BookmarkInfo -> {
+      is GeckoFetchRequest -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 30, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is SitePermissions -> {
+      is GeckoFetchResponse -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 31, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TrackingProtectionException -> {
+      is BookmarkNode -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 32, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TrackerLogEntry -> {
+      is BookmarkImportNode -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 33, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TrackingStatisticsRecord -> {
+      is BookmarkInsertTreeResult -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 34, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is TrackingStatistics -> {
+      is BookmarkInfo -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 35, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is AppLinkTarget -> {
+      is SitePermissions -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 36, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ProtectedTargetPattern -> {
+      is TrackingProtectionException -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 37, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is NativeAppLinkRule -> {
+      is TrackerLogEntry -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 38, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is NativeContextAppLinkPolicy -> {
+      is TrackingStatisticsRecord -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 39, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is AppLinkPolicySnapshot -> {
+      is TrackingStatistics -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 40, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is AppLinkPromptRequest -> {
+      is AppLinkTarget -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 41, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is AppLinkResolutionResult -> {
+      is ProtectedTargetPattern -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 42, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is PwaIcon -> {
+      is NativeAppLinkRule -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 43, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ShareTargetFiles -> {
+      is NativeContextAppLinkPolicy -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 44, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ShareTargetParams -> {
+      is AppLinkPolicySnapshot -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 45, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ShareTarget -> {
+      is AppLinkPromptRequest -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 46, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is ExternalApplicationResource -> {
+      is AppLinkResolutionResult -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 47, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is PwaManifest -> {
+      is PwaIcon -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 48, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is SandboxCaptureEntry -> {
+      is ShareTargetFiles -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 49, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is GestureConfig -> {
+      is ShareTargetParams -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 50, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is SplitPairState -> {
+      is ShareTarget -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 51, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is SplitViewLabels -> {
+      is ExternalApplicationResource -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 52, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is FrozenPlaceholderLabel -> {
+      is PwaManifest -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 53, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is SplitViewState -> {
+      is SandboxCaptureEntry -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 54, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is PushDistributor -> {
+      is GestureConfig -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 55, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is PushStatus -> {
+      is SplitPairState -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 56, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is PushSubscription -> {
+      is SplitViewLabels -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 57, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
-      is NotificationClickHandoff -> {
+      is FrozenPlaceholderLabel -> {
         val wrap = GeckoPigeonInternalCodecOverflow(type = 58, wrapped = value.toList())
+        stream.write(255)
+        writeValue(stream, wrap.toList())
+      }
+      is SplitViewState -> {
+        val wrap = GeckoPigeonInternalCodecOverflow(type = 59, wrapped = value.toList())
+        stream.write(255)
+        writeValue(stream, wrap.toList())
+      }
+      is PushDistributor -> {
+        val wrap = GeckoPigeonInternalCodecOverflow(type = 60, wrapped = value.toList())
+        stream.write(255)
+        writeValue(stream, wrap.toList())
+      }
+      is PushStatus -> {
+        val wrap = GeckoPigeonInternalCodecOverflow(type = 61, wrapped = value.toList())
+        stream.write(255)
+        writeValue(stream, wrap.toList())
+      }
+      is PushSubscription -> {
+        val wrap = GeckoPigeonInternalCodecOverflow(type = 62, wrapped = value.toList())
+        stream.write(255)
+        writeValue(stream, wrap.toList())
+      }
+      is NotificationClickHandoff -> {
+        val wrap = GeckoPigeonInternalCodecOverflow(type = 63, wrapped = value.toList())
         stream.write(255)
         writeValue(stream, wrap.toList())
       }
@@ -10669,7 +11045,29 @@ interface GeckoBrowserApi {
   fun initialize(profileFolder: String, logLevel: LogLevel, contentBlocking: ContentBlocking, addonCollection: AddonCollection?, fxaServerOverride: String?, syncTokenServerOverride: String?, startupSettings: GeckoEngineSettings?, startupUBlockFilterListsPref: String?, clearStartupUBlockFilterListsPref: Boolean)
   fun showNativeFragment(): Boolean
   fun onTrimMemory(level: Long)
-  fun openInCustomTab(url: String, private: Boolean, contextId: String?)
+  /**
+   * Names this native process: the same for every call while it runs, and
+   * different in any other. Android can recreate Flutter while the process,
+   * and Gecko with it, lives on, so a new Dart run does not mean the Gecko
+   * sessions and workers of the last one are gone.
+   */
+  fun processToken(): String
+  /**
+   * Names the Dart app half about to make its first write into native: a
+   * number higher than any earlier one in this process. Each app half asks
+   * once, whether it replaced the last one by a hot restart or in a new
+   * engine, and every write it makes carries it
+   * (`HistoryExclusionReadOrder.epoch`, `IsolationHoldsSnapshot.epoch`).
+   *
+   * From the moment a new half is named, the writes of the earlier ones are
+   * ignored (`setHistoryExclusions`) or refused (`GeckoIsolationHoldsApi`,
+   * `stale-epoch`), though what they wrote stays until the new half writes
+   * over it. Works before Gecko is initialized, and before a profile is
+   * committed.
+   */
+  fun beginAppHalfEpoch(): Long
+  /** Opens [url] in a new Custom Tab window and returns the tab's id. */
+  fun openInCustomTab(url: String, private: Boolean, contextId: String?, containerIds: List<String>, excludeFromHistory: Boolean, exclusionOrder: HistoryExclusionReadOrder?): String
   fun isDefaultBrowser(): Boolean
   fun requestDefaultBrowser()
   fun shutdown()
@@ -10758,6 +11156,36 @@ interface GeckoBrowserApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.processToken$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.processToken())
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.beginAppHalfEpoch$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.beginAppHalfEpoch())
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.openInCustomTab$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -10765,9 +11193,11 @@ interface GeckoBrowserApi {
             val urlArg = args[0] as String
             val privateArg = args[1] as Boolean
             val contextIdArg = args[2] as String?
+            val containerIdsArg = args[3] as List<String>
+            val excludeFromHistoryArg = args[4] as Boolean
+            val exclusionOrderArg = args[5] as HistoryExclusionReadOrder?
             val wrapped: List<Any?> = try {
-              api.openInCustomTab(urlArg, privateArg, contextIdArg)
-              listOf(null)
+              listOf(api.openInCustomTab(urlArg, privateArg, contextIdArg, containerIdsArg, excludeFromHistoryArg, exclusionOrderArg))
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)
             }
@@ -11178,8 +11608,19 @@ interface GeckoEngineSettingsApi {
    * falls back to inheriting the opener's exclusion. [excludedContextIds] are
    * the Gecko contextual identities of excluded containers, used as a
    * fallback before the first snapshot arrives (cold start / headless path).
+   * [excludedContainerIds] are the excluded containers' ids, for the Custom
+   * Tabs `openInCustomTab` opened for a container: they have no row, so they
+   * follow their container's exclusion through these. [order] places the
+   * snapshot's read of them, its generation taken before it, among the reads
+   * Dart makes for Custom Tabs (`openInCustomTab`' `exclusionOrder`).
+   *
+   * Native ignores a snapshot from an app half older than the newest one
+   * `GeckoBrowserApi.beginAppHalfEpoch` named: that half has been replaced.
+   * The policy and Custom Tab launch marks native holds stay until the
+   * first snapshot of the new epoch, which takes over from every earlier
+   * one.
    */
-  fun setHistoryExclusions(excludedTabIds: List<String>, knownTabIds: List<String>, excludedContextIds: List<String>)
+  fun setHistoryExclusions(excludedTabIds: List<String>, knownTabIds: List<String>, excludedContextIds: List<String>, excludedContainerIds: List<String>, order: HistoryExclusionReadOrder)
 
   companion object {
     /** The codec used by GeckoEngineSettingsApi. */
@@ -11407,8 +11848,10 @@ interface GeckoEngineSettingsApi {
             val excludedTabIdsArg = args[0] as List<String>
             val knownTabIdsArg = args[1] as List<String>
             val excludedContextIdsArg = args[2] as List<String>
+            val excludedContainerIdsArg = args[3] as List<String>
+            val orderArg = args[4] as HistoryExclusionReadOrder
             val wrapped: List<Any?> = try {
-              api.setHistoryExclusions(excludedTabIdsArg, knownTabIdsArg, excludedContextIdsArg)
+              api.setHistoryExclusions(excludedTabIdsArg, knownTabIdsArg, excludedContextIdsArg, excludedContainerIdsArg, orderArg)
               listOf(null)
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)
@@ -11909,6 +12352,187 @@ interface GeckoRecentlyClosedTabsApi {
             val wrapped: List<Any?> = try {
               api.keepOffRecentlyClosed(idsArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * The isolation contexts Gecko may serve while no tab row carries them: an
+ * isolated Custom Tab, an isolation group a Resume lets run for a web app
+ * window, and an open between the engine creating its tab and the tab's row
+ * being written. Each keeps the route of the container it is held in.
+ *
+ * Native's, because it lives as long as Gecko's process does: Android can
+ * recreate Flutter while Gecko keeps running, and a hold has to be there
+ * before Gecko can use its context. Kept per profile, for the life of the
+ * process: a Flutter detach, a hot restart and a components rebuild keep it.
+ *
+ * Every mutation carries the epoch of the app half that asks
+ * (`GeckoBrowserApi.beginAppHalfEpoch`), and is refused once a newer half
+ * has been named (`stale-epoch`): no late mutation of a replaced half can
+ * land after the read that replaced it without being in it. An app half
+ * binds it before its first read. Every call is refused with `no-profile`
+ * until a profile is committed.
+ *
+ * Registered when the plugin attaches, before the engine starts: both
+ * routing producers read it before their first push.
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface GeckoIsolationHoldsApi {
+  /**
+   * Binds the registry to the app half [epoch] names and returns the holds;
+   * `stale-epoch` once a newer half has been named. Its first bind also ends
+   * the windows of the notification clicks delivered with a hold
+   * (`GeckoPushApi.deliverNotificationClick`), which the replaced halves'
+   * handed out: this half judges their holds by what it reads now. A bind
+   * again by the same half (a rebuild, a retry) ends nothing.
+   */
+  fun bindIsolationHolds(epoch: Long): IsolationHoldsSnapshot
+  /** The holds now, without binding: for an app half that lost a reply. */
+  fun readIsolationHolds(): IsolationHoldsSnapshot
+  /**
+   * Adds [holds] for the app half [epoch] names. A hold whose id is
+   * there already stays as it is, except that one asked for again with the
+   * [IsolationHoldLifetime.process] lifetime keeps it from then on.
+   */
+  fun holdIsolationContexts(epoch: Long, holds: List<IsolationHold>): IsolationHoldsSnapshot
+  /**
+   * Ends the holds [holdIds] names for the app half [epoch] names. An id
+   * that is not there changes nothing.
+   */
+  fun releaseIsolationHolds(epoch: Long, holdIds: List<String>): IsolationHoldsSnapshot
+  /**
+   * Ends those of the holds [holdIds] names that no tab is recorded on
+   * yet ([IsolationHold.tabId]), for the app half [epoch] names, and
+   * keeps the rest: for the holds of notification clicks
+   * ([GeckoPushApi.deliverNotificationClick]) before a freeze or deletion of
+   * their container reads what runs in it. On the main thread, where a
+   * click's window is checked against its hold and recorded on it, so from
+   * then on no window opens on an ended one, and the snapshot names every
+   * window recorded on one that stays.
+   */
+  fun releaseIsolationHoldsWithoutTab(epoch: Long, holdIds: List<String>): IsolationHoldsSnapshot
+  /**
+   * The isolation contexts of the web apps installed in every profile (the
+   * `iso1_` ids their launcher shortcuts carry). Native launches a web app
+   * with no Dart call and no tab row (`IntentReceiverActivity`), one of
+   * another profile too once the user chooses to open it in this one, so
+   * both routing producers count these contexts known, each by the rows and
+   * holds it has, or in no container. Read from the shortcuts alone, so it
+   * needs no browser components.
+   */
+  fun webAppIsolationContexts(): List<String>
+
+  companion object {
+    /** The codec used by GeckoIsolationHoldsApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      GeckoPigeonCodec()
+    }
+    /** Sets up an instance of `GeckoIsolationHoldsApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: GeckoIsolationHoldsApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.bindIsolationHolds$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val epochArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.bindIsolationHolds(epochArg))
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.readIsolationHolds$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.readIsolationHolds())
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.holdIsolationContexts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val epochArg = args[0] as Long
+            val holdsArg = args[1] as List<IsolationHold>
+            val wrapped: List<Any?> = try {
+              listOf(api.holdIsolationContexts(epochArg, holdsArg))
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.releaseIsolationHolds$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val epochArg = args[0] as Long
+            val holdIdsArg = args[1] as List<String>
+            val wrapped: List<Any?> = try {
+              listOf(api.releaseIsolationHolds(epochArg, holdIdsArg))
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.releaseIsolationHoldsWithoutTab$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val epochArg = args[0] as Long
+            val holdIdsArg = args[1] as List<String>
+            val wrapped: List<Any?> = try {
+              listOf(api.releaseIsolationHoldsWithoutTab(epochArg, holdIdsArg))
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoIsolationHoldsApi.webAppIsolationContexts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.webAppIsolationContexts())
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)
             }
@@ -12445,7 +13069,20 @@ interface GeckoTabsApi {
   fun selectTab(tabId: String)
   /** Removes [tabId] unless it is locked, and reports what happened. */
   fun removeTab(tabId: String): TabRemovalResult
-  fun addTab(url: String, selectTab: Boolean, startLoading: Boolean, parentId: String?, flags: LoadUrlFlagsValue, contextId: String?, source: SourceValue, private: Boolean, historyMetadata: HistoryMetadataKey?, additionalHeaders: Map<String, String>?, excludeFromHistory: Boolean, parentIsReferrer: Boolean): String
+  /**
+   * Removes [tabId], a tab WebLibre could not write a row for after it was
+   * created: not undoable and kept off recently closed, since a copy brought
+   * back would have no container to load in. Its engine session's close is
+   * started before returning rather than later, as a removal does; Gecko
+   * tears it down on its own thread afterwards and reports nothing when
+   * done. The session file is written before it returns: an autosave may
+   * have saved the tab already, and a process that ended before the next
+   * one would restore it without a row. True when the tab is gone, false
+   * when a lock keeps it or it was gone already. Throws when the removal
+   * could not be written, the tab gone from memory.
+   */
+  suspend fun removeUnsavedTab(tabId: String): Boolean
+  fun addTab(url: String, selectTab: Boolean, startLoading: Boolean, parentId: String?, flags: LoadUrlFlagsValue, contextId: String?, source: SourceValue, private: Boolean, historyMetadata: HistoryMetadataKey?, additionalHeaders: Map<String, String>?, excludeFromHistory: Boolean, parentIsReferrer: Boolean, isolationHoldId: String?): String
   fun addMultipleTabs(tabs: List<AddTabParams>, selectTabId: String?, excludeFromHistory: Boolean): List<String>
   fun removeAllTabs(recoverable: Boolean)
   /** Removes [ids], keeping locked tabs, and reports what happened. */
@@ -12486,7 +13123,7 @@ interface GeckoTabsApi {
   fun selectOrAddTabByHistory(url: String, historyMetadata: HistoryMetadataKey): String
   /** Selects an already existing tab displaying [url] or otherwise creates a new tab. */
   fun selectOrAddTabByUrl(url: String, private: Boolean, source: SourceValue, flags: LoadUrlFlagsValue, ignoreFragment: Boolean): String
-  fun duplicateTab(selectTabId: String?, selectNewTab: Boolean, newContextId: String?, excludeFromHistory: Boolean): String
+  fun duplicateTab(selectTabId: String?, selectNewTab: Boolean, newContextId: String?, excludeFromHistory: Boolean, isolationHoldId: String?): String
   fun moveTabs(tabIds: List<String>, targetTabId: String, placeAfter: Boolean)
   fun migratePrivateTabUseCase(tabId: String, alternativeUrl: String?): String
   /**
@@ -12640,6 +13277,25 @@ interface GeckoTabsApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoTabsApi.removeUnsavedTab$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val tabIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.removeUnsavedTab(tabIdArg))
+              } catch (exception: Throwable) {
+                GeckoPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoTabsApi.addTab$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -12656,8 +13312,9 @@ interface GeckoTabsApi {
             val additionalHeadersArg = args[9] as Map<String, String>?
             val excludeFromHistoryArg = args[10] as Boolean
             val parentIsReferrerArg = args[11] as Boolean
+            val isolationHoldIdArg = args[12] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.addTab(urlArg, selectTabArg, startLoadingArg, parentIdArg, flagsArg, contextIdArg, sourceArg, privateArg, historyMetadataArg, additionalHeadersArg, excludeFromHistoryArg, parentIsReferrerArg))
+              listOf(api.addTab(urlArg, selectTabArg, startLoadingArg, parentIdArg, flagsArg, contextIdArg, sourceArg, privateArg, historyMetadataArg, additionalHeadersArg, excludeFromHistoryArg, parentIsReferrerArg, isolationHoldIdArg))
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)
             }
@@ -12873,8 +13530,9 @@ interface GeckoTabsApi {
             val selectNewTabArg = args[1] as Boolean
             val newContextIdArg = args[2] as String?
             val excludeFromHistoryArg = args[3] as Boolean
+            val isolationHoldIdArg = args[4] as String?
             val wrapped: List<Any?> = try {
-              listOf(api.duplicateTab(selectTabIdArg, selectNewTabArg, newContextIdArg, excludeFromHistoryArg))
+              listOf(api.duplicateTab(selectTabIdArg, selectNewTabArg, newContextIdArg, excludeFromHistoryArg, isolationHoldIdArg))
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)
             }
@@ -13692,17 +14350,18 @@ class GeckoStateEvents(private val binaryMessenger: BinaryMessenger, private val
    * service worker opens, can be filed under the container whose storage it
    * uses rather than whichever one is selected.
    *
-   * [openedByServiceWorker] is true for the page a service worker's
+   * [notificationWindow] is set for the page a service worker's
    * `clients.openWindow()` opened, which Gecko allows only while the worker
    * handles a notification click: the engine created and selected it with
-   * nothing in Dart asking for it.
+   * nothing in Dart asking for it, and it goes where the click's approval
+   * decided. Null for any other tab.
    */
-  fun onTabAdded(sequenceArg: Long, tabIdArg: String, parentIdArg: String?, contextIdArg: String?, openedByServiceWorkerArg: Boolean, callback: (Result<Unit>) -> Unit)
+  fun onTabAdded(sequenceArg: Long, tabIdArg: String, parentIdArg: String?, contextIdArg: String?, notificationWindowArg: NotificationWindowFiling?, callback: (Result<Unit>) -> Unit)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     val channelName = "dev.flutter.pigeon.flutter_mozilla_components.GeckoStateEvents.onTabAdded$separatedMessageChannelSuffix"
     val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-    channel.send(listOf(sequenceArg, tabIdArg, parentIdArg, contextIdArg, openedByServiceWorkerArg)) {
+    channel.send(listOf(sequenceArg, tabIdArg, parentIdArg, contextIdArg, notificationWindowArg)) {
       if (it is List<*>) {
         if (it.size > 1) {
           callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
@@ -15044,6 +15703,20 @@ interface GeckoDeleteBrowsingDataController {
   suspend fun deleteSitePermissions()
   suspend fun deleteDownloads()
   suspend fun clearDataForSessionContext(contextId: String)
+  /**
+   * Completes once Gecko has answered every clear of [contextIds] that
+   * [clearDataForSessionContext] started, done or failed. One reported failed
+   * for taking too long is not cancelled, and goes on deleting: a caller
+   * waits for it before anything uses the context again. Not bounded.
+   */
+  suspend fun awaitSessionContextClearsSettled(contextIds: List<String>)
+  /**
+   * The contexts Gecko has not answered every clear of yet
+   * ([clearDataForSessionContext]): kept for the process, so that a Dart run
+   * replacing another holds them as that one did, before it lets anything
+   * use them.
+   */
+  fun contextsBeingCleared(): List<String>
   /** Clear browsing data for a specific host/domain */
   suspend fun clearDataForHost(host: String, dataTypes: List<ClearDataType>)
 
@@ -15216,6 +15889,41 @@ interface GeckoDeleteBrowsingDataController {
               }
               reply.reply(wrapped)
             }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoDeleteBrowsingDataController.awaitSessionContextClearsSettled$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val contextIdsArg = args[0] as List<String>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.awaitSessionContextClearsSettled(contextIdsArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                GeckoPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoDeleteBrowsingDataController.contextsBeingCleared$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.contextsBeingCleared())
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -16950,8 +17658,13 @@ interface GeckoAppLinksApi {
   /**
    * Push the complete policy snapshot to native (last-write-wins). Native
    * persists it durably to the active profile's prefs record before acking.
+   *
+   * For the app half [epoch] names (`GeckoBrowserApi.beginAppHalfEpoch`):
+   * refused with `stale-epoch`, writing nothing, once a newer one has been
+   * named. Native commits on a worker thread, so a replaced half's write
+   * still under way could otherwise land after its replacement's.
    */
-  suspend fun setAppLinkPolicy(snapshot: AppLinkPolicySnapshot)
+  suspend fun setAppLinkPolicy(epoch: Long, snapshot: AppLinkPolicySnapshot)
   /**
    * Non-consuming query of pending prompts for [owner] (§2.6). Surfaces call
    * this on attach/resume/rotation and when the availability event fires, and
@@ -16998,10 +17711,11 @@ interface GeckoAppLinksApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val snapshotArg = args[0] as AppLinkPolicySnapshot
+            val epochArg = args[0] as Long
+            val snapshotArg = args[1] as AppLinkPolicySnapshot
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.setAppLinkPolicy(snapshotArg)
+                api.setAppLinkPolicy(epochArg, snapshotArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 GeckoPigeonUtils.wrapError(exception)
@@ -17731,8 +18445,23 @@ interface GeckoPushApi {
    * it once routing is ready for that storage, with the generation of the
    * routing snapshot it checked ([routingGeneration]); native checks that it
    * still holds that snapshot, and that it carries that storage's traffic.
+   *
+   * [holdId] names the isolation hold Dart took for the window the worker
+   * may open ([GeckoIsolationHoldsApi]), keeping the storage in its
+   * container: that window opens only while the hold lasts, and native
+   * records the window's tab on it ([IsolationHold.tabId]) as it adds it.
+   * Null for a storage that needs none: one not isolated, a private one, or
+   * an isolated one in no container.
+   *
+   * [excludeFromHistory] is whether the container that owns the storage
+   * keeps its tabs out of history: the window's tab is marked so as native
+   * adds it, before its first navigation can commit, as Dart files it only
+   * later. An isolated storage's context is no container's own, which the
+   * replicated exclusions would name. [ownerContainerId] is that container,
+   * null for none: native asks the replicated exclusions about it again as
+   * the window opens, which can be well after the click.
    */
-  suspend fun deliverNotificationClick(clickId: String, routingGeneration: Long): NotificationClickOutcome
+  suspend fun deliverNotificationClick(clickId: String, routingGeneration: Long, holdId: String?, excludeFromHistory: Boolean, ownerContainerId: String?): NotificationClickOutcome
   /**
    * Ends the tap [clickId] without delivering it, because Dart decided not to:
    * the user declined to resume its storage, or the storage's data is being
@@ -17740,6 +18469,14 @@ interface GeckoPushApi {
    * unless [dismissNotification] is true (nothing is left for it to open).
    */
   fun releaseNotificationClick(clickId: String, dismissNotification: Boolean)
+  /**
+   * Ends the windows that the taps delivered in the storages [contextIds]
+   * (session contexts, not private browsing) may still have their service
+   * workers open: for a deletion of the container they belong to, before it
+   * reads what runs there. On the main thread, where such a window is
+   * checked and added, so none opens after it.
+   */
+  fun endNotificationWindows(contextIds: List<String>)
 
   companion object {
     /** The codec used by GeckoPushApi. */
@@ -17880,9 +18617,12 @@ interface GeckoPushApi {
             val args = message as List<Any?>
             val clickIdArg = args[0] as String
             val routingGenerationArg = args[1] as Long
+            val holdIdArg = args[2] as String?
+            val excludeFromHistoryArg = args[3] as Boolean
+            val ownerContainerIdArg = args[4] as String?
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.deliverNotificationClick(clickIdArg, routingGenerationArg))
+                listOf(api.deliverNotificationClick(clickIdArg, routingGenerationArg, holdIdArg, excludeFromHistoryArg, ownerContainerIdArg))
               } catch (exception: Throwable) {
                 GeckoPigeonUtils.wrapError(exception)
               }
@@ -17902,6 +18642,24 @@ interface GeckoPushApi {
             val dismissNotificationArg = args[1] as Boolean
             val wrapped: List<Any?> = try {
               api.releaseNotificationClick(clickIdArg, dismissNotificationArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoPushApi.endNotificationWindows$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val contextIdsArg = args[0] as List<String>
+            val wrapped: List<Any?> = try {
+              api.endNotificationWindows(contextIdsArg)
               listOf(null)
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)

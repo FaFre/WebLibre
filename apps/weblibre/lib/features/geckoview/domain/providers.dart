@@ -99,21 +99,22 @@ GeckoSelectionActionService selectionActionService(Ref ref) {
             return;
           }
 
-          await ref
-              .read(tabRepositoryProvider.notifier)
-              .addTab(
-                url: searchBang.getTemplateUrl(text),
-                parentId: currentTab?.id,
-                tabMode: tabMode,
-                selectTab: true,
-                // Text selected on the page: the search opens in that page's
-                // container, like a link from it, not the tab tray's.
-                containerSelection: currentTab == null
-                    ? const TabContainerSelection.useSelected()
-                    : TabContainerSelection.openedFrom(currentTab.id),
-                // A search the user typed, not a link from the current page.
-                parentIsReferrer: false,
-              );
+          final tabs = ref.read(tabRepositoryProvider.notifier);
+          await tabs.openOrReportRefusal(
+            () => tabs.addTab(
+              url: searchBang.getTemplateUrl(text),
+              parentId: currentTab?.id,
+              tabMode: tabMode,
+              selectTab: true,
+              // Text selected on the page: the search opens in that page's
+              // container, like a link from it, not the tab tray's.
+              containerSelection: currentTab == null
+                  ? const TabContainerSelection.useSelected()
+                  : TabContainerSelection.openedFrom(currentTab.id),
+              // A search the user typed, not a link from the current page.
+              parentIsReferrer: false,
+            ),
+          );
           return;
         }
 

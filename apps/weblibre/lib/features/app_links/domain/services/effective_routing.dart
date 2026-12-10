@@ -287,12 +287,18 @@ class AppLinkProtection with FastEquatable {
 /// proxied; an isolation context is protected when the alias it collapses to is
 /// proxied; strict contexts are always protected. Target patterns cover any site
 /// assigned to a protected or strict container.
+///
+/// [isolationContextRoutes], the routes the user set on isolation groups
+/// (null: direct), decide over the alias, as they do in the routing snapshot
+/// (`computeContainerRoutingSnapshot`): the group is protected exactly when the
+/// proxy extension sends it through a proxy.
 AppLinkProtection computeAppLinkProtection({
   required bool protectGeneralContext,
   required Iterable<ContainerData> containers,
   required Map<String, Set<String>> isolationContextContainerMap,
   required Set<String> strictContextIds,
   required Iterable<SiteAssignment> siteAssignments,
+  Map<String, ProxyConnectionId?> isolationContextRoutes = const {},
 }) {
   final assignmentByContextId = <String, ProxyAssignment>{};
   final assignmentByContainerId = <String, ProxyAssignment>{};
@@ -331,6 +337,16 @@ AppLinkProtection computeAppLinkProtection({
       protectGeneralContext: protectGeneralContext,
     )) {
       protectedContextIds.add(key);
+    }
+  }
+
+  for (final MapEntry(key: isolationContextId, value: proxyConnectionId)
+      in isolationContextRoutes.entries) {
+    // An explicit proxy, or an explicit direct connection.
+    if (proxyConnectionId != null) {
+      protectedContextIds.add(isolationContextId);
+    } else {
+      protectedContextIds.remove(isolationContextId);
     }
   }
 

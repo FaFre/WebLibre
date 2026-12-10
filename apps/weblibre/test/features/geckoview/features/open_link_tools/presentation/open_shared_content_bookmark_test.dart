@@ -17,6 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -112,6 +114,8 @@ class _RecordingTabs extends TabRepository {
     TabBackBehavior? onBackBehavior,
     void Function(String tabId)? onCreated,
     bool parentIsReferrer = true,
+    FutureOr<bool> Function()? stillWanted,
+    String? routeOf,
   }) async {
     opened.add((
       containerSelection: containerSelection,

@@ -59,6 +59,14 @@ enum BrowserActionFeedback {
   /// The container a tab was to move into or out of is frozen (D19).
   containerFrozen,
 
+  /// The container a tab was to open in, or move into or out of, still has
+  /// its data being deleted after a clear that ran past its bound.
+  containerStorageClearing,
+
+  /// A new isolated tab did not open: its connection (its container's, or
+  /// the route of the group it was duplicated from) was not ready for it.
+  containerRoutingNotReady,
+
   /// The page is not one a home screen shortcut can be made for.
   homeScreenUnavailable,
   readerViewUnavailable,
@@ -90,6 +98,8 @@ enum BrowserActionFeedback {
     lockedTabCannotMove ||
     containerBeingDeleted ||
     containerFrozen ||
+    containerStorageClearing ||
+    containerRoutingNotReady ||
     homeScreenUnavailable ||
     readerViewUnavailable ||
     pageAsleep ||

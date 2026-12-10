@@ -107,6 +107,12 @@ AppRoutingPolicy resolveAppRoutingPolicyForContext(
     return BlockedAppRouting('container routing has not resolved yet');
   }
 
+  if (!isContextKnown(snapshot, contextId)) {
+    // No route at all, which is not the general one: nothing has decided
+    // which container this isolated context is in.
+    return BlockedAppRouting('isolation context "$contextId" is not decided');
+  }
+
   final proxyIds = effectiveRelationFor(snapshot, contextId);
 
   if (proxyIds.isEmpty) {

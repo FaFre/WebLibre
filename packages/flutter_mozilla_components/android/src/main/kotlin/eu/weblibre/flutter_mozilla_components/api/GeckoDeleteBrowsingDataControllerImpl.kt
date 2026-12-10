@@ -13,10 +13,14 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoDeleteBrowsingDataCon
 import eu.weblibre.flutter_mozilla_components.middleware.clearRecentlyClosedTabs
 import eu.weblibre.flutter_mozilla_components.tabs.TabCloseProtection
 import eu.weblibre.flutter_mozilla_components.tabs.removeTabsNonRecoverably
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import mozilla.components.browser.engine.gecko.await
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.selector.allTabs
 import mozilla.components.browser.state.selector.normalTabs
@@ -30,6 +34,46 @@ import mozilla.components.concept.engine.translate.ModelOperation
 import mozilla.components.concept.engine.translate.OperationLevel
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+
+/** How long a session context's data clear may take ([GeckoDeleteBrowsingDataControllerImpl.clearDataForSessionContext]). */
+private const val SESSION_CONTEXT_CLEAR_TIMEOUT_MILLIS = 30_000L
+
+/**
+ * The session context clears Gecko is still running, by context, until Gecko
+ * answers each: done or failed. A clear reported failed for taking too long
+ * ([SESSION_CONTEXT_CLEAR_TIMEOUT_MILLIS]) is not cancelled and stays here,
+ * so a caller can wait for it to end before it lets anything use the context
+ * again ([GeckoDeleteBrowsingDataControllerImpl.awaitSessionContextClearsSettled]).
+ * Kept in the process, as the clears are.
+ */
+internal object UnsettledContextClears {
+    private val running = HashMap<String, MutableSet<CompletableDeferred<Unit>>>()
+
+    @Synchronized
+    fun begin(contextId: String): CompletableDeferred<Unit> =
+        CompletableDeferred<Unit>().also { running.getOrPut(contextId) { mutableSetOf() }.add(it) }
+
+    @Synchronized
+    fun end(contextId: String, clear: CompletableDeferred<Unit>) {
+        clear.complete(Unit)
+        val clears = running[contextId] ?: return
+        clears.remove(clear)
+        if (clears.isEmpty()) running.remove(contextId)
+    }
+
+    @Synchronized
+    fun of(contextIds: Collection<String>): List<CompletableDeferred<Unit>> =
+        contextIds.flatMap { running[it].orEmpty() }
+
+    /** Whether Gecko has not answered every clear of [contextId] yet. */
+    @Synchronized
+    fun isClearing(contextId: String?): Boolean = contextId != null && contextId in running
+
+    /** Every context [isClearing] says so of. */
+    @Synchronized
+    fun contextIds(): List<String> = running.keys.toList()
+}
 
 /**
  * GeckoView's history clear flag (`HISTORY` in `GeckoViewStorageController.sys.mjs`,
@@ -273,16 +317,38 @@ class GeckoDeleteBrowsingDataControllerImpl : GeckoDeleteBrowsingDataController 
     override suspend fun clearDataForSessionContext(contextId: String) {
         withContext(Dispatchers.Main) {
             // Detach engine sessions for any tab in this context so they don't
-            // re-accumulate data while the (fire-and-forget) clear is processed.
+            // re-accumulate data while the clear runs.
             closeMatchingSessions(components.core.store) { it.contextId == contextId }
 
-            // GeckoView's clearDataForSessionContext uses dispatch (fire-and-forget),
-            // so there's no completion signal we can chain against. Fire it and
-            // signal completion immediately - by suspending matching sessions above
-            // we've at least ensured the operation can take effect.
-            components.core.runtime.storageController.clearDataForSessionContext(contextId)
+            // Acknowledged: completes once Gecko's site data and quota storage of
+            // the context are deleted, and fails when either could not be. Callers
+            // count on it: isolation cleanup before a group's own route may go (a
+            // service worker registration left behind would run without it), the
+            // container menu before it says the data is cleared. Bounded as the
+            // freeze's release is; past that it is reported as failed, and isolation
+            // cleanup tries again. Gecko carries on with it all the same, and it is
+            // tracked until Gecko answers ([UnsettledContextClears]).
+            val clear = components.core.runtime.storageController
+                .clearDataForSessionContextWithResult(contextId)
+            val settled = UnsettledContextClears.begin(contextId)
+            clear.accept(
+                { UnsettledContextClears.end(contextId, settled) },
+                { UnsettledContextClears.end(contextId, settled) },
+            )
+            withTimeoutOrNull(SESSION_CONTEXT_CLEAR_TIMEOUT_MILLIS) {
+                clear.await()
+                true
+            } ?: throw IllegalStateException(
+                "Clearing the data of $contextId did not finish in time",
+            )
         }
     }
+
+    override suspend fun awaitSessionContextClearsSettled(contextIds: List<String>) {
+        UnsettledContextClears.of(contextIds).awaitAll()
+    }
+
+    override fun contextsBeingCleared(): List<String> = UnsettledContextClears.contextIds()
 
     override suspend fun clearDataForHost(host: String, dataTypes: List<ClearDataType>) {
         withContext(Dispatchers.Main) {

@@ -55,7 +55,7 @@ final class SelectionActionServiceProvider
 }
 
 String _$selectionActionServiceHash() =>
-    r'cdeb592e7b2df8896aa703f3b8e319f122fdf82e';
+    r'f52f47301e84b13eeb330562b9e00e6d18d00840';
 
 @ProviderFor(eventService)
 final eventServiceProvider = EventServiceProvider._();

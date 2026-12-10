@@ -31,13 +31,26 @@ import mozilla.components.concept.storage.PageVisit
  * truth for the visit itself: url, title, visit type and time.
  */
 class TabScopedHistoryDelegate(
-    private val tabId: String,
-    private val contextId: String?,
+    internal val tabId: String,
+    internal val contextId: String?,
     private val wrapped: HistoryTrackingDelegate,
 ) : HistoryTrackingDelegate {
 
+    /**
+     * The answer fixed as the tab left the store, which holds from then on:
+     * Gecko closes the session later, on its own thread, and a load still
+     * running reports to this delegate until then. Without it a Custom Tab of
+     * an excluded container, or a tab opened in one but not yet replicated,
+     * would be recorded in that gap once its marks are gone.
+     *
+     * Read and written only under [HistoryExclusions]' lock
+     * ([HistoryExclusions.isExcluded], [HistoryExclusions.forget]): set in the
+     * same step that drops the marks, so a lookup sees both or neither.
+     */
+    internal var retiredExclusion: Boolean? = null
+
     private val isExcluded: Boolean
-        get() = HistoryExclusions.isExcluded(tabId, contextId)
+        get() = HistoryExclusions.isExcluded(this)
 
     override suspend fun onVisited(uri: String, visit: PageVisit) {
         if (isExcluded) {

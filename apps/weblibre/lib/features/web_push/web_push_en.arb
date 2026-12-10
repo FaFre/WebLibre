@@ -234,6 +234,10 @@
   "@webPush_notificationContainerFrozen": {
     "description": "Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the container the website ran in is frozen, and WebLibre could not ask whether to resume it (no screen was up yet, or the container was frozen a moment before). The notification is still showing; tapping it again asks whether to resume the container."
   },
+  "webPush_notificationStorageClearing": "This site's container is still deleting its data, so its notification did not open. Tap it again in a moment.",
+  "@webPush_notificationStorageClearing": {
+    "description": "Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the user cleared the data of the container the website runs in (\"Clear data\"), and the browser engine is still deleting it, so the website is not woken. The notification is still showing and can be tapped again."
+  },
   "webPush_notificationRoutingNotReady": "This site's connection is not ready yet, so its notification did not open. Tap it again in a moment.",
   "@webPush_notificationRoutingNotReady": {
     "description": "Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the proxy connection of the container (or of the browser) the website runs in is not ready, and WebLibre does not wake the website without it. The notification is still showing and can be tapped again."

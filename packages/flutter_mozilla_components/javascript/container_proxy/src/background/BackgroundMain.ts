@@ -1,4 +1,4 @@
-import { Store } from '../store/Store'
+import { isIsolatedContextId, Store } from '../store/Store'
 import { HttpProxySettings, HttpsProxySettings, ProxySettings } from '../domain/ProxySettings'
 import { ProxyInfo, Socks5ProxyInfo } from '../domain/ProxyInfo'
 import { ProxyType } from '../domain/ProxyType'
@@ -110,12 +110,29 @@ const ROUTING_WAIT_MS = 50_000
  */
 const PROXY_START_WAIT_MS = 90_000
 
+/**
+ * How long a request in an isolated context the live snapshot does not know
+ * may wait for one that does.
+ *
+ * Such a context is a new isolated tab whose first request ran before the
+ * snapshot naming it was acknowledged: the app has decided its container, and
+ * that decision is on its way. Answering from what the store holds would give
+ * it the general route, which may be direct while its container is proxied. So
+ * it waits, and is blocked if no snapshot names it in time. Matches the app's
+ * own budget for a tab's route to be installed
+ * (`_isolatedTabRoutingTimeout`), counted from the moment the store holds live
+ * routing, since only from then does the context's absence say anything.
+ * Neither a reconnect nor a replaced snapshot starts it again.
+ */
+const UNKNOWN_CONTEXT_WAIT_MS = 8_000
+
 export default class BackgroundMain {
   store: Store
 
   /** Overridable so tests do not have to sit out the real budgets. */
   private readonly routingWaitMs: number
   private readonly proxyStartWaitMs: number
+  private readonly unknownContextWaitMs: number
 
   /**
    * The URL each top-level request started at, by request id, which a
@@ -126,12 +143,23 @@ export default class BackgroundMain {
   private readonly requestStartUrls = new Map<string, string>()
 
   constructor (
-    { store, routingWaitMs, proxyStartWaitMs }:
-    { store: Store, routingWaitMs?: number, proxyStartWaitMs?: number }
+    { store, routingWaitMs, proxyStartWaitMs, unknownContextWaitMs }:
+    {
+      store: Store
+      routingWaitMs?: number
+      proxyStartWaitMs?: number
+      unknownContextWaitMs?: number
+    }
   ) {
     this.store = store
     this.routingWaitMs = routingWaitMs ?? ROUTING_WAIT_MS
     this.proxyStartWaitMs = proxyStartWaitMs ?? PROXY_START_WAIT_MS
+    this.unknownContextWaitMs = unknownContextWaitMs ?? UNKNOWN_CONTEXT_WAIT_MS
+  }
+
+  /** Whether the store holds routing the app pushed, or a final seed. */
+  private isLive (): boolean {
+    return this.store.isReady() && !this.store.isProvisional()
   }
 
   /**
@@ -156,8 +184,36 @@ export default class BackgroundMain {
     return true
   }
 
+  /**
+   * Waits until the rules a navigation in [contextId] is judged by are
+   * decided: those of live routing, and for an isolated context those of a
+   * snapshot that names it. False when they are not decided in time.
+   */
+  private async awaitNavigationRules (contextId: string): Promise<boolean> {
+    return await this.awaitSnapshotUntil(
+      Date.now() + this.routingWaitMs,
+      () => this.isLive()
+    ) && (!isIsolatedContextId(contextId) || await this.awaitSnapshotUntil(
+      Date.now() + this.unknownContextWaitMs,
+      () => this.store.isContextKnown(contextId)
+    ))
+  }
+
+  /**
+   * Whether a request with [tabId] belongs to a tab: Gecko gives none (no id,
+   * or a negative one) to its own traffic and to a worker's.
+   */
+  private static ofTab (tabId?: number): tabId is number {
+    return tabId !== undefined && tabId > -1
+  }
+
+  /**
+   * The tab [tabId] names, null for a request of no tab ([ofTab]) and when
+   * the lookup failed: the tab closed meanwhile, or the tabs API does not
+   * know it (yet).
+   */
   private async tabForRequest(tabId?: number): Promise<browser.tabs.Tab | null> {
-    if (tabId === undefined || tabId <= -1) {
+    if (!BackgroundMain.ofTab(tabId)) {
       return null
     }
 
@@ -166,6 +222,20 @@ export default class BackgroundMain {
     } catch (e) {
       return null
     }
+  }
+
+  /**
+   * The routing context a request runs in, as both request paths read it: the
+   * tab's cookie store, else the request's own (a tab lookup that failed, or a
+   * tab that surfaces `''`), else the general context, which is also how
+   * Gecko's own contextless traffic is routed.
+   *
+   * `||` (not `??`) so an empty-string cookieStoreId on the tab falls back to
+   * the request's: some extension code paths surface `''` for tabs without an
+   * explicit container assignment.
+   */
+  private contextIdFor (tab: browser.tabs.Tab | null, requestCookieStoreId?: string): string {
+    return this.contextIdFromCookieStoreId(tab?.cookieStoreId || requestCookieStoreId) ?? 'general'
   }
 
   private contextIdFromCookieStoreId(cookieStoreId?: string): string | null {
@@ -231,10 +301,7 @@ export default class BackgroundMain {
       // reason. So nothing at all is resolved until the live snapshot lands —
       // what the seed buys is not a faster answer but a *fail-closed* one, and
       // that it already provides by making the store ready.
-      if (!await this.awaitSnapshotUntil(
-        unknownRoutingDeadline,
-        () => this.store.isReady() && !this.store.isProvisional(),
-      )) {
+      if (!await this.awaitSnapshotUntil(unknownRoutingDeadline, () => this.isLive())) {
         return [emergencyBreak]
       }
 
@@ -243,19 +310,29 @@ export default class BackgroundMain {
       // request that spent its patience waiting for routing to exist has not
       // yet spent any waiting for a backend to come up.
       let proxyStartDeadline: number | undefined
+      // Opened once live routing does not know this isolated context, for the
+      // same reason.
+      let unknownContextDeadline: number | undefined
 
       const tab = await this.tabForRequest(requestDetails.tabId)
-      // `||` (not `??`) so an empty-string cookieStoreId on the tab falls
-      // back to the request's cookieStoreId. Some extension code paths
-      // surface `''` for tabs without an explicit container assignment,
-      // which `??` would treat as a real value and stop the fallback.
-      const cookieStoreId = (tab?.cookieStoreId || requestDetails.cookieStoreId)
       // Requests that belong to no tab and carry no cookie store — Gecko's own
       // background traffic — follow the general routing policy. Exempting them
       // would quietly punch a hole through a global proxy.
-      const contextId = this.contextIdFromCookieStoreId(cookieStoreId) ?? 'general'
+      const contextId = this.contextIdFor(tab, requestDetails.cookieStoreId)
 
       for (;;) {
+        if (!this.store.isContextKnown(contextId)) {
+          // An isolated context the app has not named yet: neither direct nor
+          // the general route, which its container may not take. Wait for the
+          // snapshot that names it, re-resolving on each one; block if none
+          // does in time.
+          unknownContextDeadline ??= Date.now() + this.unknownContextWaitMs
+          if (!await this.store.awaitSnapshot(unknownContextDeadline - Date.now())) {
+            return [emergencyBreak]
+          }
+          continue
+        }
+
         const proxies = this.store.getProxiesForContainer(contextId)
         if (proxies === null) {
           // The snapshot resolves this context to no proxy: an explicit direct
@@ -319,10 +396,22 @@ export default class BackgroundMain {
   }
 
   async onBeforeRequest(options: _OnBeforeRequestDetails, port: browser.runtime.Port): Promise<browser.webRequest.BlockingResponse> {
-    const tab = (options.tabId > -1) ? (await browser.tabs.get(options.tabId)) : null
+    if (options.frameId !== 0) {
+      return {}
+    }
 
-    if (options.frameId !== 0 || tab === null) {
-      return {};
+    const ofTab = BackgroundMain.ofTab(options.tabId)
+    let tab = await this.tabForRequest(options.tabId)
+    let cookieStoreId = this.contextIdFor(tab, options.cookieStoreId)
+    const isolated = isIsolatedContextId(cookieStoreId)
+
+    // A navigation of no tab is left alone, as it always was, unless it runs
+    // in an isolated context. One of a tab whose lookup failed is a tab's all
+    // the same, and is judged by the request's own cookie store: left alone,
+    // a lookup that failed would take it past a strict rule or an
+    // assignment.
+    if (!ofTab && !isolated) {
+      return {}
     }
 
     let startUrl = this.requestStartUrls.get(options.requestId)
@@ -339,15 +428,49 @@ export default class BackgroundMain {
       return {};
     }
 
-    let cookieStoreId: string
-
-    if (tab.cookieStoreId?.startsWith(containerIdentifier) === true) {
-      cookieStoreId = tab.cookieStoreId.substring(containerIdentifier.length)
-    } else if (tab.cookieStoreId === privateIdentifier) {
-      // Handle private tabs - use 'private' as identifier
-      cookieStoreId = 'private'
-    } else {
-      cookieStoreId = 'general'
+    // A private tab is never strict and loads every site, whatever the
+    // snapshot says, so it waits for none.
+    if (cookieStoreId !== 'private') {
+      // The rules a navigation is judged by — site assignments and strict
+      // rules — are those of the live snapshot, not of a provisional seed:
+      // that is last run's routing, which the app has not confirmed, and
+      // judged by it a site the user assigned elsewhere since would load, or
+      // one now allowed would be cancelled and reopened. An empty store has
+      // none at all. So a navigation waits for live routing as the proxy
+      // request does ([onRequest]), with the same budget; a final seed, in a
+      // process no app half will push to, is live already.
+      //
+      // An isolated context's rules — its strict rule, which assignments
+      // count as its own — are moreover only in a snapshot that names it, not
+      // in one from before its tab was opened, so it waits for that one too.
+      //
+      // Cancelled without a report when they do not come in time: nothing was
+      // decided about the site, so there is nothing to reopen it in, and a
+      // report would read as a block the user can act on.
+      const waited = !this.isLive() ||
+        (isolated && !this.store.isContextKnown(cookieStoreId))
+      if (!await this.awaitNavigationRules(cookieStoreId)) {
+        return { cancel: true }
+      }
+      // What the tab shows and whether it is highlighted may have changed
+      // while this waited, and a tab the lookup did not find may be known by
+      // now.
+      if (ofTab && (tab === null || waited || isolated)) {
+        const unread = tab === null
+        tab = await this.tabForRequest(options.tabId) ?? tab
+        // A tab found only now runs in its own cookie store, which the
+        // request need not name: judged by the request's (the general
+        // context when it names none), a site its container's rules refuse
+        // would load. An isolated one waits for the snapshot naming it, as
+        // above.
+        if (unread && tab !== null) {
+          cookieStoreId = this.contextIdFor(tab, options.cookieStoreId)
+          if (cookieStoreId !== 'private' &&
+            !await this.awaitNavigationRules(cookieStoreId)) {
+            return { cancel: true }
+          }
+        }
+      }
     }
 
     // Private tabs are never strict. For other tabs, strict enforcement is
@@ -360,7 +483,13 @@ export default class BackgroundMain {
     // matters for the highlighted tab. A cancelled one is reported for every
     // tab: the app reopens it in its assigned container or says it was
     // blocked, and a background tab nobody hears about stays blank.
+    //
+    // Only for a navigation of a known tab: native finds the navigation to
+    // reopen or report by the tab, and a report it cannot place would be lost
+    // or, worse, placed on another navigation. One whose tab still cannot be
+    // read is cancelled without one.
     const report = (blocked: boolean, strict: boolean): void => {
+      if (tab === null) return
       if (!blocked && !tab.highlighted) return
 
       port.postMessage({

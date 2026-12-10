@@ -10,6 +10,7 @@ import eu.weblibre.flutter_mozilla_components.feature.ContainerProxyFeature
 import eu.weblibre.flutter_mozilla_components.feature.RoutingDemand
 import eu.weblibre.flutter_mozilla_components.feature.RoutingDemands
 import eu.weblibre.flutter_mozilla_components.feature.awaitResult
+import eu.weblibre.flutter_mozilla_components.pigeons.FlutterError
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoContainerProxyApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoProxyRoutingSnapshot
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoProxyRoutingStatus
@@ -24,6 +25,9 @@ import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** The Pigeon error code a push to a disposed instance is refused with. */
+internal const val CONTAINER_PROXY_DISPOSED = "disposed"
+
 class GeckoContainerProxyApiImpl(
     /**
      * Owns the pending routing-demand waits, so [dispose] can cancel them.
@@ -32,16 +36,37 @@ class GeckoContainerProxyApiImpl(
      */
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 ) : GeckoContainerProxyApi {
+    /**
+     * Set when the isolate this instance answered stopped: a hot restart
+     * installs a new instance, and an engine's teardown detaches this one.
+     */
+    @Volatile
+    private var disposed = false
+
     fun dispose() {
+        disposed = true
         scope.cancel()
     }
 
-    override suspend fun applySnapshot(snapshot: GeckoProxyRoutingSnapshot): Long =
-        awaitResult({
+    /**
+     * Refused once [dispose]d. Pigeon runs this in a coroutine of its own on
+     * the main thread, so a push the stopped isolate made just before can
+     * still start after the teardown put the seed on the extension: it would
+     * install the endpoints that died with that isolate, stamped as the
+     * current app half's, and the extension would confirm them. Checked on
+     * the main thread, where [dispose] runs, in the same step that hands the
+     * snapshot over.
+     */
+    override suspend fun applySnapshot(snapshot: GeckoProxyRoutingSnapshot): Long {
+        if (disposed) {
+            throw FlutterError(CONTAINER_PROXY_DISPOSED, "The app half that pushed this has stopped")
+        }
+        return awaitResult({
             ContainerProxyFeature.applySnapshot(snapshot.toJson(), snapshot.generation, it)
         }) {
             snapshot.generation
         }
+    }
 
     override suspend fun healthcheck(): Boolean =
         awaitResult({ ContainerProxyFeature.scheduleRequestWithResponse("healthcheck", Unit, it) }) { result ->
@@ -85,6 +110,10 @@ class GeckoContainerProxyApiImpl(
             // `provisional`, which says the whole snapshot is about to be
             // replaced; see ContainerProxyFeature.seedAwaitsPush.
             put("awaitingProxies", JSONArray(awaitingProxyIds))
+            put("knownIsolationContexts", JSONArray(knownIsolationContexts))
+            // Not the extension's: what a seed filed from this snapshot leaves
+            // out of the known ones (ContainerProxyFeature.toSeed).
+            put("heldIsolationContexts", JSONArray(heldIsolationContexts))
         }
     }
 

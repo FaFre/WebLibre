@@ -127,6 +127,10 @@
   "@tabs_deleteContainerFreezeStateUnknown": {
     "description": "Short message at the bottom of the screen when deleting a container stopped before anything was closed or deleted, because WebLibre could not read its record of which containers are frozen (\"Freeze\" stops a container's background activity until it is resumed). Without it, the app does not know which site data belongs to the container. The container is still there; deleting it again tries again."
   },
+  "tabs_deleteContainerWindowsUnknown": "The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.",
+  "@tabs_deleteContainerWindowsUnknown": {
+    "description": "Short message at the bottom of the screen when deleting a container stopped before anything was closed or deleted, because WebLibre could not read its record of which web apps (installed sites opened in their own window) and custom tabs (links from other apps opened in a WebLibre window) still use isolated storage of the container. Deleting it then could leave such a window running without the container's connection settings. The container is still there; deleting it again tries again."
+  },
   "tabs_deleteContainerSiteDataPending": "Container deleted; site-data cleanup pending",
   "@tabs_deleteContainerSiteDataPending": {
     "description": "Short message at the bottom of the screen after a frozen container was deleted but its site data (cookies, sign-ins, offline data, notification subscriptions) could not be deleted yet. That data stays blocked from running and the app tries again at every start."

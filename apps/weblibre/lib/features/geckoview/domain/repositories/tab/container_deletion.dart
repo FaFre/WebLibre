@@ -25,10 +25,14 @@ import 'package:weblibre/features/geckoview/domain/entities/tab_close_result.dar
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/domain/repositories/tab/owned_isolation_groups.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab/tab_close_lock.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab/tab_locks.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_holds.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
+import 'package:weblibre/features/web_push/domain/providers.dart';
 
 part 'container_deletion.g.dart';
 
@@ -89,6 +93,10 @@ class ContainerDeletion extends _$ContainerDeletion {
     String containerId, {
     bool deleteSiteData = false,
   }) async {
+    // A tab an earlier Dart run opened into it is filed there first, to be
+    // closed with its tabs. Checked again under the reservation, which no
+    // filing gets past.
+    await ref.read(pendingIsolationContextsProvider.notifier).settleOpens();
     final result = await ref
         .read(containerMembershipGateProvider.notifier)
         .whileDeleting(
@@ -255,17 +263,34 @@ class ContainerDeletion extends _$ContainerDeletion {
   }) async {
     final db = ref.read(tabDatabaseProvider);
     final gate = ref.read(containerMembershipGateProvider.notifier);
-    final contextIds = {
-      ?contextId,
+    final groups = {
       ...await db.tabDao.isolationContextIdsOnlyInContainer(containerId),
       for (final owned in gate.contextsOwnedBy(containerId))
         if (await db.tabDao.tabsInIsolationGroup(owned).getSingle() == 0) owned,
-    }.toList();
+    }..remove(contextId);
+    // Not a group a tab the user moved out of the container runs in before
+    // its tab mode arrived: shared, as its rows say once that does, and left
+    // to the rows like a group they show shared, its tab where the user put
+    // it. Not the container's own storage, which a move out of reopens the
+    // tab from (`TabDataRepository.assignContainer`).
+    final contextIds = [
+      ?contextId,
+      ...await groupsOnlyInContainerAsRun(
+        db.tabDao,
+        _tabsService,
+        containerId,
+        groups,
+        heldFor: await readHeldContexts(
+          ref.read(isolationHoldsProvider.notifier),
+        ),
+      ),
+    ];
     // Native deletes the data of every context it records for the container
     // (D28). After a damaged registry, an isolation group tabs of two
-    // containers share is restored under one of them only (5.6): deleted
-    // with it, its data would go while the other's tabs still use it.
-    // Resumed first, the container holds nothing, and the group stays theirs.
+    // containers share is restored under one of them only (5.6), and a moved
+    // tab can run in one it records (above): deleted with it, its data would
+    // go while the other's tabs still use it. Resumed first, the container
+    // holds nothing, and the group stays theirs.
     if (gate
         .contextsHolding(containerId)
         .any((held) => !contextIds.contains(held))) {
@@ -279,19 +304,68 @@ class ContainerDeletion extends _$ContainerDeletion {
     // and before it has a row. A container sharing the default cookie store
     // has no context of its own; its windows are known once their event
     // arrives (`TabRepository.handleTabAdded`).
+    //
+    // And the windows of the notification clicks held into it
+    // ([PendingIsolationContexts.endClickWindowsOf]), its tabs whether their
+    // rows have arrived or not: one in a group with no tab left runs in no
+    // context of the above.
+    var clickWindows = const <String>{};
     Future<Set<String>> currentTabs() async => {
       ...await _members(containerId),
       for (final id in contextIds) ...await _tabsService.getTabIdsInContext(id),
       ...gate.tabsOpenedDuringDeletion(containerId),
+      ...clickWindows,
     };
 
     // A custom tab or web app window is no tab: closing the tabs never
     // reaches it (D18).
     // Every context native restricts for it counts: a frozen one is deleted
-    // with it (D28).
+    // with it (D28). So does every context held for it: an isolated Custom
+    // Tab's has no row and no record, only the hold that gives it the
+    // container's route (`TabRepository.openIsolatedCustomTab`), and deleted
+    // under it the window would go on over the general route. Read once
+    // native's holds are, an earlier Dart run's included, or not at all. One
+    // being opened holds the gate, so none starts during the checks.
+    final Map<String, Set<String>> held;
+    try {
+      // A tab an earlier Dart run opened into it whose row still names
+      // another container, or one opened into another whose row names this
+      // one, makes it wait: the deletion would leave the first running on
+      // another route, or close the second. Done once its filing can be,
+      // which looks again when what kept it ends. A notification click held
+      // into it opens no window from now on: it would run on in the deleted
+      // container's storage, routed the general way, the site data kept or
+      // not. Nor one delivered in its own storage, which has no hold to
+      // refuse it: kept, that storage goes the general way, which may carry
+      // the same proxies. No tap is delivered into the container meanwhile:
+      // its delivery holds the gate (`WebNotificationClickService`).
+      final prepared = await ref
+          .read(pendingIsolationContextsProvider.notifier)
+          .prepareOperationOn(containerId, (pairs) async => pairs);
+      if (prepared == null) return const ContainerDeletionWaitForOperation();
+      held = prepared.read;
+      clickWindows = prepared.clickWindows.keys.toSet();
+      // Bounded like the holds' calls: the deletion holds the container
+      // and the close lock meanwhile, and a reply that never comes leaves
+      // it to refuse, the container as it was.
+      await ref
+          .read(pushServiceProvider)
+          .endNotificationWindows(contextIds)
+          .timeout(ref.read(isolationHoldsTimeoutsProvider).reply);
+    } catch (e, st) {
+      logger.w(
+        'Could not read the isolation holds, or end the notification windows, '
+        'to delete $containerId',
+        error: e,
+        stackTrace: st,
+      );
+      return const ContainerDeletionWindowsUnknown();
+    }
     final windowContextIds = {
       ...contextIds,
       ...gate.contextsOwnedBy(containerId),
+      for (final MapEntry(key: reserved, value: containerIds) in held.entries)
+        if (containerIds.contains(containerId)) reserved,
     }.toList();
     if (windowContextIds.isNotEmpty &&
         (await _tabsService.getCustomTabIdsInContexts(

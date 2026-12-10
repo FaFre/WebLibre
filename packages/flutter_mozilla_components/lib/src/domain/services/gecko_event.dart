@@ -20,11 +20,15 @@ typedef IconUpdateEvent = ({String url, Uint8List bytes});
 typedef ThumbnailEvent = ({String tabId, Uint8List? bytes});
 typedef FindResultsEvent = ({String tabId, List<FindResultState> results});
 typedef LongPressEvent = ({String tabId, HitResult hitResult});
+
+/// [notificationWindow] is set for the page a notification click's service
+/// worker opened, with where native's approval of the click put it; null for
+/// any other tab.
 typedef TabAddedEvent = ({
   String tabId,
   String? parentId,
   String? contextId,
-  bool openedByServiceWorker,
+  NotificationWindowFiling? notificationWindow,
 });
 
 /// A freeze's teardown progress (barrier 4): [done] of [total] tabs.
@@ -374,13 +378,13 @@ class GeckoEventService extends GeckoStateEvents {
     String tabId,
     String? parentId,
     String? contextId,
-    bool openedByServiceWorker,
+    NotificationWindowFiling? notificationWindow,
   ) async {
     _tabAddedSubject.addWhenMoreRecent(sequence, null, (
       tabId: tabId,
       parentId: parentId,
       contextId: contextId,
-      openedByServiceWorker: openedByServiceWorker,
+      notificationWindow: notificationWindow,
     ));
   }
 

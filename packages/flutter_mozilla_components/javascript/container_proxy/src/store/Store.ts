@@ -75,6 +75,16 @@ function fillInDefaults(proxy: Partial<ProxyDao>): ProxyDao {
   return proxy as ProxyDao
 }
 
+/**
+ * The prefix of an isolated tab's context id, as the app generates it
+ * (`isolation_context.dart`).
+ */
+const isolatedContextPrefix = 'iso1_'
+
+export function isIsolatedContextId (contextId: string): boolean {
+  return contextId.startsWith(isolatedContextPrefix)
+}
+
 interface WildcardAssignment {
   protocol: string
   hostSuffix: string
@@ -126,6 +136,17 @@ export interface RoutingSnapshot {
    * decision, including relations naming a proxy that is *not* in this list.
    */
   awaitingProxies?: string[]
+
+  /**
+   * The isolated contexts whose policy this snapshot decided: their
+   * membership, assignments and overrides are in it. An isolated context it
+   * does not list is unknown, which is neither direct nor the general route
+   * (see `shared/routing/README.md`): its requests wait for a snapshot that
+   * lists it, and are blocked if none does in time.
+   *
+   * Absent from a seed filed before the list existed, which knows none.
+   */
+  knownIsolationContexts?: string[]
 }
 
 export class Store {
@@ -145,6 +166,9 @@ export class Store {
 
   /** See [RoutingSnapshot.awaitingProxies]. */
   private awaitingProxies: Set<string> = new Set<string>()
+
+  /** See [RoutingSnapshot.knownIsolationContexts]. */
+  private knownIsolationContexts: Set<string> = new Set<string>()
 
   /**
    * Resolvers waiting for the next snapshot, see [awaitSnapshot].
@@ -192,6 +216,16 @@ export class Store {
 
   getGeneration(): number | null {
     return this.generation
+  }
+
+  /**
+   * Whether the applied snapshot decided [contextId]'s policy. Every context
+   * but an isolated one is decided by any snapshot; an isolated one only by a
+   * snapshot that lists it ([RoutingSnapshot.knownIsolationContexts]).
+   */
+  isContextKnown (contextId: string): boolean {
+    if (!isIsolatedContextId(contextId)) return true
+    return this.knownIsolationContexts.has(contextId)
   }
 
   /**
@@ -255,6 +289,7 @@ export class Store {
     this.generation = snapshot.generation
     this.provisional = snapshot.provisional === true
     this.awaitingProxies = new Set(snapshot.awaitingProxies ?? [])
+    this.knownIsolationContexts = new Set(snapshot.knownIsolationContexts ?? [])
 
     // Last, so a waiter that resumes here reads the whole new state.
     this.wakeSnapshotWaiters()
@@ -364,7 +399,7 @@ export class Store {
    * difference between "no explicit relation" (undefined, may inherit) and
    * "explicit direct connection" ([]).
    */
-  private getEffectiveRelation(contextId: string): string[] | undefined {
+  getEffectiveRelation(contextId: string): string[] | undefined {
     if (this.hasRelation(contextId)) {
       return this.relations[contextId]
     }
@@ -374,9 +409,17 @@ export class Store {
     return undefined
   }
 
-  private getEffectiveDirectScope(contextId: string): string | undefined {
-    if (this.hasRelation(contextId) && this.relations[contextId].length === 0) {
-      return this.directRelationScopes[contextId] ?? contextId
+  /**
+   * The scope [contextId]'s direct connection counts as for site assignments:
+   * its own when its own relation is direct, else the general one's when that
+   * is direct and [contextId] inherits it, as [getEffectiveRelation] decides.
+   * Undefined when it is not direct.
+   */
+  getEffectiveDirectScope(contextId: string): string | undefined {
+    if (this.hasRelation(contextId)) {
+      return this.relations[contextId].length === 0
+        ? this.directRelationScopes[contextId] ?? contextId
+        : undefined
     }
     if (contextId !== 'private' &&
       this.hasRelation('general') &&

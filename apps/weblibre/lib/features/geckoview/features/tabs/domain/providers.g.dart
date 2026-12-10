@@ -1526,7 +1526,7 @@ final class ContainerAutoFreezeSchedulesProvider
 }
 
 String _$containerAutoFreezeSchedulesHash() =>
-    r'5514d83202afab967298ffa6f8a88108edf20d30';
+    r'8a50dee10bb48ce4fe1b7712903b5465eef6b22b';
 
 /// Whether [tabId]'s "Keep awake" changes anything now (D30): the tab is
 /// kept awake, and automatic sleep is on or its container freezes
@@ -2536,71 +2536,195 @@ final class WatchStrictContextAssignmentsProvider
 String _$watchStrictContextAssignmentsHash() =>
     r'8c14fe9f3497f55df63fa8e71c176baeb1e2d3cf';
 
-/// Watches distinct (isolationContextId, containerId) pairs for isolated tabs
-/// assigned to containers. Used by ProxySettingsReplication to manage proxy
-/// aliases for isolated contexts.
-///
-/// Returns a map from isolation context ID to the set of container IDs it
-/// appears in. An isolation context needs an explicit routing alias if any
-/// associated container has a proxy connection or bypasses global routing.
+/// Every isolated tab's context and container as its row has them, and
+/// whether the user chose that container after the tab's open
+/// (`TabDao.isolatedMemberships`), ordered by tab. The routing snapshots read
+/// the containers of each isolation context from these
+/// ([isolatedContextContainerMapProvider]).
 
-@ProviderFor(watchIsolatedContextContainerMap)
-final watchIsolatedContextContainerMapProvider =
-    WatchIsolatedContextContainerMapProvider._();
+@ProviderFor(watchIsolatedTabMemberships)
+final watchIsolatedTabMembershipsProvider =
+    WatchIsolatedTabMembershipsProvider._();
 
-/// Watches distinct (isolationContextId, containerId) pairs for isolated tabs
-/// assigned to containers. Used by ProxySettingsReplication to manage proxy
-/// aliases for isolated contexts.
-///
-/// Returns a map from isolation context ID to the set of container IDs it
-/// appears in. An isolation context needs an explicit routing alias if any
-/// associated container has a proxy connection or bypasses global routing.
+/// Every isolated tab's context and container as its row has them, and
+/// whether the user chose that container after the tab's open
+/// (`TabDao.isolatedMemberships`), ordered by tab. The routing snapshots read
+/// the containers of each isolation context from these
+/// ([isolatedContextContainerMapProvider]).
 
-final class WatchIsolatedContextContainerMapProvider
+final class WatchIsolatedTabMembershipsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<Map<String, Set<String>>>,
-          Map<String, Set<String>>,
-          Stream<Map<String, Set<String>>>
+          AsyncValue<List<IsolatedTabMembership>>,
+          List<IsolatedTabMembership>,
+          Stream<List<IsolatedTabMembership>>
         >
     with
-        $FutureModifier<Map<String, Set<String>>>,
-        $StreamProvider<Map<String, Set<String>>> {
-  /// Watches distinct (isolationContextId, containerId) pairs for isolated tabs
-  /// assigned to containers. Used by ProxySettingsReplication to manage proxy
-  /// aliases for isolated contexts.
-  ///
-  /// Returns a map from isolation context ID to the set of container IDs it
-  /// appears in. An isolation context needs an explicit routing alias if any
-  /// associated container has a proxy connection or bypasses global routing.
-  WatchIsolatedContextContainerMapProvider._()
+        $FutureModifier<List<IsolatedTabMembership>>,
+        $StreamProvider<List<IsolatedTabMembership>> {
+  /// Every isolated tab's context and container as its row has them, and
+  /// whether the user chose that container after the tab's open
+  /// (`TabDao.isolatedMemberships`), ordered by tab. The routing snapshots read
+  /// the containers of each isolation context from these
+  /// ([isolatedContextContainerMapProvider]).
+  WatchIsolatedTabMembershipsProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'watchIsolatedContextContainerMapProvider',
+        name: r'watchIsolatedTabMembershipsProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$watchIsolatedContextContainerMapHash();
+  String debugGetCreateSourceHash() => _$watchIsolatedTabMembershipsHash();
 
   @$internal
   @override
-  $StreamProviderElement<Map<String, Set<String>>> $createElement(
+  $StreamProviderElement<List<IsolatedTabMembership>> $createElement(
     $ProviderPointer pointer,
   ) => $StreamProviderElement(pointer);
 
   @override
-  Stream<Map<String, Set<String>>> create(Ref ref) {
-    return watchIsolatedContextContainerMap(ref);
+  Stream<List<IsolatedTabMembership>> create(Ref ref) {
+    return watchIsolatedTabMemberships(ref);
   }
 }
 
-String _$watchIsolatedContextContainerMapHash() =>
-    r'9ceb254fc38999071a92e1446d7e2aec434205df';
+String _$watchIsolatedTabMembershipsHash() =>
+    r'fe86d2648d32432f53a3644ac3b1a51312c67c45';
+
+/// The containers of each isolation context, by its tabs: what
+/// ProxySettingsReplication routes an isolated tab's context by, and what its
+/// app-link protection and the app-link overrides go by. An isolation context
+/// needs an explicit routing alias if any associated container has a proxy
+/// connection or bypasses global routing.
+///
+/// A tab an open created that native still holds the context for counts in
+/// the container that open named until it is filed there or the user chose
+/// its container ([isolationMembershipOf]): the tab list's reconciliation
+/// files one whose open an earlier Dart run did not see through with its
+/// opener, and `PendingIsolationContexts` files it back. Derived here, from
+/// the tabs and the holds as they are now, so no snapshot is computed from one
+/// without the other.
+///
+/// Loading until the tabs are read; their holds count once native's are.
+
+@ProviderFor(IsolatedContextContainerMap)
+final isolatedContextContainerMapProvider =
+    IsolatedContextContainerMapProvider._();
+
+/// The containers of each isolation context, by its tabs: what
+/// ProxySettingsReplication routes an isolated tab's context by, and what its
+/// app-link protection and the app-link overrides go by. An isolation context
+/// needs an explicit routing alias if any associated container has a proxy
+/// connection or bypasses global routing.
+///
+/// A tab an open created that native still holds the context for counts in
+/// the container that open named until it is filed there or the user chose
+/// its container ([isolationMembershipOf]): the tab list's reconciliation
+/// files one whose open an earlier Dart run did not see through with its
+/// opener, and `PendingIsolationContexts` files it back. Derived here, from
+/// the tabs and the holds as they are now, so no snapshot is computed from one
+/// without the other.
+///
+/// Loading until the tabs are read; their holds count once native's are.
+final class IsolatedContextContainerMapProvider
+    extends
+        $NotifierProvider<
+          IsolatedContextContainerMap,
+          AsyncValue<Map<String, Set<String>>>
+        > {
+  /// The containers of each isolation context, by its tabs: what
+  /// ProxySettingsReplication routes an isolated tab's context by, and what its
+  /// app-link protection and the app-link overrides go by. An isolation context
+  /// needs an explicit routing alias if any associated container has a proxy
+  /// connection or bypasses global routing.
+  ///
+  /// A tab an open created that native still holds the context for counts in
+  /// the container that open named until it is filed there or the user chose
+  /// its container ([isolationMembershipOf]): the tab list's reconciliation
+  /// files one whose open an earlier Dart run did not see through with its
+  /// opener, and `PendingIsolationContexts` files it back. Derived here, from
+  /// the tabs and the holds as they are now, so no snapshot is computed from one
+  /// without the other.
+  ///
+  /// Loading until the tabs are read; their holds count once native's are.
+  IsolatedContextContainerMapProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'isolatedContextContainerMapProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$isolatedContextContainerMapHash();
+
+  @$internal
+  @override
+  IsolatedContextContainerMap create() => IsolatedContextContainerMap();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncValue<Map<String, Set<String>>> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<AsyncValue<Map<String, Set<String>>>>(value),
+    );
+  }
+}
+
+String _$isolatedContextContainerMapHash() =>
+    r'e53c7b9924f074b33dff79e2a42f091c62c8d111';
+
+/// The containers of each isolation context, by its tabs: what
+/// ProxySettingsReplication routes an isolated tab's context by, and what its
+/// app-link protection and the app-link overrides go by. An isolation context
+/// needs an explicit routing alias if any associated container has a proxy
+/// connection or bypasses global routing.
+///
+/// A tab an open created that native still holds the context for counts in
+/// the container that open named until it is filed there or the user chose
+/// its container ([isolationMembershipOf]): the tab list's reconciliation
+/// files one whose open an earlier Dart run did not see through with its
+/// opener, and `PendingIsolationContexts` files it back. Derived here, from
+/// the tabs and the holds as they are now, so no snapshot is computed from one
+/// without the other.
+///
+/// Loading until the tabs are read; their holds count once native's are.
+
+abstract class _$IsolatedContextContainerMap
+    extends $Notifier<AsyncValue<Map<String, Set<String>>>> {
+  AsyncValue<Map<String, Set<String>>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<Map<String, Set<String>>>,
+              AsyncValue<Map<String, Set<String>>>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<Map<String, Set<String>>>,
+                AsyncValue<Map<String, Set<String>>>
+              >,
+              AsyncValue<Map<String, Set<String>>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 /// Whether the site [tabId] shows is assigned to a container. Keyed by tab, so
 /// a menu opened for a tab other than the selected one asks about its own.

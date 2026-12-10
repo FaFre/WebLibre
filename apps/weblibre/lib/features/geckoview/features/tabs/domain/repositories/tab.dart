@@ -17,8 +17,12 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
+
+import 'package:collection/collection.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:synchronized/synchronized.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_close_result.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
@@ -29,6 +33,7 @@ import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/providers/split_view.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/entities/opened_container_filing.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/tab_summary.dart';
@@ -36,12 +41,28 @@ import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/tab_parent_change.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
 part 'tab.g.dart';
 
 @Riverpod(keepAlive: true)
 class TabDataRepository extends _$TabDataRepository {
+  /// Held by every change that can take a tab out of its container, and by
+  /// [whileNoTabMoves]: a move ([_whileMoving]), and a new parent, which takes
+  /// the tab and its subtree into the parent's container ([reorderTabs],
+  /// [setTabParent]). Reentrant: a move that reopens its tab runs other
+  /// repository code inside it.
+  final _moves = Lock(reentrant: true);
+
+  /// Runs [action] while no tab moves between containers: for a step that
+  /// must find a container's tabs still in it when it acts on them, such as
+  /// closing them to reopen them there
+  /// (`TabRepository.closeAndReopenContainerTabs`). An isolated tab keeps
+  /// its id when it moves.
+  Future<T> whileNoTabMoves<T>(Future<T> Function() action) =>
+      _moves.synchronized(action);
+
   /// Moves [tabId] into [targetContainer].
   ///
   /// A move between containers with different cookie storage recreates the
@@ -86,10 +107,13 @@ class TabDataRepository extends _$TabDataRepository {
 
     // Isolated tabs: always do DB-only assignment (never recreate/recontext)
     if (tabState != null && tabState.tabMode is IsolatedTabMode) {
-      await ref
-          .read(tabDatabaseProvider)
-          .tabDao
-          .assignContainer(tabId, containerId: targetContainer.id);
+      await _recordingChoices(
+        () => [tabId],
+        () => ref
+            .read(tabDatabaseProvider)
+            .tabDao
+            .assignContainer(tabId, containerId: targetContainer.id),
+      );
       return ContainerMoveResult.moved;
     }
 
@@ -177,10 +201,13 @@ class TabDataRepository extends _$TabDataRepository {
 
     // Isolated tabs: always do DB-only unassignment (never recreate/recontext)
     if (tabState != null && tabState.tabMode is IsolatedTabMode) {
-      await ref
-          .read(tabDatabaseProvider)
-          .tabDao
-          .assignContainer(tabId, containerId: null);
+      await _recordingChoices(
+        () => [tabId],
+        () => ref
+            .read(tabDatabaseProvider)
+            .tabDao
+            .assignContainer(tabId, containerId: null),
+      );
       return ContainerMoveResult.moved;
     }
 
@@ -243,19 +270,129 @@ class TabDataRepository extends _$TabDataRepository {
   /// Runs [move] of [tabId] into [targetId] holding change reservations on
   /// the containers it leaves and joins: a deletion of either neither starts
   /// meanwhile nor lets the move start, and neither may be frozen or being
-  /// frozen or resumed (D19, [ContainerMembershipGate]). A move that reopens
-  /// the tab does so inside them.
+  /// frozen or resumed (D19, [ContainerMembershipGate]), nor have its data
+  /// still being deleted past a clear's bound
+  /// ([ContainerMembershipGate.holdClearing]). A move that reopens the
+  /// tab does so inside them.
   ///
   /// [move] gets the container the tab is in, read under the reservations.
   /// The one reserved had to be read before them: if the tab left it
-  /// meanwhile, the reservations are taken again for where it is now.
+  /// meanwhile, the reservations are taken again for where it is now. One
+  /// move at a time, and none during [whileNoTabMoves].
   Future<ContainerMoveResult> _whileMoving(
+    String tabId,
+    String? targetId,
+    Future<ContainerMoveResult> Function(ContainerData? current) move,
+  ) => _moves.synchronized(() => _whileMovingUnlocked(tabId, targetId, move));
+
+  /// Runs [move], a change of container the user asked for, recording in its
+  /// transaction which of the tabs [movingTabIds] lists it took to another
+  /// container, of those whose open an earlier Dart run did not see through
+  /// (`TabDao.recordingContainerChoices`): the move decides their container
+  /// from now on, not the container their open named, in a later Dart run
+  /// too. Reads nothing for other tabs, usually all of them
+  /// ([PendingIsolationContexts.watchesMoves]).
+  Future<T> _recordingChoices<T>(
+    FutureOr<Iterable<String>> Function() movingTabIds,
+    Future<T> Function() move,
+  ) async {
+    final pending = ref.read(pendingIsolationContextsProvider.notifier);
+    if (!pending.watchesMoves()) return await move();
+    final tabIds = await pending.watchedAmong(await movingTabIds());
+    return await ref
+        .read(tabDatabaseProvider)
+        .tabDao
+        .recordingContainerChoices(tabIds, move);
+  }
+
+  /// Files isolated tab [tabId], whose open native holds [contextId] for, in
+  /// [containerId], the container that open named, with what the engine
+  /// opened from it, unless the user chose its container since
+  /// ([TabDao.fileInOpenedContainer]); a tab of another open, [boundaries],
+  /// goes by that one. Not a move the user asked for, but
+  /// held to what one is: one at a time with them, and refused while a
+  /// container it takes tabs out of or into is being deleted or frozen. What
+  /// the engine opened can be in another container than the tab, and the tab
+  /// need not have a row any more, so every container the tabs are in is
+  /// reserved, read again under the reservations.
+  Future<OpenedContainerFiling> fileInOpenedContainer(
+    String tabId,
+    String contextId,
+    String containerId, {
+    Iterable<String> boundaries = const [],
+  }) => _moves.synchronized(() async {
+    final tabDao = ref.read(tabDatabaseProvider).tabDao;
+    try {
+      return await _whileContainersHold(
+        () => tabDao.openedTabContainers(
+          tabId,
+          contextId,
+          boundaries: boundaries,
+        ),
+        () => tabDao.fileInOpenedContainer(
+          tabId,
+          contextId,
+          containerId,
+          boundaries: boundaries,
+        ),
+        reserve: (sources) => [...sources, containerId],
+      );
+    } on ContainerBeingDeletedException {
+      return OpenedContainerFiling.containerBeingDeleted;
+    } on ContainerFrozenException {
+      return OpenedContainerFiling.containerFrozen;
+    }
+  });
+
+  /// Runs [body] under change reservations ([ContainerMembershipGate.whileChanging])
+  /// on what [reserve] makes of the containers [containers] reads, which are
+  /// read again under them: when they changed meanwhile, the reservations are
+  /// taken again for the containers now. Throws the gate's refusals
+  /// ([ContainerBeingDeletedException], [ContainerFrozenException], and with
+  /// [refusedWhileClearing] [ContainerStorageClearingException]).
+  Future<R> _whileContainersHold<R>(
+    Future<Set<String?>> Function() containers,
+    Future<R> Function() body, {
+    required Iterable<String?> Function(Set<String?> reserved) reserve,
+    bool refusedWhileClearing = false,
+    Iterable<String?> contextIds = const [],
+  }) async {
+    final gate = ref.read(containerMembershipGateProvider.notifier);
+    while (true) {
+      final reserved = await containers();
+      final done = await gate.whileChanging<({R value})?>(
+        reserve(reserved),
+        () async {
+          if (!const SetEquality<String?>().equals(
+            await containers(),
+            reserved,
+          )) {
+            return null;
+          }
+          return (value: await body());
+        },
+        kind: ContainerChange.membership,
+        refusedWhileClearing: refusedWhileClearing,
+        contextIds: contextIds,
+      );
+      if (done != null) return done.value;
+    }
+  }
+
+  Future<ContainerMoveResult> _whileMovingUnlocked(
     String tabId,
     String? targetId,
     Future<ContainerMoveResult> Function(ContainerData? current) move,
   ) async {
     final gate = ref.read(containerMembershipGateProvider.notifier);
     var source = await getTabContainerData(tabId);
+    // The isolation group the tab runs in, which it keeps wherever it goes;
+    // a container's own storage is checked by the container.
+    final isolationContextId = await ref
+        .read(tabDatabaseProvider)
+        .tabDao
+        .getTabIsolationContextId(tabId)
+        .getSingleOrNull();
     try {
       while (true) {
         final reserved = source;
@@ -267,6 +404,8 @@ class TabDataRepository extends _$TabDataRepository {
             return await move(source);
           },
           kind: ContainerChange.membership,
+          refusedWhileClearing: true,
+          contextIds: [isolationContextId],
         );
         if (result != null) return result;
       }
@@ -274,6 +413,8 @@ class TabDataRepository extends _$TabDataRepository {
       return ContainerMoveResult.containerBeingDeleted;
     } on ContainerFrozenException {
       return ContainerMoveResult.containerFrozen;
+    } on ContainerStorageClearingException {
+      return ContainerMoveResult.containerStorageClearing;
     }
   }
 
@@ -293,32 +434,102 @@ class TabDataRepository extends _$TabDataRepository {
         .setSleepExempt(tabId, exempt: exempt);
   }
 
-  Future<void> reorderTabs({
+  /// Moves [movingTabIds] between [previousTabId] and [nextTabId]. A new
+  /// parent ([parentChange]) takes them into its container, which is refused
+  /// as a move is ([_whileReparenting]); the moving tabs are the subtree
+  /// already.
+  Future<ContainerMoveResult> reorderTabs({
     required List<String> movingTabIds,
     required String? previousTabId,
     required String? nextTabId,
     TabParentChange parentChange = const TabParentChange.unchanged(),
-  }) {
-    return ref
-        .read(tabDatabaseProvider)
-        .tabDao
-        .reorderTabs(
-          movingTabIds: movingTabIds,
-          previousTabId: previousTabId,
-          nextTabId: nextTabId,
-          parentChange: parentChange,
-        );
+  }) async {
+    Future<ContainerMoveResult> reorder() async {
+      await ref
+          .read(tabDatabaseProvider)
+          .tabDao
+          .reorderTabs(
+            movingTabIds: movingTabIds,
+            previousTabId: previousTabId,
+            nextTabId: nextTabId,
+            parentChange: parentChange,
+          );
+      return ContainerMoveResult.moved;
+    }
+
+    return switch (parentChange) {
+      TabParentToSpecific(:final parentTabId) => await _whileReparenting(
+        () => movingTabIds,
+        parentTabId,
+        reorder,
+        refused: (refusal) => refusal,
+      ),
+      _ => await reorder(),
+    };
   }
 
+  /// Gives [tabId] the parent [newParentId], which takes it and its subtree
+  /// into the parent's container. False when that is refused as a move is
+  /// ([_whileReparenting]), or the parent does not fit ([TabDao.setTabParent]).
   Future<bool> setTabParent({
     required String tabId,
     required String? newParentId,
   }) {
-    return ref
-        .read(tabDatabaseProvider)
-        .tabDao
-        .setTabParent(tabId: tabId, newParentId: newParentId);
+    final tabDao = ref.read(tabDatabaseProvider).tabDao;
+    return _whileReparenting(
+      () => tabDao.containerSubtreeIds(tabId),
+      newParentId,
+      () => tabDao.setTabParent(tabId: tabId, newParentId: newParentId),
+      refused: (_) => false,
+    );
   }
+
+  /// Runs [reparent], which gives a tab the parent [parentId] and takes
+  /// [movingTabIds] into that parent's container with it, recording what it
+  /// takes there ([_recordingChoices]). One at a time with moves ([_moves]).
+  ///
+  /// Taking them into another container, it holds change reservations on
+  /// the containers they leave and the one they join, as a move does
+  /// ([_whileMoving]): a deletion, freeze or Resume that read their tabs
+  /// would act on a tab that left meanwhile, or miss one that joined. Each
+  /// container is read again under them, and the reservations are taken
+  /// again for where the tabs are now if one changed. Answers [refused] with
+  /// why when one of them is being deleted, or is frozen or being frozen or
+  /// resumed (D19). Within one container nothing joins or leaves it, a
+  /// frozen one's included, and nothing is reserved.
+  Future<T> _whileReparenting<T>(
+    FutureOr<Iterable<String>> Function() movingTabIds,
+    String? parentId,
+    Future<T> Function() reparent, {
+    required T Function(ContainerMoveResult refusal) refused,
+  }) => _moves.synchronized(() async {
+    final tabDao = ref.read(tabDatabaseProvider).tabDao;
+    try {
+      return await _whileContainersHold(
+        () async => {
+          for (final MapEntry(:value)
+              in await tabDao.getTabsContainerId(await movingTabIds()).get())
+            value,
+          if (parentId != null)
+            await tabDao.getTabContainerId(parentId).getSingleOrNull(),
+        },
+        () => _recordingChoices(movingTabIds, reparent),
+        reserve: (reserved) => reserved.length > 1 ? reserved : const [],
+        refusedWhileClearing: true,
+        // The isolation groups they run in, which they keep.
+        contextIds: [
+          for (final tabId in await movingTabIds())
+            await tabDao.getTabIsolationContextId(tabId).getSingleOrNull(),
+        ],
+      );
+    } on ContainerBeingDeletedException {
+      return refused(ContainerMoveResult.containerBeingDeleted);
+    } on ContainerFrozenException {
+      return refused(ContainerMoveResult.containerFrozen);
+    } on ContainerStorageClearingException {
+      return refused(ContainerMoveResult.containerStorageClearing);
+    }
+  });
 
   Future<bool> seedParentFromEngineState({
     required String childId,

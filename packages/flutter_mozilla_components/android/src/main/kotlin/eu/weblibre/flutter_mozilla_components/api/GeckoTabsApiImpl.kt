@@ -18,9 +18,11 @@ import eu.weblibre.flutter_mozilla_components.pigeons.SourceValue
 import eu.weblibre.flutter_mozilla_components.pigeons.WebExtensionActionType
 import eu.weblibre.flutter_mozilla_components.pigeons.WebExtensionData
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
+import eu.weblibre.flutter_mozilla_components.tabs.IsolationHoldRegistry
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
 import eu.weblibre.flutter_mozilla_components.ext.toWebPBytes
 import eu.weblibre.flutter_mozilla_components.tabs.discardUndoOf
+import eu.weblibre.flutter_mozilla_components.tabs.removeTabsNonRecoverably
 import eu.weblibre.flutter_mozilla_components.tabs.reportRemoval
 import eu.weblibre.flutter_mozilla_components.pigeons.FindResultState
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoStateEvents
@@ -206,12 +208,10 @@ class GeckoTabsApiImpl : GeckoTabsApi {
             .map { it.id }
     }
 
-    override fun getCustomTabIdsInContexts(contextIds: List<String>): List<String> {
-        val wanted = contextIds.toSet()
-        return components.core.store.state.customTabs
-            .filter { it.contextId in wanted }
-            .map { it.id }
-    }
+    // Mid-handover too: a window whose session the outgoing store still holds
+    // is running, and a deletion or freeze checking for it must find it.
+    override fun getCustomTabIdsInContexts(contextIds: List<String>): List<String> =
+        GlobalComponents.customTabIdsInContexts(contextIds)
 
     override fun syncEvents(
         onSelectedTabChange: Boolean,
@@ -563,6 +563,42 @@ class GeckoTabsApiImpl : GeckoTabsApi {
         }
     }
 
+    override suspend fun removeUnsavedTab(tabId: String): Boolean {
+        val core = components.core
+        val removed = withContext(Dispatchers.Main) {
+            val store = core.store
+            // Taken before the removal unlinks it; the removal only schedules
+            // its close (TabsRemovedMiddleware).
+            val engineSession = store.state.findTab(tabId)?.engineState?.engineSession
+            // Not undoable, and kept off recently closed: with no row, a tab
+            // brought back from either has no container to load in.
+            val removed = store.removeTabsNonRecoverably(
+                listOf(tabId),
+                beforeRemoval = core.recentlyClosedFilterMiddleware::discard,
+            )
+            if (tabId in removed) {
+                // GeckoSession.close is a no-op once closed, so the scheduled
+                // close that follows does nothing. It only starts the teardown
+                // on Gecko's thread; nothing reports when that is done.
+                engineSession?.close()
+            }
+            tabId in removed
+        }
+        if (!removed) {
+            logger.warn("$TAG: Unsaved tab $tabId not removed")
+            return false
+        }
+        // Durable before it returns: an autosave may have written the tab
+        // already, and a process that ends before the next one would restore
+        // it with no row to say its container, nor a hold for its context.
+        // The writer saves the store as it is when it writes, so no autosave
+        // that read the store before the removal lands after this.
+        withContext(Dispatchers.IO) {
+            core.sessionWriter.saveCurrentStateOrThrow()
+        }
+        return true
+    }
+
     override fun addTab(
         url: String,
         selectTab: Boolean,
@@ -575,7 +611,8 @@ class GeckoTabsApiImpl : GeckoTabsApi {
         historyMetadata: PigeonHistoryMetadataKey?,
         additionalHeaders: Map<String, String>?,
         excludeFromHistory: Boolean,
-        parentIsReferrer: Boolean
+        parentIsReferrer: Boolean,
+        isolationHoldId: String?,
     ): String {
         try {
             val loadFlags = EngineSession.LoadUrlFlags.select(flags.value.toInt())
@@ -609,6 +646,9 @@ class GeckoTabsApiImpl : GeckoTabsApi {
             if (excludeFromHistory) {
                 HistoryExclusions.markProvisional(tab.id)
             }
+            // Before the tab exists: a Dart run recreated from here on finds
+            // the open by its tab.
+            IsolationHoldRegistry.recordTab(isolationHoldId, tab.id)
 
             components.core.store.dispatch(
                 TabListAction.AddTabAction(tab, select = selectTab)
@@ -815,7 +855,8 @@ class GeckoTabsApiImpl : GeckoTabsApi {
         selectTabId: String?,
         selectNewTab: Boolean,
         newContextId: String?,
-        excludeFromHistory: Boolean
+        excludeFromHistory: Boolean,
+        isolationHoldId: String?,
     ): String {
         try {
             val tabState = selectTabId?.let { components.core.store.state.findTab(it) }
@@ -835,6 +876,7 @@ class GeckoTabsApiImpl : GeckoTabsApi {
             if (excludeFromHistory) {
                 HistoryExclusions.markProvisional(duplicate.id)
             }
+            IsolationHoldRegistry.recordTab(isolationHoldId, duplicate.id)
 
             components.core.store.dispatch(
                 TabListAction.AddTabAction(
@@ -914,6 +956,9 @@ class GeckoTabsApiImpl : GeckoTabsApi {
             // load): see addTab.
             if (excludeFromHistory) {
                 tabSessionStates.forEach { HistoryExclusions.markProvisional(it.id) }
+            }
+            tabs.zip(tabSessionStates).forEach { (params, tab) ->
+                IsolationHoldRegistry.recordTab(params.isolationHoldId, tab.id)
             }
 
             components.core.store.dispatch(

@@ -196,6 +196,24 @@ void main() {
       );
     });
 
+    test('an isolation context routing has not decided has no route, not '
+        'the general one', () {
+      final routing = _resolve(
+        snapshot: _snapshot(
+          relations: {
+            generalContextId: const ['tor'],
+            'iso1_a': const ['tor'],
+          },
+          proxies: [_proxy('tor')],
+          known: const [],
+        ),
+        contextId: 'iso1_a',
+      );
+
+      expect(routing.status, TabRoutingStatus.unknown);
+      expect(routing.proxyConnectionId, isNull);
+    });
+
     test('an isolation group with no relation of its own inherits', () {
       final routing = _resolve(
         snapshot: _snapshot(
@@ -312,6 +330,7 @@ ContainerRoutingSnapshot _snapshot({
   Map<String, List<String>> relations = const {},
   List<GeckoProxySettings> proxies = const [],
   Map<String, String> siteAssignments = const {},
+  List<String> known = const ['iso1_a'],
 }) {
   return ContainerRoutingSnapshot(
     proxies: proxies,
@@ -319,6 +338,7 @@ ContainerRoutingSnapshot _snapshot({
     directScopes: const {},
     siteAssignments: siteAssignments,
     strictContexts: const {},
+    knownIsolationContexts: known,
   );
 }
 

@@ -18,8 +18,11 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weblibre/features/app_links/domain/services/effective_routing.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/site_assignment.dart';
 import 'package:weblibre/features/proxy/data/proxy_connection.dart';
 
@@ -180,6 +183,60 @@ void main() {
         protectedOrStrictContextIds: {'a'},
       );
       expect(patterns.length, 1);
+    });
+  });
+
+  group('computeAppLinkProtection', () {
+    const profileId = SingboxProxyConnectionId('profile-1');
+    final plain = ContainerData(
+      id: 'plain',
+      name: 'Plain',
+      color: const Color(0xFF336699),
+      orderKey: 'a',
+      metadata: ContainerMetadata.withDefaults(contextualIdentity: 'context-a'),
+    );
+    final proxied = ContainerData(
+      id: 'proxied',
+      name: 'Proxied',
+      color: const Color(0xFF336699),
+      orderKey: 'b',
+      metadata: ContainerMetadata.withDefaults(
+        contextualIdentity: 'context-b',
+        proxyConnectionId: profileId,
+      ),
+    );
+
+    AppLinkProtection protection(
+      Map<String, ProxyConnectionId?> isolationContextRoutes,
+    ) => computeAppLinkProtection(
+      protectGeneralContext: false,
+      containers: [plain, proxied],
+      isolationContextContainerMap: const {
+        'iso-plain': {'plain'},
+        'iso-proxied': {'proxied'},
+      },
+      strictContextIds: const {},
+      siteAssignments: const [],
+      isolationContextRoutes: isolationContextRoutes,
+    );
+
+    test('an isolation group routed through a proxy of its own is protected '
+        'in a container that is not', () {
+      expect(protection(const {}).protectedContextIds, {
+        'context-b',
+        'iso-proxied',
+      });
+      expect(
+        protection(const {'iso-plain': profileId}).protectedContextIds,
+        contains('iso-plain'),
+      );
+    });
+
+    test('an isolation group routed direct is not protected, whatever its '
+        'container', () {
+      expect(protection(const {'iso-proxied': null}).protectedContextIds, {
+        'context-b',
+      });
     });
   });
 }

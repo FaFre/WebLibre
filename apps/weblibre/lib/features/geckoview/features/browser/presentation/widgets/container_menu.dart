@@ -17,9 +17,9 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -28,6 +28,7 @@ import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
+import 'package:weblibre/features/geckoview/domain/entities/tab_close_result.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_write_result.dart';
@@ -47,10 +48,12 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/widget
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/dialogs/close_all_tabs_dialog.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/screens/container_sites.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_freeze_l10n.dart';
@@ -711,111 +714,174 @@ Future<void> _clearContainerData(
   if (!context.mounted) return;
 
   final result = await showClearContainerDataDialog(context, tabs.length);
-  if (result?.confirmed != true) {
+  if (result?.confirmed != true || !context.mounted) {
     return;
   }
 
   final shouldReopenTabs = result!.reopenTabs;
+  final l10n = AppLocalizations.of(context);
+  // Taken now: the menu, and the tab tray it is in, can be gone by the time
+  // reopening fails, and the closed tabs are kept off the recently closed
+  // list, so Retry is their only way back.
+  final offerReopenRetry = ui_helper.retryErrorMessengerFor(
+    context,
+    persist: true,
+  );
+  final tabRepository = ref.read(tabRepositoryProvider.notifier);
+  final browserData = ref.read(browserDataServiceProvider.notifier);
+  // With the isolation contexts only this container's tabs use: reopened,
+  // its isolated tabs come back into them, and their route reservations keep
+  // the closing from queueing them for cleanup. Every clear runs to its end,
+  // the first failure is reported. One Gecko goes on with past its bound
+  // keeps the container from opens and moves until it ends, and the tabs are
+  // not reopened then ([ContainerDataClearPendingException]).
+  Future<void> clear(List<String> ownedIsolationContexts) =>
+      browserData.clearContainerStorage(container.id, [
+        contextualIdentity,
+        ...ownedIsolationContexts,
+      ]);
 
-  // Isolated tabs reopen in their own contexts, which a frozen container may
-  // refuse (D19): checked before anything is closed.
-  final isolationContextIds = [
-    for (final tab in tabs)
-      if (tab.tabMode == TabModeDbValue.isolated) ?tab.isolationContextId,
-  ];
-  if (shouldReopenTabs &&
-      isolationContextIds.isNotEmpty &&
-      !await ref
-          .read(tabRepositoryProvider.notifier)
-          .mayAddIsolatedTabs(container.id, isolationContextIds)) {
-    if (context.mounted) {
-      ui_helper.showInfoMessage(
-        context,
-        AppLocalizations.of(context).browser_containerFrozen,
-      );
-    }
-    return;
-  }
+  // The whole of it, close, clear and reopen, as the only clear of the
+  // container: another started meanwhile would delete what this one's
+  // reopened tabs store, or this one reopen them while it deletes.
+  final gate = ref.read(containerMembershipGateProvider.notifier);
 
   try {
-    // Off the recently closed list, which would keep their back history
-    // past the clearing. Locked tabs stay open: the clear closes their
-    // sessions too, and they reload into the cleared storage with their back
-    // history.
-    final closed = await ref
-        .read(tabDataRepositoryProvider.notifier)
-        .closeContainerTabs(container.id, keepOffRecentlyClosed: true);
-    // Nothing closed, because the tab locks could not be read: clearing now
-    // would leave every tab open with its back history.
-    if (closed.locksUnavailable) {
+    await gate.whileClearingContainer(container.id, () async {
+      // Off the recently closed list, which would keep their back history
+      // past the clearing. Locked tabs stay open: the clear closes their
+      // sessions too, and they reload into the cleared storage with their
+      // back history. Reopening is secured before anything closes, and
+      // refused then when a tab could not come back.
+      final closed = shouldReopenTabs
+          ? await tabRepository.closeAndReopenContainerTabs(
+              container,
+              tabs,
+              whileClosed: clear,
+            )
+          : await ref
+                .read(tabDataRepositoryProvider.notifier)
+                .closeContainerTabs(container.id, keepOffRecentlyClosed: true);
+      // Nothing closed, because the tab locks could not be read: clearing
+      // now would leave every tab open with its back history.
+      if (closed.locksUnavailable) {
+        if (context.mounted) {
+          ui_helper.showErrorMessage(context, l10n.browser_closeFailed);
+        }
+        return;
+      }
+      // Closed, the isolated tabs' contexts are cleaned up with their groups.
+      if (!shouldReopenTabs) {
+        try {
+          await clear(const []);
+        } on ContainerDataClearPendingException {
+          if (context.mounted) {
+            ui_helper.showInfoMessage(
+              context,
+              l10n.browser_containerDataClearPending(
+                closed.removedTabIds.length,
+              ),
+            );
+          }
+          return;
+        }
+      }
+
       if (context.mounted) {
-        ui_helper.showErrorMessage(
+        ui_helper.showInfoMessage(
           context,
-          AppLocalizations.of(context).browser_closeFailed,
+          shouldReopenTabs
+              ? l10n.browser_containerDataClearedSuccess
+              : l10n.browser_containerDataClearedWithTabsClosed(
+                  closed.removedTabIds.length,
+                ),
         );
       }
-      return;
-    }
-    final closedTabIds = closed.removedTabIds.toSet();
-
-    await ref
-        .read(browserDataServiceProvider.notifier)
-        .clearDataForContext(contextualIdentity);
-
-    // Only what closed is reopened; a locked tab never left.
-    final reopened = [
-      for (final tab in tabs)
-        if (closedTabIds.contains(tab.id)) tab,
-    ];
-    if (shouldReopenTabs && reopened.isNotEmpty) {
-      await ref
-          .read(tabRepositoryProvider.notifier)
-          .addMultipleTabs(
-            tabs: reopened.map((tab) {
-              // Re-parent onto the nearest ancestor that survives, so the
-              // restored hierarchy doesn't reference closed tabs.
-              var parentId = tab.parentId;
-              while (parentId != null && closedTabIds.contains(parentId)) {
-                parentId = tabs
-                    .firstWhereOrNull((old) => old.id == parentId)
-                    ?.parentId;
-              }
-
-              return AddTabParams(
-                url: tab.url.toString(),
-                startLoading: true,
-                parentId: parentId,
-                private: tab.tabMode == TabModeDbValue.private,
-                flags: LoadUrlFlags.NONE.toValue(),
-                source: Internal.newTab.toValue(),
-                contextId: tab.tabMode == TabModeDbValue.isolated
-                    ? tab.isolationContextId ?? contextualIdentity
-                    : contextualIdentity,
-              );
-            }).toList(),
-            containerSelection: TabContainerSelection.specific(container),
-          );
-    }
-
+    });
+  } on ContainerRefusedTabException catch (refusal) {
+    // Nothing was closed or cleared.
     if (context.mounted) {
-      final l10n = AppLocalizations.of(context);
+      ui_helper.showInfoMessage(context, refusal.describe(l10n));
+    }
+  } on TabsNotReopenedException catch (failure) {
+    final clearFailure = failure.clearFailure;
+    if (clearFailure case (final error, final stackTrace)) {
+      logger.e(
+        'Failed to clear container data',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    _offerReopenRetry(
+      offerReopenRetry,
+      l10n,
+      tabRepository,
+      container,
+      failure.tabs,
+      // A Retry only opens the tabs: the data stays as it was. One while
+      // Gecko is still deleting it is refused, and says so.
+      message: switch (clearFailure) {
+        null => l10n.browser_containerTabsNotReopened,
+        (ContainerDataClearPendingException(), _) =>
+          l10n.browser_containerDataClearPendingTabsNotReopened,
+        _ => l10n.browser_containerDataNotClearedTabsNotReopened,
+      },
+    );
+  } on ContainerDataClearPendingException {
+    // With its tabs to be reopened, none of which closed (locked).
+    if (context.mounted) {
       ui_helper.showInfoMessage(
         context,
-        shouldReopenTabs
-            ? l10n.browser_containerDataClearedSuccess
-            : l10n.browser_containerDataClearedWithTabsClosed(
-                closedTabIds.length,
-              ),
+        l10n.browser_containerDataClearPending(0),
       );
     }
   } catch (e, s) {
     logger.e('Failed to clear container data', error: e, stackTrace: s);
     if (context.mounted) {
-      final l10n = AppLocalizations.of(context);
       ui_helper.showErrorMessage(
         context,
         l10n.browser_errorClearingData(e.toString()),
       );
     }
   }
+}
+
+/// Says [message] with [offer], that the tabs a clear closed did not open
+/// again, with Retry, which opens [tabs] in [container]. They are off the
+/// recently closed list, so this is the only way back: the message stays
+/// until Retry opens them or it is dismissed, and comes back after a message
+/// that replaces it (`AppScaffoldMessengerState.clearSnackBars`). A Retry
+/// that fails or is refused says why, with Retry again. The repository and
+/// [offer]'s messenger, the app's, outlive the menu that asked.
+void _offerReopenRetry(
+  Future<bool> Function(String message) offer,
+  AppLocalizations l10n,
+  TabRepository tabRepository,
+  ContainerData container,
+  List<AddTabParams> tabs, {
+  required String message,
+}) {
+  Future<void> offerUntilReopened() async {
+    var shown = message;
+    while (await offer(shown)) {
+      try {
+        await tabRepository.addMultipleTabs(
+          tabs: tabs,
+          containerSelection: TabContainerSelection.specific(container),
+        );
+        return;
+      } on ContainerRefusedTabException catch (refusal) {
+        shown = refusal.describe(l10n);
+      } catch (e, s) {
+        logger.e(
+          'Could not reopen the tabs of ${container.id}',
+          error: e,
+          stackTrace: s,
+        );
+        shown = l10n.browser_containerTabsNotReopened;
+      }
+    }
+  }
+
+  unawaited(offerUntilReopened());
 }

@@ -109,6 +109,11 @@ enum ContainerMoveResult {
   /// The source or target container is frozen, or being frozen or resumed
   /// (D19): resume it first.
   containerFrozen,
+
+  /// Gecko is still deleting the data of the source or target container's
+  /// storage, past the bound of a clear the user asked for
+  /// (`ContainerStorageClearingException`).
+  containerStorageClearing,
 }
 
 /// What came of deleting a container with its tabs.
@@ -176,6 +181,13 @@ final class ContainerDeletionWaitForOperation extends ContainerDeletionResult {
 final class ContainerDeletionFreezeStateUnknown
     extends ContainerDeletionResult {
   const ContainerDeletionFreezeStateUnknown();
+}
+
+/// Nothing was closed or deleted: native's isolation holds could not be read,
+/// so whether a custom tab or web app window still runs in an isolated
+/// context of the container without a row is not known.
+final class ContainerDeletionWindowsUnknown extends ContainerDeletionResult {
+  const ContainerDeletionWindowsUnknown();
 }
 
 /// Nothing was closed or deleted: native's freeze record was found damaged and

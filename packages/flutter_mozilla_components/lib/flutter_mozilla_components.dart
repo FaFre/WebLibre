@@ -24,6 +24,7 @@ export 'src/domain/services/gecko_find_in_page.dart';
 export 'src/domain/services/gecko_gesture.dart';
 export 'src/domain/services/gecko_history.dart';
 export 'src/domain/services/gecko_icon.dart';
+export 'src/domain/services/gecko_isolation_holds.dart';
 export 'src/domain/services/gecko_logging.dart';
 export 'src/domain/services/gecko_ml.dart';
 export 'src/domain/services/gecko_pref.dart';
@@ -117,6 +118,7 @@ export 'src/pigeons/gecko.g.dart'
         GeckoTrackingProtectionApi,
         GeoHitResult,
         GestureConfig,
+        HistoryExclusionReadOrder,
         HistoryHighlight,
         HistoryHighlightWeights,
         HistoryMetadata,
@@ -128,6 +130,9 @@ export 'src/pigeons/gecko.g.dart'
         IconType,
         ImageHitResult,
         ImageSrcHitResult,
+        IsolationHold,
+        IsolationHoldLifetime,
+        IsolationHoldsSnapshot,
         LifecycleFailure,
         LifecycleOperationState,
         LifecycleRegistryMode,
@@ -141,6 +146,7 @@ export 'src/pigeons/gecko.g.dart'
         NativeContextAppLinkPolicy,
         NotificationClickHandoff,
         NotificationClickOutcome,
+        NotificationWindowFiling,
         OwnerFreezeState,
         PendingUndoTab,
         PhoneHitResult,

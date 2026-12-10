@@ -86,7 +86,7 @@ final class ContainerDeletionProvider
   }
 }
 
-String _$containerDeletionHash() => r'047015c9c877c7c0259fc957f9c09a80938da365';
+String _$containerDeletionHash() => r'3df5b04a8470a8805ad46a1811b94b65880fd981';
 
 /// Deleting a container with its tabs, for the tab repository (D28, D35 of
 /// `plans/TAB_LOCK_AND_FREEZE_IMPLEMENTATION_PLAN.md`): its tabs are closed

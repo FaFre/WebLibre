@@ -12,14 +12,15 @@ import eu.weblibre.flutter_mozilla_components.lifecycle.TabLifecycleRegistry
 import eu.weblibre.flutter_mozilla_components.notifications.GeckoPostings
 import eu.weblibre.flutter_mozilla_components.notifications.NotificationClickDelivery
 import eu.weblibre.flutter_mozilla_components.notifications.ProfileWebNotifications
+import eu.weblibre.flutter_mozilla_components.notifications.PendingNotificationClicks
+import eu.weblibre.flutter_mozilla_components.notifications.installedRouteOf
+import eu.weblibre.flutter_mozilla_components.notifications.isWindowHoldHeld
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoPushApi
 import eu.weblibre.flutter_mozilla_components.pigeons.NotificationClickHandoff
 import eu.weblibre.flutter_mozilla_components.pigeons.NotificationClickOutcome
 import eu.weblibre.flutter_mozilla_components.pigeons.PushStatus
 import eu.weblibre.flutter_mozilla_components.pigeons.PushSubscription
 import eu.weblibre.flutter_mozilla_components.push.toPigeon
-import eu.weblibre.flutter_mozilla_components.split.installedRoutingCovers
-import eu.weblibre.flutter_mozilla_components.startup.LaunchRouting
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,18 +71,30 @@ class GeckoPushApiImpl(context: Context) : GeckoPushApi {
 
     override fun takeNotificationClick(): NotificationClickHandoff? =
         notificationClickDelivery().take()?.let {
-            NotificationClickHandoff(clickId = it.id, contextId = it.contextId, private = it.private)
+            NotificationClickHandoff(
+                clickId = it.id,
+                contextId = it.contextId,
+                private = it.private,
+                windowMillis = PendingNotificationClicks.WINDOW_MILLIS,
+            )
         }
 
     override suspend fun deliverNotificationClick(
         clickId: String,
         routingGeneration: Long,
+        holdId: String?,
+        excludeFromHistory: Boolean,
+        ownerContainerId: String?,
     ): NotificationClickOutcome = inScope {
-        notificationClickDelivery().deliver(clickId, routingGeneration)
+        notificationClickDelivery().deliver(clickId, routingGeneration, holdId, excludeFromHistory, ownerContainerId)
     }
 
     override fun releaseNotificationClick(clickId: String, dismissNotification: Boolean) {
         notificationClickDelivery().release(clickId, dismissNotification)
+    }
+
+    override fun endNotificationWindows(contextIds: List<String>) {
+        PendingNotificationClicks.revokeWindowsIn(contextIds)
     }
 
     private fun notificationClickDelivery(): NotificationClickDelivery {
@@ -90,9 +103,8 @@ class GeckoPushApiImpl(context: Context) : GeckoPushApi {
             servedProfileId = { components?.profileApplicationContext?.profileId },
             isRestricted = TabLifecycleRegistry::isRestricted,
             installedRoutingGeneration = ContainerProxyFeature::acknowledgedSnapshotGeneration,
-            routingCovers = { window ->
-                installedRoutingCovers(LaunchRouting.contextIdFor(window.contextId, window.private))
-            },
+            installedRoute = ::installedRouteOf,
+            isHeld = ::isWindowHoldHeld,
             shown = { tag -> ProfileWebNotifications.shown(notificationManager, tag) },
             geckoHolds = GeckoPostings::holds,
             handToEngine = { notification, action ->

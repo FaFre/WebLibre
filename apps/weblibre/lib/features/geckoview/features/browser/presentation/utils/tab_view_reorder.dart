@@ -17,7 +17,9 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'package:flutter/widgets.dart';
 import 'package:weblibre/core/logger.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_lock_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_view_item.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/tab_parent_change.dart';
@@ -44,8 +46,11 @@ class TabViewReorderResult {
 
 /// Moves the tab view row at [oldIndex] to [newIndex], counted after it is
 /// taken out, as the list and grid views' drops and move actions do. Rows past
-/// [visibleItems], the tab suggestions, never move.
+/// [visibleItems], the tab suggestions, never move. Tells the user when a new
+/// parent in a container being deleted or frozen refused the row
+/// ([TabDataRepository.reorderTabs], [showContainerMoveResult]).
 Future<void> moveTabViewRow(
+  BuildContext context,
   TabDataRepository repository, {
   required List<TabViewItem> visibleItems,
   required List<TabsWithRootAndDepthResult> treeRows,
@@ -72,12 +77,15 @@ Future<void> moveTabViewRow(
   );
   if (result == null) return;
 
-  await repository.reorderTabs(
+  final moved = await repository.reorderTabs(
     movingTabIds: result.movingTabIds,
     previousTabId: result.previousTabId,
     nextTabId: result.nextTabId,
     parentChange: result.parentChange,
   );
+  if (context.mounted) {
+    showContainerMoveResult(context, moved);
+  }
 }
 
 TabViewReorderResult? buildTabViewReorderResult({

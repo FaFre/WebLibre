@@ -6010,6 +6010,30 @@ abstract class AppLocalizations {
   /// **'Error clearing data: {error}'**
   String browser_errorClearingData(String error);
 
+  /// Error after clearing a container's data with "reopen tabs" chosen, when its tabs were closed but could not be opened again. Shown with a Retry button that opens them.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reopen the container\'s tabs'**
+  String get browser_containerTabsNotReopened;
+
+  /// Error after clearing a container's data with "reopen tabs" chosen, when the clearing failed and its tabs, which were closed for it, could not be opened again either. Shown with a Retry button that only opens the tabs again; it does not clear the data.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t clear the container\'s data or reopen its tabs'**
+  String get browser_containerDataNotClearedTabsNotReopened;
+
+  /// Message after clearing a container's data with "reopen tabs" chosen, when the browser engine is taking unusually long to delete the data and is still deleting it. The tabs, which were closed for the clearing, were not opened again, since they would lose what they store while the deletion goes on. Shown with a Retry button that opens them once the deletion is done.
+  ///
+  /// In en, this message translates to:
+  /// **'The container\'s data is still being deleted, so its tabs were not reopened'**
+  String get browser_containerDataClearPendingTabsNotReopened;
+
+  /// Message after clearing a container's data with its tabs closed, when the browser engine is taking unusually long to delete the data and is still deleting it. count is how many of its tabs were closed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} tab closed. The container\'s data is still being deleted.} other{{count} tabs closed. The container\'s data is still being deleted.}}'**
+  String browser_containerDataClearPending(int count);
+
   /// Section heading in the site info sheet for opening this site's links in installed apps.
   ///
   /// In en, this message translates to:
@@ -6682,6 +6706,18 @@ abstract class AppLocalizations {
   /// **'This container is being deleted'**
   String get browser_containerBeingDeleted;
 
+  /// Short message at the bottom of the screen when the user tried to open a tab in a container, or move a tab into or out of it, while the browser engine is still deleting the container's data after "Clear data" took unusually long. Nothing was opened or moved: the tab would lose what it stores while the deletion goes on.
+  ///
+  /// In en, this message translates to:
+  /// **'This container\'s data is still being deleted. Try again in a moment.'**
+  String get browser_containerStorageClearing;
+
+  /// Short message at the bottom of the screen when a new isolated tab was to open with a proxy route (its container's, or one the user set on the group of tabs it was duplicated from), and that routing could not be set up within a few seconds. The tab is not opened, so that its pages do not load without that proxy.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection for this tab is not ready yet, so it did not open. Try again in a moment.'**
+  String get browser_tabConnectionNotReady;
+
   /// Short message at the bottom of the screen when the user tried to move a tab into or out of a frozen container (or one being frozen or resumed), or to save a change of its cookie isolation. A frozen container's tabs stay unloaded and its background activity is stopped until the user resumes it; while frozen, no tab may move in or out of it.
   ///
   /// In en, this message translates to:
@@ -6945,6 +6981,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frozen containers are being restored. Try again in a moment.'**
   String get browser_freezeRecoveryPending;
+
+  /// Short message at the bottom of the screen when freezing a container ("Freeze" stops a container's background activity until it is resumed) stopped before anything was frozen, because WebLibre could not read its record of which web apps (installed sites opened in their own window) and custom tabs (links from other apps opened in a WebLibre window) use isolated storage of the container. Freezing again tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'The container was not frozen because WebLibre could not check which web apps and custom tabs use its storage. Try again.'**
+  String get browser_freezeWindowsUnknown;
 
   /// Short message at the bottom of the screen after the user pressed Undo for a closed tab: the tab is not reopened, because the cookies and site data of the storage it ran in are waiting to be deleted (WebLibre retries that at every start).
   ///
@@ -11289,6 +11331,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The container was not deleted because WebLibre could not check whether it is frozen. Try again.'**
   String get tabs_deleteContainerFreezeStateUnknown;
+
+  /// Short message at the bottom of the screen when deleting a container stopped before anything was closed or deleted, because WebLibre could not read its record of which web apps (installed sites opened in their own window) and custom tabs (links from other apps opened in a WebLibre window) still use isolated storage of the container. Deleting it then could leave such a window running without the container's connection settings. The container is still there; deleting it again tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.'**
+  String get tabs_deleteContainerWindowsUnknown;
 
   /// Short message at the bottom of the screen after a frozen container was deleted but its site data (cookies, sign-ins, offline data, notification subscriptions) could not be deleted yet. That data stays blocked from running and the app tries again at every start.
   ///
@@ -24859,6 +24907,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This site\'s container is frozen, so its notification did not open. Tap it again to resume the container.'**
   String get webPush_notificationContainerFrozen;
+
+  /// Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the user cleared the data of the container the website runs in ("Clear data"), and the browser engine is still deleting it, so the website is not woken. The notification is still showing and can be tapped again.
+  ///
+  /// In en, this message translates to:
+  /// **'This site\'s container is still deleting its data, so its notification did not open. Tap it again in a moment.'**
+  String get webPush_notificationStorageClearing;
 
   /// Short message at the bottom of the screen after the user tapped a website's notification and nothing opened: the proxy connection of the container (or of the browser) the website runs in is not ready, and WebLibre does not wake the website without it. The notification is still showing and can be tapped again.
   ///

@@ -515,7 +515,7 @@ final class SandboxCaptureControllerProvider
 }
 
 String _$sandboxCaptureControllerHash() =>
-    r'a7582a706b957bae8182afc4a1c53165094c00cf';
+    r'6c37f1e22fdec6216bd9030044c54591bf3508a0';
 
 /// Orchestrates sandbox capture browsing:
 ///

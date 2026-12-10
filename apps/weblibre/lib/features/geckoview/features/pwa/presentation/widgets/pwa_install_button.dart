@@ -26,6 +26,9 @@ import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/features/pwa/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/pwa/presentation/dialogs/pwa_install_dialog.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/entities/isolation_context.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/decided_isolation_contexts.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/utils/ui_helper.dart';
@@ -166,13 +169,35 @@ Future<void> _performInstall(
           ).future,
         );
       case ShortcutInstallType.app:
-        success = await read(
+        Future<bool> pin() => read(
           installCurrentWebAppProvider(
             tabId: tabId,
             overrideName: overrideName,
             contextId: config.contextId,
           ).future,
         );
+        // Decided before the shortcut exists: native launches the app with no
+        // Dart call, and the launcher pins it whenever the user confirms,
+        // which is no answer the install waits for. A context decided for an
+        // install that does not happen routes nothing. Here rather than in the
+        // install provider, whose build may not write another provider. Its
+        // containers are recorded with it, stored before the launcher can pin
+        // it, and put back when native refuses it: its group may have no tab
+        // for as long as the app is installed, and its notification taps are
+        // checked against them. Which storage the user chose says how: a new
+        // context is in no container, an inherited one where its tabs are.
+        if (config.contextId case final contextId?
+            when isIsolatedContextId(contextId)) {
+          read(webAppIsolationContextsProvider.notifier).add(contextId);
+          success = await read(installedWebAppStoragesProvider.notifier)
+              .install(
+                contextId,
+                newContext: config.storage == ShortcutStorage.newIsolated,
+                pin: pin,
+              );
+        } else {
+          success = await pin();
+        }
     }
 
     if (context.mounted) {

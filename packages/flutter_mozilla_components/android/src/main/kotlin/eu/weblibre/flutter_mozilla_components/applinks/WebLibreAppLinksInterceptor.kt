@@ -167,6 +167,14 @@ class WebLibreAppLinksInterceptor(
         val effectiveMode = override?.globalMode ?: policy.globalMode
         val effectiveRules = override?.rules ?: policy.rules
 
+        // A tab in an isolated context the policy has not decided yet: a new isolated tab whose first
+        // navigation runs before the app half's push names its context. Its container may protect
+        // it or override the mode, so nothing leaves the browser on the global answer: no launch,
+        // no prompt that could launch, and no replay once the policy arrives (the load stays in
+        // Gecko, or an external target is refused). A load with no session at all is answered the
+        // same way by the classifier ([ClassifierInput.missingSession]).
+        val undecidedContext = session != null && !policy.decides(session.contextId)
+
         val isProtectedNavigation = AppLinkProtectionMatcher.isProtected(
             policy,
             session?.contextId,
@@ -230,6 +238,7 @@ class WebLibreAppLinksInterceptor(
         // for links in general, not a licence to override a specific "no".
         if (authExceptionsAllowed &&
             isAuthCallback &&
+            !undecidedContext &&
             !isProtectedNavigation && !isPrivateNavigation && !isWalletNavigation &&
             matchingRule?.decision != AppLinkRuleDecision.NEVER_OPEN &&
             !suppressionHit
@@ -256,6 +265,7 @@ class WebLibreAppLinksInterceptor(
             isPrivate = isPrivateNavigation,
             isWallet = isWalletNavigation,
             missingSession = session == null,
+            undecidedContext = undecidedContext,
             suppressionHit = suppressionHit,
             matchingRule = matchingRule,
             globalMode = effectiveMode,
@@ -266,7 +276,8 @@ class WebLibreAppLinksInterceptor(
         val decision = AppLinkClassifier.classify(input)
         logger.info(
             "classify uri=$uri tab=${session?.id} ctx=${session?.contextId} " +
-                "isolated=${override != null} hasApp=${resolved.hasExternalApp} " +
+                "isolated=${override != null} undecided=$undecidedContext " +
+                "hasApp=${resolved.hasExternalApp} " +
                 "engineScheme=${resolved.engineSupportsScheme} mode=${input.globalMode} " +
                 "protected=${input.isProtected} private=${input.isPrivate} wallet=${input.isWallet} " +
                 "suppressed=${input.suppressionHit} rule=${input.matchingRule?.decision} " +

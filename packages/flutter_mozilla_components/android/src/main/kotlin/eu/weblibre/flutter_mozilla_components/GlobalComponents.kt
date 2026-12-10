@@ -120,6 +120,20 @@ object GlobalComponents {
     val isHandingOverCustomTabs: Boolean
         get() = customTabsInHandover != null
 
+    /** The outgoing store while [isHandingOverCustomTabs], else null. */
+    internal val outgoingCustomTabStore: BrowserStore?
+        get() = customTabsInHandover
+
+    /**
+     * The custom tabs running in [contextIds], wherever they are now: in
+     * [components], or mid-handover still in the outgoing store.
+     */
+    fun customTabIdsInContexts(contextIds: Collection<String>): List<String> =
+        customTabIdsInContexts(
+            listOfNotNull(_components?.core?.store, customTabsInHandover),
+            contextIds,
+        )
+
     /** Called on the main thread once custom tabs moved to [components]. */
     fun addCustomTabsHandoverListener(listener: () -> Unit) {
         customTabsHandoverListeners.add(listener)

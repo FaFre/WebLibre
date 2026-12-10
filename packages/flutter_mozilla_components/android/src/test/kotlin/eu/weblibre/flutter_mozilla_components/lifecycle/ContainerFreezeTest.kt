@@ -251,6 +251,7 @@ class ContainerFreezeTest {
         backgroundRetryMillis: List<Long> = emptyList(),
         hasChosenUploads: (String) -> Boolean = { false },
         typedTextMayGo: Boolean = false,
+        outgoingStore: BrowserStore? = null,
     ) = ContainerFreeze(
         store = store,
         lifecycle = lifecycle,
@@ -267,6 +268,7 @@ class ContainerFreezeTest {
         },
         stillDue = { stillDue[minOf(dueChecks++, stillDue.lastIndex)] },
         typedTextMayGo = { typedTextMayGo },
+        outgoingStore = { outgoingStore },
         mainDispatcher = Dispatchers.Unconfined,
         timeouts = ContainerFreeze.Timeouts(
             commandMillis = 100,
@@ -364,6 +366,20 @@ class ContainerFreezeTest {
 
         assertEquals(LifecycleFailure.OPEN_IN_EXTERNAL_WINDOW, runFreeze().failure)
         assertTrue(engine.calls.isEmpty())
+    }
+
+    @Test
+    fun `a window still in the store a components rebuild hands over from refuses the freeze`() {
+        val outgoing = BrowserStore(
+            BrowserState(
+                customTabs = listOf(createCustomTab("https://w.example", id = "isolated", contextId = "ctx")),
+            ),
+        )
+        freeze = newFreeze(outgoingStore = outgoing)
+
+        assertEquals(LifecycleFailure.OPEN_IN_EXTERNAL_WINDOW, runFreeze().failure)
+        assertTrue(engine.calls.isEmpty())
+        assertFalse(registry.isRestricted("ctx"))
     }
 
     private fun setUpWithStore() {

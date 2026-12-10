@@ -26,6 +26,7 @@ import com.mikepenz.iconics.typeface.library.community.material.CommunityMateria
 import com.mikepenz.iconics.utils.colorInt
 import com.mikepenz.iconics.utils.sizeDp
 import eu.weblibre.flutter_mozilla_components.activities.ExternalAppBrowserActivity
+import eu.weblibre.flutter_mozilla_components.feature.ContainerCustomTabWindowFeature
 import eu.weblibre.flutter_mozilla_components.feature.PwaWindowFeature
 import eu.weblibre.flutter_mozilla_components.widget.CustomTabToolbar
 import eu.weblibre.flutter_mozilla_components.widget.CustomTabToolbarFeature
@@ -34,7 +35,6 @@ import mozilla.components.feature.contextmenu.ContextMenuFeature
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.state.ExternalAppType
 import mozilla.components.concept.engine.EngineView
-import mozilla.components.feature.customtabs.CustomTabWindowFeature
 import mozilla.components.feature.pwa.feature.ManifestUpdateFeature
 import mozilla.components.feature.pwa.feature.WebAppActivityFeature
 import mozilla.components.feature.pwa.feature.WebAppContentFeature
@@ -398,7 +398,7 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), UserInteractionHandler
                     sessionId = sessionId,
                 )
             } else {
-                CustomTabWindowFeature(activity, store, sessionId)
+                ContainerCustomTabWindowFeature(activity, components, sessionId)
             },
             owner = this,
             view = view,

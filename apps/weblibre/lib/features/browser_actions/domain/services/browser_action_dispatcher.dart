@@ -164,6 +164,10 @@ class BrowserActionDispatcher extends _$BrowserActionDispatcher {
         ContainerFrozenException() => BrowserActionFeedback.containerFrozen,
         ContainerBeingDeletedException() =>
           BrowserActionFeedback.containerBeingDeleted,
+        ContainerStorageClearingException() =>
+          BrowserActionFeedback.containerStorageClearing,
+        ContainerRoutingNotReadyException() =>
+          BrowserActionFeedback.containerRoutingNotReady,
       });
     } catch (error, stackTrace) {
       logger.e(
@@ -849,6 +853,8 @@ class BrowserActionDispatcher extends _$BrowserActionDispatcher {
         await _showFeedback(BrowserActionFeedback.containerBeingDeleted);
       case ContainerMoveResult.containerFrozen:
         await _showFeedback(BrowserActionFeedback.containerFrozen);
+      case ContainerMoveResult.containerStorageClearing:
+        await _showFeedback(BrowserActionFeedback.containerStorageClearing);
     }
   }
 

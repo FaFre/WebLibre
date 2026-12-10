@@ -17,6 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +33,7 @@ import 'package:weblibre/features/geckoview/domain/entities/states/history.dart'
 import 'package:weblibre/features/geckoview/domain/entities/states/tab.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_close_result.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
+import 'package:weblibre/features/geckoview/domain/entities/tab_open_withdrawn.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
@@ -83,7 +86,13 @@ class _Reopener extends TabRepository {
     TabBackBehavior? onBackBehavior,
     void Function(String tabId)? onCreated,
     bool parentIsReferrer = true,
+    FutureOr<bool> Function()? stillWanted,
+    String? routeOf,
   }) async {
+    // Asked right before the engine would create the tab, as addTab does.
+    if (!(await stillWanted?.call() ?? true)) {
+      throw const TabOpenWithdrawnException();
+    }
     opened.add((
       url: url,
       tabMode: tabMode,

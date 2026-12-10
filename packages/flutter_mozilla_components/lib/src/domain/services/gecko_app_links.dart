@@ -33,12 +33,14 @@ class GeckoAppLinksService {
     return _api.launchAppLink(url.toString());
   }
 
-  /// Push the complete app-link policy snapshot to native (last-write-wins).
+  /// Push the complete app-link policy snapshot to native (last-write-wins),
+  /// for the app half [epoch] names (`GeckoBrowserService.beginAppHalfEpoch`).
   ///
   /// Throws if no profile is bound yet; the caller (replicator) retries after
-  /// initialisation.
-  Future<void> setAppLinkPolicy(AppLinkPolicySnapshot snapshot) {
-    return _api.setAppLinkPolicy(snapshot);
+  /// initialisation. Refused with `GeckoBrowserService.staleEpoch` once a
+  /// newer app half has been named, for good.
+  Future<void> setAppLinkPolicy(int epoch, AppLinkPolicySnapshot snapshot) {
+    return _api.setAppLinkPolicy(epoch, snapshot);
   }
 
   /// Non-consuming query of pending prompts for [owner] (§2.6). Query on

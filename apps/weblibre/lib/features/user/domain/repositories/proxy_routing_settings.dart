@@ -160,16 +160,23 @@ class ProxyRoutingSettingsRepository extends _$ProxyRoutingSettingsRepository {
     });
   }
 
-  /// Carry [from]'s override over to [to].
+  /// Carry [from]'s override over to [to], and say which it was: null when
+  /// [from] has none, else its proxy (null: direct).
   ///
   /// Duplicating an isolated tab mints a fresh isolation context; without this
   /// the copy would silently fall back to its container's route.
-  Future<void> copyIsolationContextRoute(String from, String to) {
-    return updateSettings((current) {
+  Future<({ProxyConnectionId? proxy})?> copyIsolationContextRoute(
+    String from,
+    String to,
+  ) async {
+    ({ProxyConnectionId? proxy})? copied;
+    await updateSettings((current) {
       if (!current.isolationContextRoutes.containsKey(from)) {
+        copied = null;
         return current;
       }
 
+      copied = (proxy: current.isolationContextRoutes[from]);
       return current.copyWith(
         isolationContextRoutes: {
           ...current.isolationContextRoutes,
@@ -177,6 +184,7 @@ class ProxyRoutingSettingsRepository extends _$ProxyRoutingSettingsRepository {
         },
       );
     });
+    return copied;
   }
 
   @override

@@ -19,6 +19,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.CustomCookiePolicy
 import eu.weblibre.flutter_mozilla_components.pigeons.DohSettingsMode
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoEngineSettings
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoEngineSettingsApi
+import eu.weblibre.flutter_mozilla_components.pigeons.HistoryExclusionReadOrder
 import eu.weblibre.flutter_mozilla_components.pigeons.HttpsOnlyMode
 import eu.weblibre.flutter_mozilla_components.pigeons.PreferredDownloadManager
 import eu.weblibre.flutter_mozilla_components.pigeons.PullToRefreshSettings
@@ -498,12 +499,16 @@ class GeckoEngineSettingsApiImpl(
         excludedTabIds: List<String>,
         knownTabIds: List<String>,
         excludedContextIds: List<String>,
+        excludedContainerIds: List<String>,
+        order: HistoryExclusionReadOrder,
     ) {
         HistoryExclusions.update(
             context = applicationContext,
             excludedTabIds = excludedTabIds,
             knownTabIds = knownTabIds,
             excludedContextIds = excludedContextIds,
+            excludedContainerIds = excludedContainerIds,
+            order = order,
         )
     }
 }

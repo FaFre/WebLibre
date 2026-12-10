@@ -227,7 +227,7 @@ Future<void> awaitAppRoutingSettled(
   required Duration timeout,
 }) async {
   bool settled(ContainerRoutingSnapshot? snapshot) {
-    if (snapshot == null) return false;
+    if (snapshot == null || !isContextKnown(snapshot, contextId)) return false;
     final proxyIds = effectiveRelationFor(snapshot, contextId);
     return proxyIds.isEmpty ||
         !snapshot.awaitingProxyIds.contains(proxyIds.first);

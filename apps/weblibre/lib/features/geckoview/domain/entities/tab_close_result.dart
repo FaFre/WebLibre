@@ -18,6 +18,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'package:fast_equatable/fast_equatable.dart';
+import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
+    show AddTabParams;
 
 /// What a close did to the tabs it was asked to close.
 ///
@@ -78,4 +80,42 @@ enum UndoCloseOutcome {
   /// be deleted (the user is told so), or tabs kept closing while the undo
   /// was checked.
   refused,
+}
+
+/// A clear of container [containerId]'s storage ran past its bound, or Gecko
+/// could not say whether it ended: Gecko may still be deleting its data. The
+/// container is held from opens and moves until Gecko confirms it ended
+/// (`ContainerMembershipGate.holdClearing`), which may still fail.
+class ContainerDataClearPendingException implements Exception {
+  final String containerId;
+
+  const ContainerDataClearPendingException(this.containerId);
+
+  @override
+  String toString() =>
+      'ContainerDataClearPendingException: the data of container '
+      '$containerId is still being deleted';
+}
+
+/// Tabs closed to be opened again (a container's data cleared with its tabs
+/// reopened) did not open again, for [cause]. [tabs] opens them, for a retry.
+///
+/// [clearFailure] is what failed the work done while they were closed (the
+/// clearing), when that failed too: reopening them does not make up for it.
+class TabsNotReopenedException implements Exception {
+  final List<AddTabParams> tabs;
+  final Object cause;
+  final (Object, StackTrace)? clearFailure;
+
+  const TabsNotReopenedException(this.tabs, this.cause, {this.clearFailure});
+
+  @override
+  String toString() {
+    final message =
+        'TabsNotReopenedException: ${tabs.length} tabs did not reopen: $cause';
+    return switch (clearFailure) {
+      (final error, _) => '$message; the clearing failed too: $error',
+      null => message,
+    };
+  }
 }

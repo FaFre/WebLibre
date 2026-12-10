@@ -28,6 +28,7 @@ import 'package:weblibre/features/geckoview/features/browser/features/menu/domai
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/utils/menu_layout_l10n.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/widgets/menu_card.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/delete_data.dart';
+import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/small_web/presentation/controllers/small_web_mode_controller.dart';
 
 /// Icon grid of the browser's other screens.
@@ -114,8 +115,13 @@ class QuickLinksSection extends ConsumerWidget {
         Navigator.pop(context);
         await context.push(FeedListRoute().location);
       case MenuItemType.smallWeb:
-        Navigator.pop(context);
-        await ref.read(smallWebModeControllerProvider.notifier).enter();
+        final smallWeb = ref.read(smallWebModeControllerProvider.notifier);
+        // Resolved before the menu closes: an isolated Small Web tab can be
+        // refused by its container, and says so after the menu is gone.
+        await openUnlessContainerRefuses(context, () {
+          Navigator.pop(context);
+          return smallWeb.enter();
+        });
       case MenuItemType.clearData:
         Navigator.pop(context);
         await showDeleteDataDialog(context);

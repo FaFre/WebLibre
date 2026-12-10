@@ -150,6 +150,10 @@ extension ContainerFreezeOutcomeL10n on ContainerFreezeOutcome {
       text: l10n.browser_freezeRecoveryPending,
       failed: false,
     ),
+    FreezeUnavailable(reason: FreezeUnavailability.windowsUnknown) => (
+      text: l10n.browser_freezeWindowsUnknown,
+      failed: true,
+    ),
     FreezeBusy() => (text: l10n.browser_freezeBusy, failed: false),
     FreezeAttempted(frozen: true) => (
       text: l10n.browser_containerFrozenDone(containerName),
@@ -201,10 +205,14 @@ extension ContainerFreezeOutcomeL10n on ContainerFreezeOutcome {
 
 extension ContainerRefusedTabExceptionL10n on ContainerRefusedTabException {
   /// Why the container refused the tab: it is frozen ("Resume the container
-  /// first"), or being deleted.
+  /// first"), being deleted, its data is still being deleted, or its
+  /// connection is not ready for the tab.
   String describe(AppLocalizations l10n) => switch (this) {
     ContainerFrozenException() => l10n.browser_containerFrozen,
     ContainerBeingDeletedException() => l10n.browser_containerBeingDeleted,
+    ContainerStorageClearingException() =>
+      l10n.browser_containerStorageClearing,
+    ContainerRoutingNotReadyException() => l10n.browser_tabConnectionNotReady,
   };
 }
 

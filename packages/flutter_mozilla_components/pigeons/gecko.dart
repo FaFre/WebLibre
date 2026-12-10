@@ -137,6 +137,10 @@ class AddTabParams {
   final HistoryMetadataKey? historyMetadata;
   final Map<String, String>? additionalHeaders;
 
+  /// The isolation hold of the open this tab is for: native records the tab
+  /// on it as it creates the tab (`IsolationHold.tabId`).
+  final String? isolationHoldId;
+
   const AddTabParams({
     required this.url,
     required this.startLoading,
@@ -147,6 +151,7 @@ class AddTabParams {
     required this.private,
     this.historyMetadata,
     this.additionalHeaders,
+    this.isolationHoldId,
   });
 }
 
@@ -1447,14 +1452,73 @@ abstract class GeckoBrowserApi {
   );
   bool showNativeFragment();
   void onTrimMemory(int level);
-  void openInCustomTab({
+
+  /// Names this native process: the same for every call while it runs, and
+  /// different in any other. Android can recreate Flutter while the process,
+  /// and Gecko with it, lives on, so a new Dart run does not mean the Gecko
+  /// sessions and workers of the last one are gone.
+  String processToken();
+
+  /// Names the Dart app half about to make its first write into native: a
+  /// number higher than any earlier one in this process. Each app half asks
+  /// once, whether it replaced the last one by a hot restart or in a new
+  /// engine, and every write it makes carries it
+  /// (`HistoryExclusionReadOrder.epoch`, `IsolationHoldsSnapshot.epoch`).
+  ///
+  /// From the moment a new half is named, the writes of the earlier ones are
+  /// ignored (`setHistoryExclusions`) or refused (`GeckoIsolationHoldsApi`,
+  /// `stale-epoch`), though what they wrote stays until the new half writes
+  /// over it. Works before Gecko is initialized, and before a profile is
+  /// committed.
+  int beginAppHalfEpoch();
+
+  /// Opens [url] in a new Custom Tab window and returns the tab's id.
+  String openInCustomTab({
     required String url,
     required bool private,
     required String? contextId,
+
+    /// The containers the Custom Tab stays out of history for while any of
+    /// them is excluded: the one it opens in and the one shown where it was
+    /// opened. WebLibre keeps no row for a Custom Tab, and a container without
+    /// cookie isolation gives it no [contextId] to be recognised by, so native
+    /// keeps these to follow their exclusion from history while the tab is
+    /// open (`setHistoryExclusions`' `excludedContainerIds`).
+    required List<String> containerIds,
+
+    /// Whether one of them is excluded from history now, as for
+    /// `GeckoTabsApi.addTab`: holds from the first load, before a snapshot
+    /// with their current state may have arrived.
+    required bool excludeFromHistory,
+
+    /// Where the read [excludeFromHistory] came from stands among Dart's
+    /// reads, taken after it (`setHistoryExclusions`' `order`). Only a
+    /// snapshot ordered after it knows at least as much, and takes over from
+    /// it. Null with no containers.
+    required HistoryExclusionReadOrder? exclusionOrder,
   });
   bool isDefaultBrowser();
   void requestDefaultBrowser();
   void shutdown();
+}
+
+/// Where a read of the containers excluded from history stands among the
+/// reads Dart makes for `GeckoEngineSettingsApi.setHistoryExclusions` and
+/// `GeckoBrowserApi.openInCustomTab`.
+///
+/// A later read knows at least what an earlier one did. Within one Dart app
+/// half, [generation] orders the reads. Across app halves, the later [epoch]
+/// is later: an app half reads only after the one it replaces has stopped.
+class HistoryExclusionReadOrder {
+  /// The app half that read, as `GeckoBrowserApi.beginAppHalfEpoch` named
+  /// it.
+  final int epoch;
+
+  /// Strictly increasing within [epoch]. A snapshot takes its generation
+  /// before its read, a Custom Tab after.
+  final int generation;
+
+  HistoryExclusionReadOrder({required this.epoch, required this.generation});
 }
 
 enum SyncEngineValue { history, bookmarks, tabs }
@@ -1673,10 +1737,23 @@ abstract class GeckoEngineSettingsApi {
   /// falls back to inheriting the opener's exclusion. [excludedContextIds] are
   /// the Gecko contextual identities of excluded containers, used as a
   /// fallback before the first snapshot arrives (cold start / headless path).
+  /// [excludedContainerIds] are the excluded containers' ids, for the Custom
+  /// Tabs `openInCustomTab` opened for a container: they have no row, so they
+  /// follow their container's exclusion through these. [order] places the
+  /// snapshot's read of them, its generation taken before it, among the reads
+  /// Dart makes for Custom Tabs (`openInCustomTab`' `exclusionOrder`).
+  ///
+  /// Native ignores a snapshot from an app half older than the newest one
+  /// `GeckoBrowserApi.beginAppHalfEpoch` named: that half has been replaced.
+  /// The policy and Custom Tab launch marks native holds stay until the
+  /// first snapshot of the new epoch, which takes over from every earlier
+  /// one.
   void setHistoryExclusions(
     List<String> excludedTabIds,
     List<String> knownTabIds,
     List<String> excludedContextIds,
+    List<String> excludedContainerIds,
+    HistoryExclusionReadOrder order,
   );
 }
 
@@ -1859,6 +1936,160 @@ class TabLockChange {
   final TabLockRejection? rejection;
 
   const TabLockChange({required this.previouslyLocked, this.rejection});
+}
+
+/// How long an [IsolationHold] may have to last.
+enum IsolationHoldLifetime {
+  /// An open in flight: it ends once the open's tab has its row, or once the
+  /// engine created no tab for it ([IsolationHold.tabId]). An app half that
+  /// replaced the one that asked for it may end it on those grounds.
+  open,
+
+  /// A session may use the context without a row for as long as Gecko's
+  /// process runs (a Custom Tab, a web app window, a tab whose row could not
+  /// be written): only the app half that asked for it ends it.
+  process,
+}
+
+/// Where the page a service worker's `clients.openWindow()` opened goes,
+/// decided by the notification click native let the window open on
+/// (`PendingNotificationClicks.Approval`), and carried to the tab's added
+/// event: the tab is filed by it as it gets its row, never by a later lookup
+/// of who owns its storage or which hold names it.
+class NotificationWindowFiling {
+  /// The container the window's tab belongs to, null for none: the
+  /// container its click was held into, or the one that owned the storage
+  /// when the click was delivered.
+  final String? ownerContainerId;
+
+  /// The isolation hold native recorded the window's tab on before the tab
+  /// was added, null when its storage needs none: the reservation Dart took
+  /// for the click, which waits for this tab's row.
+  final String? holdId;
+
+  const NotificationWindowFiling({
+    required this.ownerContainerId,
+    required this.holdId,
+  });
+}
+
+/// One hold on an isolation context in native's registry
+/// ([GeckoIsolationHoldsApi]): while it lasts, the context keeps the route of
+/// [containerId] although no tab row may carry it.
+class IsolationHold {
+  /// Names the hold, stable for the operation that asks for it: a hold asked
+  /// for again under the same id changes nothing, and a release names what it
+  /// ends.
+  final String holdId;
+
+  /// The `iso1_` isolation context.
+  final String contextId;
+
+  /// The container whose route the context keeps while held; null for none.
+  final String? containerId;
+
+  final IsolationHoldLifetime lifetime;
+
+  /// The tab the engine created for the open that asked for the hold,
+  /// recorded by native as it creates the tab, before it can load; null
+  /// while it created none. An app half that replaced the one that opened it
+  /// judges the open by this tab: the engine answers every call in order, so
+  /// none of the replaced half's is still running once the replacement has
+  /// bound the registry.
+  final String? tabId;
+
+  const IsolationHold({
+    required this.holdId,
+    required this.contextId,
+    required this.containerId,
+    required this.lifetime,
+    this.tabId,
+  });
+}
+
+/// Native's isolation holds for the committed profile, as of [revision].
+class IsolationHoldsSnapshot {
+  /// The newest app half (`GeckoBrowserApi.beginAppHalfEpoch`): a mutation
+  /// under an older one is refused.
+  final int epoch;
+
+  /// Raised by every change: a snapshot with a lower one is older.
+  final int revision;
+
+  final List<IsolationHold> holds;
+
+  const IsolationHoldsSnapshot({
+    required this.epoch,
+    required this.revision,
+    required this.holds,
+  });
+}
+
+/// The isolation contexts Gecko may serve while no tab row carries them: an
+/// isolated Custom Tab, an isolation group a Resume lets run for a web app
+/// window, and an open between the engine creating its tab and the tab's row
+/// being written. Each keeps the route of the container it is held in.
+///
+/// Native's, because it lives as long as Gecko's process does: Android can
+/// recreate Flutter while Gecko keeps running, and a hold has to be there
+/// before Gecko can use its context. Kept per profile, for the life of the
+/// process: a Flutter detach, a hot restart and a components rebuild keep it.
+///
+/// Every mutation carries the epoch of the app half that asks
+/// (`GeckoBrowserApi.beginAppHalfEpoch`), and is refused once a newer half
+/// has been named (`stale-epoch`): no late mutation of a replaced half can
+/// land after the read that replaced it without being in it. An app half
+/// binds it before its first read. Every call is refused with `no-profile`
+/// until a profile is committed.
+///
+/// Registered when the plugin attaches, before the engine starts: both
+/// routing producers read it before their first push.
+@HostApi()
+abstract class GeckoIsolationHoldsApi {
+  /// Binds the registry to the app half [epoch] names and returns the holds;
+  /// `stale-epoch` once a newer half has been named. Its first bind also ends
+  /// the windows of the notification clicks delivered with a hold
+  /// (`GeckoPushApi.deliverNotificationClick`), which the replaced halves'
+  /// handed out: this half judges their holds by what it reads now. A bind
+  /// again by the same half (a rebuild, a retry) ends nothing.
+  IsolationHoldsSnapshot bindIsolationHolds(int epoch);
+
+  /// The holds now, without binding: for an app half that lost a reply.
+  IsolationHoldsSnapshot readIsolationHolds();
+
+  /// Adds [holds] for the app half [epoch] names. A hold whose id is
+  /// there already stays as it is, except that one asked for again with the
+  /// [IsolationHoldLifetime.process] lifetime keeps it from then on.
+  IsolationHoldsSnapshot holdIsolationContexts(
+    int epoch,
+    List<IsolationHold> holds,
+  );
+
+  /// Ends the holds [holdIds] names for the app half [epoch] names. An id
+  /// that is not there changes nothing.
+  IsolationHoldsSnapshot releaseIsolationHolds(int epoch, List<String> holdIds);
+
+  /// Ends those of the holds [holdIds] names that no tab is recorded on
+  /// yet ([IsolationHold.tabId]), for the app half [epoch] names, and
+  /// keeps the rest: for the holds of notification clicks
+  /// ([GeckoPushApi.deliverNotificationClick]) before a freeze or deletion of
+  /// their container reads what runs in it. On the main thread, where a
+  /// click's window is checked against its hold and recorded on it, so from
+  /// then on no window opens on an ended one, and the snapshot names every
+  /// window recorded on one that stays.
+  IsolationHoldsSnapshot releaseIsolationHoldsWithoutTab(
+    int epoch,
+    List<String> holdIds,
+  );
+
+  /// The isolation contexts of the web apps installed in every profile (the
+  /// `iso1_` ids their launcher shortcuts carry). Native launches a web app
+  /// with no Dart call and no tab row (`IntentReceiverActivity`), one of
+  /// another profile too once the user chooses to open it in this one, so
+  /// both routing producers count these contexts known, each by the rows and
+  /// holds it has, or in no container. Read from the shortcuts alone, so it
+  /// needs no browser components.
+  List<String> webAppIsolationContexts();
 }
 
 /// Native's copy of the tab locks, which it enforces for every removal
@@ -2502,6 +2733,19 @@ abstract class GeckoTabsApi {
   /// Removes [tabId] unless it is locked, and reports what happened.
   TabRemovalResult removeTab({required String tabId});
 
+  /// Removes [tabId], a tab WebLibre could not write a row for after it was
+  /// created: not undoable and kept off recently closed, since a copy brought
+  /// back would have no container to load in. Its engine session's close is
+  /// started before returning rather than later, as a removal does; Gecko
+  /// tears it down on its own thread afterwards and reports nothing when
+  /// done. The session file is written before it returns: an autosave may
+  /// have saved the tab already, and a process that ended before the next
+  /// one would restore it without a row. True when the tab is gone, false
+  /// when a lock keeps it or it was gone already. Throws when the removal
+  /// could not be written, the tab gone from memory.
+  @async
+  bool removeUnsavedTab({required String tabId});
+
   String addTab({
     required String url,
     required bool selectTab,
@@ -2528,6 +2772,10 @@ abstract class GeckoTabsApi {
     /// for pages the browser itself opens beside the parent, such as
     /// about:certificate, which web content may not link to.
     required bool parentIsReferrer,
+
+    /// The isolation hold of the open this tab is for: native records the
+    /// tab on it as it creates the tab (`IsolationHold.tabId`).
+    required String? isolationHoldId,
   });
 
   List<String> addMultipleTabs({
@@ -2607,6 +2855,9 @@ abstract class GeckoTabsApi {
     /// history. Cannot be inherited from the source tab: a duplicate can be sent
     /// to a different container than the one it was copied from. See `addTab`.
     required bool excludeFromHistory,
+
+    /// See `addTab`.
+    required String? isolationHoldId,
   });
 
   void moveTabs({
@@ -2827,6 +3078,21 @@ class GeckoProxyRoutingSnapshot {
   /// bootstrapping for some other container.
   final List<String> awaitingProxyIds;
 
+  /// The `iso1_` isolation contexts whose policy this snapshot decided, sorted:
+  /// their membership, assignments and overrides are in it, a context
+  /// decided to be in no container included (it takes the general route).
+  /// An isolated context it does not list is unknown, which is neither
+  /// direct nor the general route: the extension holds its requests until a
+  /// snapshot lists it, and blocks them if none does in time
+  /// (`shared/routing/README.md`).
+  final List<String> knownIsolationContexts;
+
+  /// Those of [knownIsolationContexts] whose policy depends on what only
+  /// this process holds (a native isolation hold, an open in flight), sorted.
+  /// A seed filed from this snapshot for a later process does not list them
+  /// as known: their holds end with this process.
+  final List<String> heldIsolationContexts;
+
   const GeckoProxyRoutingSnapshot({
     required this.generation,
     required this.proxies,
@@ -2835,6 +3101,8 @@ class GeckoProxyRoutingSnapshot {
     required this.siteAssignments,
     required this.strictContexts,
     required this.awaitingProxyIds,
+    required this.knownIsolationContexts,
+    required this.heldIsolationContexts,
   });
 }
 
@@ -3023,21 +3291,23 @@ abstract class GeckoStateEvents {
   /// service worker opens, can be filed under the container whose storage it
   /// uses rather than whichever one is selected.
   ///
-  /// [openedByServiceWorker] is true for the page a service worker's
+  /// [notificationWindow] is set for the page a service worker's
   /// `clients.openWindow()` opened, which Gecko allows only while the worker
   /// handles a notification click: the engine created and selected it with
-  /// nothing in Dart asking for it.
+  /// nothing in Dart asking for it, and it goes where the click's approval
+  /// decided. Null for any other tab.
   @asyncCallback
   void onTabAdded(
     int sequence,
     String tabId,
     String? parentId,
     String? contextId,
-    bool openedByServiceWorker,
+    NotificationWindowFiling? notificationWindow,
   );
 
   @asyncCallback
   void onTabListChange(int sequence, List<String> tabIds);
+
   @asyncCallback
   void onSelectedTabChange(int sequence, String? id);
 
@@ -3330,6 +3600,19 @@ abstract class GeckoDeleteBrowsingDataController {
 
   @async
   void clearDataForSessionContext(String contextId);
+
+  /// Completes once Gecko has answered every clear of [contextIds] that
+  /// [clearDataForSessionContext] started, done or failed. One reported failed
+  /// for taking too long is not cancelled, and goes on deleting: a caller
+  /// waits for it before anything uses the context again. Not bounded.
+  @async
+  void awaitSessionContextClearsSettled(List<String> contextIds);
+
+  /// The contexts Gecko has not answered every clear of yet
+  /// ([clearDataForSessionContext]): kept for the process, so that a Dart run
+  /// replacing another holds them as that one did, before it lets anything
+  /// use them.
+  List<String> contextsBeingCleared();
 
   /// Clear browsing data for a specific host/domain
   @async
@@ -4271,6 +4554,18 @@ class AppLinkPolicySnapshot {
   /// the entry's mode + rules in place of the global ones (replace semantics).
   final Map<String, NativeContextAppLinkPolicy> contextOverrides;
 
+  /// The `iso1_` isolation contexts whose policy this snapshot decided: their
+  /// protection, strict rule and override are in it. A navigation in an
+  /// isolated context it does not list hands nothing off to an app on its
+  /// own: native keeps an engine-supported URL in Gecko and refuses an
+  /// external target, and replays nothing once the context is known.
+  final List<String> knownIsolationContexts;
+
+  /// Those of [knownIsolationContexts] whose policy depends on what only
+  /// this process holds (a native isolation hold, an open in flight). The
+  /// policy native persists for a later process does not list them as known.
+  final List<String> heldIsolationContexts;
+
   const AppLinkPolicySnapshot({
     required this.globalMode,
     required this.rules,
@@ -4282,6 +4577,8 @@ class AppLinkPolicySnapshot {
     required this.strictContextIds,
     required this.protectedTargetPatterns,
     required this.contextOverrides,
+    required this.knownIsolationContexts,
+    required this.heldIsolationContexts,
   });
 }
 
@@ -4357,8 +4654,13 @@ class AppLinkResolutionResult {
 abstract class GeckoAppLinksApi {
   /// Push the complete policy snapshot to native (last-write-wins). Native
   /// persists it durably to the active profile's prefs record before acking.
+  ///
+  /// For the app half [epoch] names (`GeckoBrowserApi.beginAppHalfEpoch`):
+  /// refused with `stale-epoch`, writing nothing, once a newer one has been
+  /// named. Native commits on a worker thread, so a replaced half's write
+  /// still under way could otherwise land after its replacement's.
   @async
-  void setAppLinkPolicy(AppLinkPolicySnapshot snapshot);
+  void setAppLinkPolicy(int epoch, AppLinkPolicySnapshot snapshot);
 
   /// Non-consuming query of pending prompts for [owner] (§2.6). Surfaces call
   /// this on attach/resume/rotation and when the availability event fires, and
@@ -5080,10 +5382,28 @@ abstract class GeckoPushApi {
   /// it once routing is ready for that storage, with the generation of the
   /// routing snapshot it checked ([routingGeneration]); native checks that it
   /// still holds that snapshot, and that it carries that storage's traffic.
+  ///
+  /// [holdId] names the isolation hold Dart took for the window the worker
+  /// may open ([GeckoIsolationHoldsApi]), keeping the storage in its
+  /// container: that window opens only while the hold lasts, and native
+  /// records the window's tab on it ([IsolationHold.tabId]) as it adds it.
+  /// Null for a storage that needs none: one not isolated, a private one, or
+  /// an isolated one in no container.
+  ///
+  /// [excludeFromHistory] is whether the container that owns the storage
+  /// keeps its tabs out of history: the window's tab is marked so as native
+  /// adds it, before its first navigation can commit, as Dart files it only
+  /// later. An isolated storage's context is no container's own, which the
+  /// replicated exclusions would name. [ownerContainerId] is that container,
+  /// null for none: native asks the replicated exclusions about it again as
+  /// the window opens, which can be well after the click.
   @async
   NotificationClickOutcome deliverNotificationClick(
     String clickId,
     int routingGeneration,
+    String? holdId,
+    bool excludeFromHistory,
+    String? ownerContainerId,
   );
 
   /// Ends the tap [clickId] without delivering it, because Dart decided not to:
@@ -5091,6 +5411,13 @@ abstract class GeckoPushApi {
   /// deleted. The Android notification stays showing, to be tapped again,
   /// unless [dismissNotification] is true (nothing is left for it to open).
   void releaseNotificationClick(String clickId, bool dismissNotification);
+
+  /// Ends the windows that the taps delivered in the storages [contextIds]
+  /// (session contexts, not private browsing) may still have their service
+  /// workers open: for a deletion of the container they belong to, before it
+  /// reads what runs there. On the main thread, where such a window is
+  /// checked and added, so none opens after it.
+  void endNotificationWindows(List<String> contextIds);
 }
 
 /// A web-notification tap taken from the process (E12).
@@ -5106,10 +5433,16 @@ class NotificationClickHandoff {
   /// private storage and takes the private route.
   final bool private;
 
+  /// How long after it is delivered the tap lets its service worker open a
+  /// window ([GeckoPushApi.deliverNotificationClick]), in milliseconds. A
+  /// window asked for later is refused.
+  final int windowMillis;
+
   const NotificationClickHandoff({
     required this.clickId,
     this.contextId,
     required this.private,
+    required this.windowMillis,
   });
 }
 
@@ -5148,6 +5481,17 @@ enum NotificationClickOutcome {
 
   /// There is no engine to deliver to yet.
   engineUnavailable,
+
+  /// The isolation hold Dart took for its window has ended: a freeze or
+  /// deletion of its container ended it before it could be delivered
+  /// (`releaseIsolationHoldsWithoutTab`). Delivered, it would wake the
+  /// worker in storage nothing holds in the container any more.
+  windowHoldEnded,
+
+  /// Gecko is still deleting the data of its storage (a clear Gecko has not
+  /// answered, `UnsettledContextClears`): woken there, the worker would lose
+  /// what it stores to the clear.
+  contextClearing,
 }
 
 /// Kotlin → Dart. Push registration lifecycle.

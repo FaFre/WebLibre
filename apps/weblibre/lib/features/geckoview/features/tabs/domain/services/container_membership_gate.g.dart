@@ -207,7 +207,7 @@ final class ContainerMembershipGateProvider
 }
 
 String _$containerMembershipGateHash() =>
-    r'5b77466272a4b4fbe57d319449139d49b797f839';
+    r'fd00d1ece68184360ee689377fc554fca655c2e8';
 
 /// Coordinates operations that change which tabs belong to a container with
 /// the operations that need that membership to hold still: deleting a

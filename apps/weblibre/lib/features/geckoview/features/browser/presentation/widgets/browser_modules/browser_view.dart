@@ -32,7 +32,6 @@ import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/providers/device_info.dart';
 import 'package:weblibre/core/providers/router.dart';
 import 'package:weblibre/core/routing/routes.dart';
-import 'package:weblibre/features/app_links/domain/services/app_link_policy_replication.dart';
 import 'package:weblibre/features/bangs/data/models/web_search_bang.dart';
 import 'package:weblibre/features/bangs/domain/providers/bangs.dart';
 import 'package:weblibre/features/geckoview/domain/controllers/bottom_sheet.dart';
@@ -873,22 +872,11 @@ class _BrowserViewState extends ConsumerState<BrowserView>
       },
     );
 
-    ref.listenManual(
-      fireImmediately: true,
-      appLinkPolicyReplicationProvider,
-      (previous, next) {},
-      onError: (error, stackTrace) {
-        logger.e(
-          'Error listening to appLinkPolicyReplicationProvider',
-          error: error,
-          stackTrace: stackTrace,
-        );
-      },
-    );
-
-    // historyExclusionReplication is deliberately NOT activated here: it must
-    // keep pushing while this view is gone (the container editor is where the
-    // setting is changed). main.dart owns it.
+    // appLinkPolicyReplication and historyExclusionReplication are
+    // deliberately NOT activated here: main.dart owns both. Each must keep
+    // pushing while this view is gone (the container editor is where their
+    // settings are changed), and native judges a link by the app-link policy
+    // from the first navigation of a start that never mounts this view.
     //
     // For the same reason main.dart now owns everything that talks to the
     // engine or to native: preferenceFixator, engineSettingsReplication (and

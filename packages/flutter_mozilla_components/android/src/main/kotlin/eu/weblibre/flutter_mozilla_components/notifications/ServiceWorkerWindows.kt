@@ -6,35 +6,37 @@
 
 package eu.weblibre.flutter_mozilla_components.notifications
 
-import java.util.Collections
-import java.util.WeakHashMap
-import mozilla.components.concept.engine.EngineSession
+import eu.weblibre.flutter_mozilla_components.pigeons.NotificationWindowFiling
 
 /**
- * The engine sessions [WebLibreServiceWorkerDelegate] made for a service
- * worker's `clients.openWindow()`, until their tab is added, so that the tab
- * added event can say that the tab is such a window ([take]).
+ * The tabs [WebLibreServiceWorkerDelegate] made for a service worker's
+ * `clients.openWindow()`, from before their tab is added until the tab added
+ * event takes them ([take]), each with where it goes: the decision of the
+ * notification click native let it open on ([PendingNotificationClicks.Approval]).
  *
- * Dart needs to know: the engine creates and selects the tab on its own, and
- * nothing else tells it from a tab an extension opens. Marked by the session,
- * which the tab carries in its add action, rather than by the tab's id, which
- * `addTab` returns only after the action may already have been handled.
+ * Dart needs both: the engine creates and selects the tab on its own, and
+ * nothing else tells it from a tab an extension opens, nor where it belongs.
  * Gecko only lets a service worker open a window while it handles a
- * notification click, so such a tab is always the page a tap opened.
- *
- * Weak, so a session whose tab was never added does not stay.
+ * notification click, so such a tab is always the page a tap opened. Marked
+ * by the tab's id before its add action is dispatched, as the delegate
+ * creates the tab first, so the event that action raises finds it.
  */
 object ServiceWorkerWindows {
-    private val sessions: MutableSet<EngineSession> =
-        Collections.newSetFromMap(WeakHashMap())
+    private val windows = HashMap<String, NotificationWindowFiling>()
 
-    /** Marks [session] as a service worker's window, before its tab is added. */
+    /** Marks tab [tabId] as a service worker's window filed by [filing], before it is added. */
     @Synchronized
-    fun mark(session: EngineSession) {
-        sessions.add(session)
+    fun mark(tabId: String, filing: NotificationWindowFiling) {
+        windows[tabId] = filing
     }
 
-    /** Whether [session], the engine session of a tab being added, is a service worker's window. Used up once. */
+    /** Where tab [tabId], being added, goes if it is a service worker's window; null for any other tab. Used up once. */
     @Synchronized
-    fun take(session: EngineSession?): Boolean = session != null && sessions.remove(session)
+    fun take(tabId: String): NotificationWindowFiling? = windows.remove(tabId)
+
+    /** Forgets [tabId], marked for a window whose tab was never added. */
+    @Synchronized
+    fun forget(tabId: String) {
+        windows.remove(tabId)
+    }
 }

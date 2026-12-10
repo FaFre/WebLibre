@@ -51,6 +51,10 @@ extension BrowserActionFeedbackL10n on BrowserActionFeedback {
       BrowserActionFeedback.containerBeingDeleted =>
         l10n.browser_containerBeingDeleted,
       BrowserActionFeedback.containerFrozen => l10n.browser_containerFrozen,
+      BrowserActionFeedback.containerStorageClearing =>
+        l10n.browser_containerStorageClearing,
+      BrowserActionFeedback.containerRoutingNotReady =>
+        l10n.browser_tabConnectionNotReady,
       BrowserActionFeedback.homeScreenUnavailable =>
         l10n.browserActions_homeScreenUnavailableMessage,
       BrowserActionFeedback.readerViewUnavailable =>

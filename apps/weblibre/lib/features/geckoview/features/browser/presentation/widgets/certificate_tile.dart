@@ -30,6 +30,7 @@ import 'package:weblibre/features/geckoview/domain/entities/tab_container_select
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/utils/certificate_viewer.dart';
+import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
@@ -65,19 +66,21 @@ class CertificateTile extends HookConsumerWidget {
       // Before onClose, which can take this widget and its ref away.
       final tabs = ref.read(tabRepositoryProvider.notifier);
 
-      onClose();
-
-      await tabs.addTab(
-        url: certificateViewerUri(derCertificate),
-        parentId: tabState.id,
-        selectTab: true,
-        tabMode: tabState.tabMode,
-        // Beside the page it describes, in that page's container.
-        containerSelection: TabContainerSelection.openedFrom(tabState.id),
-        // The viewer is the browser's page, not one the site links to;
-        // Gecko refuses about:certificate from web content.
-        parentIsReferrer: false,
-      );
+      // The refusal message is resolved before onClose as well.
+      await openUnlessContainerRefuses(context, () {
+        onClose();
+        return tabs.addTab(
+          url: certificateViewerUri(derCertificate),
+          parentId: tabState.id,
+          selectTab: true,
+          tabMode: tabState.tabMode,
+          // Beside the page it describes, in that page's container.
+          containerSelection: TabContainerSelection.openedFrom(tabState.id),
+          // The viewer is the browser's page, not one the site links to;
+          // Gecko refuses about:certificate from web content.
+          parentIsReferrer: false,
+        );
+      });
     }
 
     final onCertificateTap = (certificate != null)

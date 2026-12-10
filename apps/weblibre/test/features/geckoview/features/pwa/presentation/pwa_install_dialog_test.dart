@@ -26,6 +26,7 @@ import 'package:weblibre/features/geckoview/domain/entities/states/tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/features/pwa/presentation/dialogs/pwa_install_dialog.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/entities/isolation_context.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
@@ -44,14 +45,15 @@ ContainerData _container(String id, String name) => ContainerData(
 );
 
 void main() {
-  // A gesture on a tab card installs that card's page. The storage the
-  // shortcut opens with has to come from the same tab: its own container, not
-  // the selected tab's, and not whichever container the tab bar shows.
-  testWidgets("storage defaults to the installed tab's own container", (
-    tester,
-  ) async {
-    ShortcutInstallConfig? config;
-
+  /// Opens the install sheet for tab `card`, whose state is [card] and whose
+  /// container is [cardContainer], while tab `selected` is in container Home;
+  /// [onConfig] receives what the sheet answers.
+  Future<void> openSheet(
+    WidgetTester tester, {
+    required TabState card,
+    required ContainerData? cardContainer,
+    required void Function(ShortcutInstallConfig?) onConfig,
+  }) async {
     // The site icon at the top of the sheet reads the icon cache.
     final db = UserDatabase(
       NativeDatabase.memory(setup: registerLexorankFunctions),
@@ -74,10 +76,10 @@ void main() {
           tabStateProvider(
             'selected',
           ).overrideWithValue(TabState.$default('selected')),
-          tabStateProvider('card').overrideWithValue(TabState.$default('card')),
+          tabStateProvider('card').overrideWithValue(card),
           watchTabContainerDataProvider(
             'card',
-          ).overrideWith((ref) => Stream.value(_container('work', 'Work'))),
+          ).overrideWith((ref) => Stream.value(cardContainer)),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -86,13 +88,16 @@ void main() {
             body: Builder(
               builder: (context) => TextButton(
                 onPressed: () async {
-                  config = await showPwaInstallBottomSheet(
-                    context,
-                    tabId: 'card',
-                    defaultName: 'Example',
-                    // Not a web address, so the site icon is never fetched:
-                    // the storage choice is what this test is about.
-                    url: Uri.parse('about:blank'),
+                  onConfig(
+                    await showPwaInstallBottomSheet(
+                      context,
+                      tabId: 'card',
+                      defaultName: 'Example',
+                      // Not a web address, so the site icon is never
+                      // fetched: the storage choice is what these tests are
+                      // about.
+                      url: Uri.parse('about:blank'),
+                    ),
                   );
                 },
                 child: const Text('open'),
@@ -105,6 +110,21 @@ void main() {
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+  }
+
+  // A gesture on a tab card installs that card's page. The storage the
+  // shortcut opens with has to come from the same tab: its own container, not
+  // the selected tab's, and not whichever container the tab bar shows.
+  testWidgets("storage defaults to the installed tab's own container", (
+    tester,
+  ) async {
+    ShortcutInstallConfig? config;
+    await openSheet(
+      tester,
+      card: TabState.$default('card'),
+      cardContainer: _container('work', 'Work'),
+      onConfig: (answer) => config = answer,
+    );
 
     expect(find.text('Container "Work"'), findsOneWidget);
     expect(find.text('Container "Home"'), findsNothing);
@@ -113,5 +133,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(config?.contextId, 'ctx-work');
+    expect(config?.storage, ShortcutStorage.container);
+  });
+
+  // An inherited isolated context and a new one are both an `iso1_` id: the
+  // install records the group's containers from its tabs for the one, and
+  // none for the other, so the sheet has to say which was chosen.
+  group('an isolated tab', () {
+    testWidgets('inherits its context by default, and says so', (tester) async {
+      ShortcutInstallConfig? config;
+      await openSheet(
+        tester,
+        card: TabState.$default('card').copyWith(contextId: 'iso1_card'),
+        cardContainer: null,
+        onConfig: (answer) => config = answer,
+      );
+
+      await tester.tap(find.text('Install as App'));
+      await tester.pumpAndSettle();
+
+      expect(config?.contextId, 'iso1_card');
+      expect(config?.storage, ShortcutStorage.inheritIsolated);
+    });
+
+    testWidgets('can take a new context instead, and says so', (tester) async {
+      ShortcutInstallConfig? config;
+      await openSheet(
+        tester,
+        card: TabState.$default('card').copyWith(contextId: 'iso1_card'),
+        cardContainer: null,
+        onConfig: (answer) => config = answer,
+      );
+
+      await tester.tap(find.text('New isolated context'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Install as App'));
+      await tester.pumpAndSettle();
+
+      expect(config?.contextId, isNot('iso1_card'));
+      expect(isIsolatedContextId(config?.contextId), isTrue);
+      expect(config?.storage, ShortcutStorage.newIsolated);
+    });
   });
 }

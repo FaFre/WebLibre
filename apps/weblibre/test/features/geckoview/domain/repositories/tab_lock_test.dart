@@ -32,9 +32,12 @@ import 'package:weblibre/data/database/functions/lexo_rank_functions.dart';
 import 'package:weblibre/data/database/functions/url_functions.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/tab.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_close_result.dart';
+import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
+import 'package:weblibre/features/geckoview/domain/providers/app_half_epoch.dart';
 import 'package:weblibre/features/geckoview/domain/providers/restore_complete.dart';
+import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_list.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/unlock_incomplete_tabs.dart';
@@ -44,22 +47,32 @@ import 'package:weblibre/features/geckoview/domain/repositories/tab/isolation_co
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/daos/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/database.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_source.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/models/tab_summary.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/entities/tab_parent_change.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_holds.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
+import 'package:weblibre/features/proxy/domain/repositories/singbox_proxy_profiles.dart';
+import 'package:weblibre/features/user/data/database/definitions.drift.dart'
+    show ProxyProfile;
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/data/models/proxy_routing_settings.dart';
 import 'package:weblibre/features/user/data/providers.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/proxy_routing_settings.dart';
 
+import '../../fake_isolation_holds_service.dart';
 import '../../fake_tab_lifecycle_service.dart';
 
 // Every API of gecko.g.dart shares one codec; this one is exported.
@@ -86,6 +99,13 @@ class _FakeNative {
   /// Every id native was asked to remove, in order.
   final removalRequests = <String>[];
 
+  /// The storages whose notification windows native was asked to end, by
+  /// call.
+  final notificationWindowsEnded = <List<String>>[];
+
+  /// Native never answers when asked to end notification windows.
+  bool silentNotificationWindows = false;
+
   /// Native refuses to remove these for some other reason than a lock.
   final refuseRemoval = <String>{};
 
@@ -100,10 +120,23 @@ class _FakeNative {
   /// Called with the ids of each removal request before it is carried out.
   void Function(List<String> ids)? onRemove;
 
+  /// The tabs `addMultipleTabs` opened, in order.
+  final added = <AddTabParams>[];
+
+  /// `addMultipleTabs` fails.
+  bool failAddTabs = false;
+
+  /// The tabs removed as opened without a row (`removeUnsavedTab`), in order.
+  final unsavedRemovals = <String>[];
+
   bool failLockWrites = false;
   bool throwOnUnlock = false;
   bool throwOnReconcile = false;
   bool throwOnLockRead = false;
+
+  /// Awaited before the next answer to `lockedTabIdsAmong`, once: a close
+  /// or deletion that read its tabs and has not closed them yet.
+  Future<void> Function()? beforeNextLockRead;
   int reconcileCalls = 0;
 
   final _channels = <String>[];
@@ -174,7 +207,10 @@ class _FakeNative {
         TabLockChange(previouslyLocked: previouslyLocked, rejection: rejection),
       );
     });
-    _handle('GeckoTabLockApi.lockedTabIdsAmong', (args) {
+    _handle('GeckoTabLockApi.lockedTabIdsAmong', (args) async {
+      final before = beforeNextLockRead;
+      beforeNextLockRead = null;
+      await before?.call();
       if (throwOnLockRead) return _error('lock read failed');
       final ids = (args[0]! as List<Object?>).cast<String>();
       return _ok([
@@ -220,7 +256,18 @@ class _FakeNative {
       'GeckoTabsApi.removeTabs',
       (args) => _ok(_remove((args[0]! as List<Object?>).cast<String>())),
     );
+    _handle('GeckoTabsApi.removeUnsavedTab', (args) {
+      final tabId = args[0]! as String;
+      unsavedRemovals.add(tabId);
+      final removed = open.remove(tabId) | private.remove(tabId);
+      return _ok(removed);
+    });
     _handle('GeckoRecentlyClosedTabsApi.keepOffRecentlyClosed', (_) => _ok());
+    _handle('GeckoPushApi.endNotificationWindows', (args) async {
+      notificationWindowsEnded.add((args[0]! as List<Object?>).cast<String>());
+      if (silentNotificationWindows) await Completer<void>().future;
+      return _ok();
+    });
     // Answers once the tabs are back in the store; the app hears of them
     // through its tab list.
     _handle('GeckoTabsApi.pendingUndoTabs', (_) {
@@ -245,6 +292,18 @@ class _FakeNative {
       return _ok(restored);
     });
     _handle('GeckoTabsApi.getTabIds', (_) => _ok([...open, ...private]));
+    _handle('GeckoTabsApi.addMultipleTabs', (args) {
+      if (failAddTabs) return _error('add failed');
+      final ids = <String>[];
+      for (final tab in (args[0]! as List<Object?>).cast<AddTabParams>()) {
+        final id = 'added-${added.length}';
+        added.add(tab);
+        ids.add(id);
+        (tab.private ? private : open).add(id);
+        if (tab.contextId case final contextId?) contextOf[id] = contextId;
+      }
+      return _ok(ids);
+    });
     _handle('GeckoTabsApi.discardUndoOf', (args) {
       final tabIds = (args[0]! as List<Object?>).cast<String>();
       final contextIds = (args[1]! as List<Object?>).cast<String>();
@@ -280,6 +339,11 @@ class _ProxyRoutes extends ProxyRoutingSettingsRepository {
   Future<void> clearIsolationContextRoute(String isolationContextId) async {
     cleared.add(isolationContextId);
   }
+}
+
+class _NoSingboxProfiles extends SingboxProxyProfilesRepository {
+  @override
+  Stream<List<ProxyProfile>> build() => Stream.value(const []);
 }
 
 /// The tab database, with reads that fail on demand.
@@ -321,6 +385,36 @@ class _TestTabRepository extends TabRepository {
   void build() {}
 }
 
+/// The real gate, running a hook once just before the first change it lets
+/// through: what happens between a caller's last look and its write.
+class _HookedGate extends ContainerMembershipGate {
+  _HookedGate(this._beforeChange);
+
+  Future<void> Function()? _beforeChange;
+
+  @override
+  Future<T> whileChanging<T>(
+    Iterable<String?> containerIds,
+    Future<T> Function() change, {
+    String? openedTabId,
+    ContainerChange kind = ContainerChange.addition,
+    bool refusedWhileClearing = false,
+    Iterable<String?> contextIds = const [],
+  }) => super.whileChanging(
+    containerIds,
+    () async {
+      final hook = _beforeChange;
+      _beforeChange = null;
+      await hook?.call();
+      return await change();
+    },
+    openedTabId: openedTabId,
+    kind: kind,
+    refusedWhileClearing: refusedWhileClearing,
+    contextIds: contextIds,
+  );
+}
+
 class _NoTabList extends TabList {
   @override
   EquatableValue<List<String>> build() => EquatableValue(const []);
@@ -353,9 +447,14 @@ class _RecordingBrowserData extends BrowserDataService {
   Future<void> clearContainerData(List<String> contextIds) async =>
       cleared.add(contextIds);
 
+  /// Contexts whose [clearDataForContext] fails.
+  static final failContexts = <String>{};
+
   @override
-  Future<void> clearDataForContext(String contextId) async =>
-      clearedContexts.add(contextId);
+  Future<void> clearDataForContext(String contextId) async {
+    if (failContexts.contains(contextId)) throw StateError('clear failed');
+    clearedContexts.add(contextId);
+  }
 }
 
 /// Settings that take every update without a database.
@@ -384,6 +483,12 @@ class _SelectedContainerOf extends SelectedContainer {
   String? build() => id;
 }
 
+/// No tab selected, without the engine's selection events.
+class _NoSelectedTab extends SelectedTab {
+  @override
+  String? build() => null;
+}
+
 class _RestoreComplete extends BrowserRestoreComplete {
   _RestoreComplete(this.complete);
 
@@ -404,13 +509,34 @@ void main() {
   late List<List<String>> clearedStorages;
   late List<String> clearedContexts;
 
+  /// The native process the Dart run talks to.
+  var nativeProcessToken = 'process-1';
+
+  /// Its isolation holds, kept across the Dart runs it hosts.
+  late FakeIsolationHoldsService isolationHolds;
+
   ProviderContainer makeContainer({
     bool restoreComplete = true,
     Map<String, TabState>? states,
     String? selectedContainer,
+    bool noSelectedTab = false,
+    ContainerMembershipGate Function()? gate,
   }) {
     final created = ProviderContainer(
       overrides: [
+        if (gate != null) containerMembershipGateProvider.overrideWith(gate),
+        if (noSelectedTab) selectedTabProvider.overrideWith(_NoSelectedTab.new),
+        nativeProcessTokenProvider.overrideWithValue(
+          () async => nativeProcessToken,
+        ),
+        geckoIsolationHoldsServiceProvider.overrideWithValue(isolationHolds),
+        appHalfEpochProvider.overrideWith(
+          (ref) => isolationHolds.appHalfEpoch(),
+        ),
+        isolationHoldsTimeoutsProvider.overrideWithValue((
+          load: const Duration(milliseconds: 200),
+          reply: const Duration(milliseconds: 100),
+        )),
         if (selectedContainer != null)
           selectedContainerProvider.overrideWith(
             () => _SelectedContainerOf(selectedContainer),
@@ -429,6 +555,11 @@ void main() {
         ),
         geckoTabLifecycleServiceProvider.overrideWithValue(lifecycle),
         proxyRoutingSettingsRepositoryProvider.overrideWith(_ProxyRoutes.new),
+        // Read by the routing snapshot, from the profile's database, which
+        // no test opens.
+        singboxProxyProfilesRepositoryProvider.overrideWith(
+          _NoSingboxProfiles.new,
+        ),
         browserDataServiceProvider.overrideWith(
           () => _RecordingBrowserData(clearedStorages, clearedContexts),
         ),
@@ -441,6 +572,9 @@ void main() {
   }
 
   setUp(() {
+    nativeProcessToken = 'process-1';
+    isolationHolds = FakeIsolationHoldsService();
+    _RecordingBrowserData.failContexts.clear();
     storage = Storage.inMemory();
     clearedStorages = [];
     clearedContexts = [];
@@ -466,6 +600,10 @@ void main() {
 
   IsolationContextCleanup isolationCleanup() =>
       container.read(isolationContextCleanupProvider.notifier);
+
+  /// The groups whose own route is to go in a later run.
+  List<String> retiredRoutes() =>
+      container.read(retiredIsolationRoutesProvider).keys.toList();
 
   /// A tab open natively with a row.
   Future<void> addTab(String id, {String? containerId, TabMode? mode}) async {
@@ -943,6 +1081,393 @@ void main() {
       },
     );
 
+    test('is refused while an isolated Custom Tab opened into it runs, whose '
+        'context only its reservation knows', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('outside');
+      native
+        ..selected = 'outside'
+        ..customTabContextOf['ct'] = 'iso-ct';
+      // No row, no record: the route its open reserved for it.
+      await container.read(pendingIsolationContextsProvider.notifier).reserve([
+        'iso-ct',
+      ], 'work');
+
+      final result = await deletion().delete('work');
+
+      expect(result, const ContainerDeletionBlockedByWebApps());
+      expect(
+        await db.containerDao.getContainerData('work').getSingleOrNull(),
+        isNotNull,
+      );
+    });
+
+    test('ends the windows of the taps delivered in its own storage before '
+        'it reads what runs there: kept, that storage goes the general way, '
+        'and no hold would refuse them', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab('outside');
+      native.selected = 'outside';
+      native.onRemove = (_) => expect(native.notificationWindowsEnded, [
+        contains('ctx-work'),
+      ], reason: 'ended before its tabs are closed');
+
+      final result = await deletion().delete('work');
+
+      expect(result, isA<ContainerDeleted>());
+      expect(native.notificationWindowsEnded, [
+        ['ctx-work'],
+      ]);
+    });
+
+    test("keeps a notification window the user moved out of its click's "
+        'container before its tab-added event, when the container is deleted '
+        'before the event arrives', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('outside');
+      await addTab('p', containerId: 'home');
+      container = makeContainer(selectedContainer: 'home');
+      native.selected = 'outside';
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final click = await pending.reserveClick('iso1_w', 'work');
+      pending.awaitClickWindow(click, const Duration(minutes: 1));
+      native
+        ..open.add('window')
+        ..contextOf['window'] = 'iso1_w';
+      isolationHolds.recordTab(click.holdId, 'window');
+      // The tab list reaches Dart first: a placeholder in no container.
+      await repository().handleTabListChange(
+        null,
+        EquatableValue(['outside', 'p', 'window']),
+      );
+      expect(await db.tabDao.getTabSource('window'), TabSource.syncEvent);
+
+      // The user moves it to 'home', then deletes 'work'.
+      await container
+          .read(tabDataRepositoryProvider.notifier)
+          .setTabParent(tabId: 'window', newParentId: 'p');
+      expect(await db.tabDao.isContainerChosen('window'), isTrue);
+      expect(await deletion().delete('work'), isA<ContainerDeleted>());
+      expect(native.removalRequests, isNot(contains('window')));
+
+      // Only now its tab-added event, carrying the deleted container.
+      await repository().handleTabAdded(
+        'window',
+        contextId: 'iso1_w',
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: click.holdId,
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(native.open, contains('window'));
+      expect(native.removalRequests, isNot(contains('window')));
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+    });
+
+    test('leaves open a notification window the user moved to another '
+        'container before its tab mode arrived, though its click held it '
+        'here', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('outside');
+      await addTab('p', containerId: 'home');
+      container = makeContainer(selectedContainer: 'home');
+      native.selected = 'outside';
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final click = await pending.reserveClick('iso1_w', 'work');
+      pending.awaitClickWindow(click, const Duration(minutes: 1));
+      native
+        ..open.add('window')
+        ..contextOf['window'] = 'iso1_w';
+      isolationHolds.recordTab(click.holdId, 'window');
+      await repository().handleTabAdded(
+        'window',
+        contextId: 'iso1_w',
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: click.holdId,
+        ),
+      );
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'work',
+      );
+
+      // The user moves it before the tab list's sync writes its tab mode.
+      await container
+          .read(tabDataRepositoryProvider.notifier)
+          .setTabParent(tabId: 'window', newParentId: 'p');
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+
+      expect(await deletion().delete('work'), isA<ContainerDeleted>());
+      expect(native.open, contains('window'));
+      expect(native.removalRequests, isNot(contains('window')));
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+    });
+
+    test('leaves open a notification window the user moved to another '
+        'container before its tab mode arrived, in a group a tab of the '
+        'container still runs in: no row shows the group shared yet, but it '
+        'is', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('outside');
+      await addTab('p', containerId: 'home');
+      // The tab whose site the notification is from stays in the container.
+      await addTab(
+        'sibling',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_w'),
+      );
+      container = makeContainer(selectedContainer: 'home');
+      native
+        ..selected = 'outside'
+        ..contextOf['sibling'] = 'iso1_w';
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final click = await pending.reserveClick('iso1_w', 'work');
+      pending.awaitClickWindow(click, const Duration(minutes: 1));
+      native
+        ..open.add('window')
+        ..contextOf['window'] = 'iso1_w';
+      isolationHolds.recordTab(click.holdId, 'window');
+      await repository().handleTabAdded(
+        'window',
+        contextId: 'iso1_w',
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: click.holdId,
+        ),
+      );
+
+      // The user moves it before the tab list's sync writes its tab mode.
+      await container
+          .read(tabDataRepositoryProvider.notifier)
+          .setTabParent(tabId: 'window', newParentId: 'p');
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+      expect(await db.tabDao.isolationContextIdsOnlyInContainer('work'), [
+        'iso1_w',
+      ], reason: 'what the rows say before the tab mode arrives');
+
+      expect(await deletion().delete('work'), isA<ContainerDeleted>());
+      expect(native.removalRequests, contains('sibling'));
+      expect(native.open, contains('window'));
+      expect(native.removalRequests, isNot(contains('window')));
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+    });
+
+    test("keeps a notification window where the user moved it after its "
+        "click's hold could not be read as its tab arrived: the move is "
+        'recorded all the same, and the read that ends the wait leaves it '
+        'there', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('outside');
+      await addTab('p', containerId: 'home');
+      container = makeContainer(selectedContainer: 'home');
+      native.selected = 'outside';
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final click = await pending.reserveClick('iso1_w', 'work');
+      // Ends a second from now, with a read of native's holds.
+      pending.awaitClickWindow(click, Duration.zero);
+      native
+        ..open.add('window')
+        ..contextOf['window'] = 'iso1_w';
+      isolationHolds
+        ..recordTab(click.holdId, 'window')
+        ..unreachable = true;
+      await repository().handleTabAdded(
+        'window',
+        contextId: 'iso1_w',
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: click.holdId,
+        ),
+      );
+      isolationHolds.unreachable = false;
+
+      // The user moves it while this run does not know its click's hold
+      // names it.
+      expect(
+        await container
+            .read(tabDataRepositoryProvider.notifier)
+            .setTabParent(tabId: 'window', newParentId: 'p'),
+        isTrue,
+      );
+      expect(await db.tabDao.isContainerChosen('window'), isTrue);
+
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
+      await pumpEventQueue();
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+      expect(await db.tabDao.tabIdsChosenOutside('work', ['window']), {
+        'window',
+      });
+    });
+
+    test('refuses a new parent in another container for one of its tabs '
+        'once it read them: the tab would be closed in the container the '
+        'user put it in', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'work');
+      await addTab('p', containerId: 'home');
+      await addTab('outside');
+      native.selected = 'outside';
+      final tabData = container.read(tabDataRepositoryProvider.notifier);
+      final read = Completer<void>();
+      final carryOn = Completer<void>();
+      native.beforeNextLockRead = () {
+        read.complete();
+        return carryOn.future;
+      };
+
+      final deleting = deletion().delete('work');
+      await read.future;
+      final reparent = tabData.setTabParent(tabId: 'a', newParentId: 'p');
+      // Or dropped under it in the tab list.
+      final dropped = tabData.reorderTabs(
+        movingTabIds: ['a'],
+        previousTabId: 'p',
+        nextTabId: null,
+        parentChange: const TabParentChange.toParent('p'),
+      );
+      await pumpEventQueue();
+      carryOn.complete();
+
+      expect(await deleting, isA<ContainerDeleted>());
+      expect(await reparent, isFalse);
+      expect(await dropped, ContainerMoveResult.containerBeingDeleted);
+      expect(native.removalRequests, ['a']);
+      expect(native.open, contains('p'));
+      expect(await db.tabDao.getTabContainerId('p').getSingleOrNull(), 'home');
+      expect(await db.tabDao.getTabDataById('a').getSingleOrNull(), isNull);
+    });
+
+    test("is refused, the container as it was, when native's answer to "
+        'ending its notification windows never comes, and a close waiting '
+        'for it goes on', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab('outside');
+      await addTab('other');
+      native
+        ..selected = 'outside'
+        ..silentNotificationWindows = true;
+
+      final deleting = deletion().delete('work');
+      await pumpEventQueue();
+      // A close asked for while the deletion holds the close lock.
+      final closing = repository().closeTab('other');
+
+      expect(await deleting, const ContainerDeletionWindowsUnknown());
+      expect(await closing, isA<CloseResult>());
+      expect(native.open, containsAll(['a', 'outside']));
+      expect(native.open, isNot(contains('other')));
+      expect(
+        await db.containerDao.getContainerData('work').getSingleOrNull(),
+        isNotNull,
+      );
+    });
+
+    test('ends the window a notification click held into it may still open '
+        'before it reads what runs there, and closes one that click opened, '
+        'whose row has not arrived', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('outside');
+      native.selected = 'outside';
+      // Two taps in groups with no tab left: one whose worker has not opened
+      // its window yet, one whose window runs.
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final waiting = await pending.reserveClick('iso1_waiting', 'work');
+      pending.awaitClickWindow(waiting, const Duration(minutes: 1));
+      final opened = await pending.reserveClick('iso1_opened', 'work');
+      pending.awaitClickWindow(opened, const Duration(minutes: 1));
+      native
+        ..open.add('window')
+        ..contextOf['window'] = 'iso1_opened';
+      isolationHolds.recordTab(opened.holdId, 'window');
+
+      final result = await deletion().delete('work');
+
+      expect(result, isA<ContainerDeleted>());
+      // No window opens on the first from now on: native ended its hold.
+      expect(isolationHolds.holds.keys, isNot(contains(waiting.holdId)));
+      expect(
+        isolationHolds.calls,
+        contains(
+          'release without tab '
+          '${waiting.holdId},${opened.holdId}',
+        ),
+      );
+      expect(native.removalRequests, contains('window'));
+      expect(native.open, isNot(contains('window')));
+    });
+
+    test('is refused while an isolated Custom Tab an earlier Dart run opened '
+        'into it runs: native holds its context', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('outside');
+      native
+        ..selected = 'outside'
+        ..customTabContextOf['ct'] = 'iso-ct';
+      // Flutter was recreated since; this run has not read the holds yet.
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-ct',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.process,
+        ),
+      );
+
+      final result = await deletion().delete('work');
+
+      expect(result, const ContainerDeletionBlockedByWebApps());
+      expect(
+        await db.containerDao.getContainerData('work').getSingleOrNull(),
+        isNotNull,
+      );
+    });
+
+    test("is refused, closing nothing, while native's isolation holds cannot "
+        'be read', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab('outside');
+      native.selected = 'outside';
+      isolationHolds.unreachable = true;
+
+      final result = await deletion().delete('work');
+
+      expect(result, const ContainerDeletionWindowsUnknown());
+      expect(native.removalRequests, isEmpty);
+      expect(
+        await db.containerDao.getContainerData('work').getSingleOrNull(),
+        isNotNull,
+      );
+    });
+
     test(
       'is refused, closing nothing, while a web app runs in its storage',
       () async {
@@ -1002,6 +1527,212 @@ void main() {
         await db.containerDao.getContainerData('work').getSingleOrNull(),
         isNull,
       );
+    });
+
+    test(
+      'first files a tab an earlier Dart run opened into it, which its '
+      "opener's container still lists, and closes it with its tabs",
+      () async {
+        await addContainer('work', contextId: 'ctx-work');
+        await addContainer('home', contextId: 'ctx-home');
+        await addTab('outside');
+        native.selected = 'outside';
+        isolationHolds.seed(
+          IsolationHold(
+            holdId: 'open:earlier',
+            contextId: 'iso-new',
+            containerId: 'work',
+            lifetime: IsolationHoldLifetime.open,
+            tabId: 'restarted',
+          ),
+        );
+        // Filed with its opener by the tab list's reconciliation.
+        await addTab(
+          'restarted',
+          containerId: 'home',
+          mode: TabMode.isolated('iso-new'),
+        );
+
+        final result = await deletion().delete('work');
+
+        expect(result, ContainerDeleted());
+        expect(native.removalRequests, ['restarted']);
+      },
+    );
+
+    test('waits, closing nothing, while a window a closed tab opened runs '
+        'with no row on the route its open still gives it there', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab('outside');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'closed',
+        ),
+      );
+      // An earlier Dart run's open: its tab, decided in this container,
+      // closed, and a window it opened runs on, whose event has not arrived.
+      await addTab(
+        'closed',
+        containerId: 'work',
+        mode: TabMode.isolated('iso-new'),
+      );
+      await db.tabDao.recordOpensDecided(['closed']);
+      await (db.delete(db.tab)..where((tab) => tab.id.equals('closed'))).go();
+      native
+        ..selected = 'outside'
+        ..open.remove('closed')
+        ..open.add('window')
+        ..contextOf['window'] = 'iso-new';
+
+      final result = await deletion().delete('work');
+
+      expect(result, const ContainerDeletionWaitForOperation());
+      expect(native.removalRequests, isEmpty);
+      expect(
+        await db.containerDao.getContainerData('work').getSingleOrNull(),
+        isNotNull,
+      );
+    });
+
+    test('waits, closing nothing, while a tab an earlier Dart run opened into '
+        'it runs without its row there', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab('outside');
+      native
+        ..selected = 'outside'
+        ..open.add('restarted');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+
+      final result = await deletion().delete('work');
+
+      expect(result, const ContainerDeletionWaitForOperation());
+      expect(native.removalRequests, isEmpty);
+      expect(
+        await db.containerDao.getContainerData('work').getSingleOrNull(),
+        isNotNull,
+      );
+    });
+
+    test('waits, closing nothing, for a container a tab an earlier Dart run '
+        'opened into another is still filed in, while a move holds its filing '
+        'up', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'home');
+      await addTab('outside');
+      native.selected = 'outside';
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+      await addTab(
+        'restarted',
+        containerId: 'home',
+        mode: TabMode.isolated('iso-new'),
+      );
+      final moving = Completer<void>();
+      final move = container
+          .read(tabDataRepositoryProvider.notifier)
+          .whileNoTabMoves(() => moving.future);
+
+      final result = await deletion().delete('home');
+
+      expect(result, const ContainerDeletionWaitForOperation());
+      expect(native.removalRequests, isEmpty);
+      expect(
+        await db.containerDao.getContainerData('home').getSingleOrNull(),
+        isNotNull,
+      );
+      moving.complete();
+      await move;
+    });
+
+    test(
+      'waits, closing nothing, for a container a tab an earlier Dart run '
+      'opened into another was filed in before its tab mode arrived',
+      () async {
+        await addContainer('work', contextId: 'ctx-work');
+        await addContainer('home', contextId: 'ctx-home');
+        await addTab('a', containerId: 'home');
+        await addTab('outside');
+        native.selected = 'outside';
+        isolationHolds.seed(
+          IsolationHold(
+            holdId: 'open:earlier',
+            contextId: 'iso-new',
+            containerId: 'work',
+            lifetime: IsolationHoldLifetime.open,
+            tabId: 'restarted',
+          ),
+        );
+        // Its event filed it with its opener; its row has no context yet.
+        await addTab('restarted', containerId: 'home');
+
+        final result = await deletion().delete('home');
+
+        expect(result, const ContainerDeletionWaitForOperation());
+        expect(native.removalRequests, isEmpty);
+      },
+    );
+
+    test('waits, closing nothing, for a container a window still is in that '
+        'a tab an earlier Dart run opened into another opened before it '
+        'closed', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'home');
+      await addTab('outside');
+      native
+        ..selected = 'outside'
+        ..open.add('child');
+      isolationHolds.seed(
+        IsolationHold(
+          holdId: 'open:earlier',
+          contextId: 'iso-new',
+          containerId: 'work',
+          lifetime: IsolationHoldLifetime.open,
+          tabId: 'restarted',
+        ),
+      );
+      // The tab is closed; the window it opened, filed with it, lives on.
+      await db.tabDao.insertTab(
+        'child',
+        source: TabSource.addedEvent,
+        parentId: const Value.absent(),
+        openerId: const Value('restarted'),
+        containerId: const Value('home'),
+        tabMode: Value(TabMode.isolated('iso-new')),
+      );
+      final moving = Completer<void>();
+      final move = container
+          .read(tabDataRepositoryProvider.notifier)
+          .whileNoTabMoves(() => moving.future);
+
+      final result = await deletion().delete('home');
+
+      expect(result, const ContainerDeletionWaitForOperation());
+      expect(native.removalRequests, isEmpty);
+      moving.complete();
+      await move;
     });
 
     test('of a frozen container is recorded before anything is closed, and '
@@ -1265,12 +1996,15 @@ void main() {
 
       await repository().closeTab('iso');
       await repository().handleTabListChange(null, EquatableValue(['outside']));
-      expect(routes.cleared, isEmpty);
+      expect(clearedContexts, isEmpty);
 
       native.customTabContextOf.remove('pwa');
       await isolationCleanup().drain();
 
-      expect(routes.cleared, ['iso1_g']);
+      expect(clearedContexts, ['iso1_g']);
+      // Its own route goes in a later run.
+      expect(routes.cleared, isEmpty);
+      expect(retiredRoutes(), ['iso1_g']);
     });
 
     test('the last containers of an isolation group are forgotten once its '
@@ -1328,11 +2062,9 @@ void main() {
       native.customTabContextOf.remove('pwa');
       await isolationCleanup().drain();
 
-      final routes =
-          container.read(proxyRoutingSettingsRepositoryProvider.notifier)
-              as _ProxyRoutes;
-      expect(routes.cleared, ['iso1_g']);
+      expect(clearedContexts, ['iso1_g']);
       expect(isolationCleanup().state, isEmpty);
+      expect(retiredRoutes(), ['iso1_g']);
     });
 
     test('an isolation group whose cleanup fails holds up no other, and is '
@@ -1348,12 +2080,14 @@ void main() {
 
       await repository().closeTabs(['iso1', 'iso2']);
       await repository().handleTabListChange(null, EquatableValue(['outside']));
-      expect(routes.cleared, ['iso2_g']);
+      expect(clearedContexts, ['iso2_g']);
 
       db.tabDao.failGroupCountOf.clear();
       await isolationCleanup().drain();
 
-      expect(routes.cleared, ['iso2_g', 'iso1_g']);
+      expect(clearedContexts, ['iso2_g', 'iso1_g']);
+      expect(routes.cleared, isEmpty);
+      expect(retiredRoutes(), ['iso2_g', 'iso1_g']);
     });
 
     test('an isolation group emptied before the frozen containers are '
@@ -1374,7 +2108,9 @@ void main() {
       await container.read(containerMembershipGateProvider.notifier).refresh();
       await isolationCleanup().drain();
 
-      expect(routes.cleared, ['iso1_g']);
+      expect(clearedContexts, ['iso1_g']);
+      expect(routes.cleared, isEmpty);
+      expect(retiredRoutes(), ['iso1_g']);
     });
 
     test('of a frozen container whose data could not be deleted yet says the '
@@ -1663,6 +2399,46 @@ void main() {
         'work',
       );
     });
+
+    test('stay where the user moved them while its deletion ran, when it '
+        'did not go through', () async {
+      await addContainer('work');
+      await addContainer('home');
+      await addTab('a', containerId: 'work');
+      await addTab('h', containerId: 'home');
+      await addTab('outside');
+      native.selected = 'outside';
+      final gate = container.read(containerMembershipGateProvider.notifier);
+      final release = Completer<void>();
+      final deleting = gate.whileDeleting('work', () => release.future);
+      await pumpEventQueue();
+
+      native.open.add('popup');
+      final added = repository().handleTabAdded('popup', openerId: 'a');
+      await pumpEventQueue();
+      expect(
+        await db.tabDao.getTabContainerId('popup').getSingleOrNull(),
+        isNull,
+      );
+      // The user moves it while it waits to be filed.
+      await container
+          .read(tabDataRepositoryProvider.notifier)
+          .setTabParent(tabId: 'popup', newParentId: 'h');
+      expect(
+        await db.tabDao.getTabContainerId('popup').getSingleOrNull(),
+        'home',
+      );
+
+      release.complete();
+      await deleting;
+      await added;
+
+      expect(native.open, contains('popup'));
+      expect(
+        await db.tabDao.getTabContainerId('popup').getSingleOrNull(),
+        'home',
+      );
+    });
   });
 
   group('windows whose opener has no row', () {
@@ -1677,6 +2453,53 @@ void main() {
       native.open.add('late');
       await repository().handleTabAdded('late', openerId: 'a');
 
+      expect(native.open, contains('late'));
+      expect(
+        await db.tabDao.getTabContainerId('late').getSingleOrNull(),
+        'work',
+      );
+    });
+
+    test('of an isolated opener whose container was decided go into the '
+        'container it closed in', () async {
+      await addContainer('work');
+      await addTab('a', containerId: 'work', mode: TabMode.isolated('iso'));
+      // An open native holds names it: its decision outlives its row, which
+      // the recently closed list leaves out.
+      await db.tabDao.recordOpensDecided(['a']);
+      await (db.delete(db.tab)..where((tab) => tab.id.equals('a'))).go();
+      native.open.remove('a');
+
+      native.open.add('late');
+      await repository().handleTabAdded('late', openerId: 'a');
+
+      expect(native.open, contains('late'));
+      expect(
+        await db.tabDao.getTabContainerId('late').getSingleOrNull(),
+        'work',
+      );
+    });
+
+    test('of an opener that closes between the look at its row and the '
+        "window's insert go into the container it closed in", () async {
+      // Read with its row in place; gone by the time the window's row is
+      // written.
+      var closed = false;
+      container = makeContainer(
+        gate: () => _HookedGate(() async {
+          await (db.delete(db.tab)..where((tab) => tab.id.equals('a'))).go();
+          native.open.remove('a');
+          closed = true;
+        }),
+      );
+      await addContainer('work');
+      await addTab('a', containerId: 'work', mode: TabMode.isolated('iso'));
+      await db.tabDao.recordOpensDecided(['a']);
+
+      native.open.add('late');
+      await repository().handleTabAdded('late', openerId: 'a');
+
+      expect(closed, isTrue);
       expect(native.open, contains('late'));
       expect(
         await db.tabDao.getTabContainerId('late').getSingleOrNull(),
@@ -1811,7 +2634,12 @@ void main() {
       await repository().handleTabAdded(
         'notified',
         contextId: 'iso1_g',
-        openedByServiceWorker: true,
+        // The click's approval named no container: its group has no tab
+        // left in one when it was delivered.
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: null,
+          holdId: null,
+        ),
       );
 
       // Filed under 'work', it would give the whole group that route.
@@ -1819,6 +2647,39 @@ void main() {
         await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
         isNull,
       );
+    });
+
+    test("of an isolation group go into the container of their click's hold, "
+        'which native recorded the tab on, and that hold waits for their row '
+        'from then on', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('play', contextId: 'ctx-play');
+      container = makeContainer(selectedContainer: 'play');
+      // The group has no tab left, and nothing remembers the container of
+      // its last one: by its tabs, the page would go in no container. The
+      // click was delivered with a hold in 'work'.
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final [click] = await pending.reserve(['iso1_g'], 'work');
+      pending.awaitClickWindow(click, const Duration(minutes: 1));
+      isolationHolds.recordTab(click.holdId, 'notified');
+      native.open.add('notified');
+
+      await repository().handleTabAdded(
+        'notified',
+        contextId: 'iso1_g',
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: click.holdId,
+        ),
+      );
+
+      expect(
+        await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
+        'work',
+      );
+      // Its hold stands for the tab until the row carries the group.
+      expect(isolationHolds.holds.keys, [click.holdId]);
+      expect(pending.isOpening('iso1_g'), isTrue);
     });
 
     test('are closed with their container when it is being deleted', () async {
@@ -1837,7 +2698,10 @@ void main() {
       final added = repository().handleTabAdded(
         'notified',
         contextId: 'ctx-work',
-        openedByServiceWorker: true,
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: null,
+        ),
       );
       await pumpEventQueue();
 
@@ -1876,7 +2740,10 @@ void main() {
       await repository().handleTabAdded(
         'notified',
         contextId: 'ctx-work',
-        openedByServiceWorker: true,
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: null,
+        ),
       );
 
       expect(
@@ -1907,7 +2774,10 @@ void main() {
       final added = repository().handleTabAdded(
         'notified',
         contextId: 'ctx-work',
-        openedByServiceWorker: true,
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: null,
+        ),
       );
       await pumpEventQueue();
 
@@ -1955,24 +2825,36 @@ void main() {
     void latchHome() =>
         container.read(forceBrowserHomeProvider.notifier).request();
 
-    Future<void> openedByWorker(String tabId, {String? contextId}) =>
-        repository().handleTabAdded(
-          tabId,
-          contextId: contextId,
-          openedByServiceWorker: true,
-        );
+    /// The window of a click whose approval put it in [ownerContainerId],
+    /// none when null, carried by its tab-added event.
+    Future<void> openedByWorker(
+      String tabId, {
+      String? contextId,
+      String? ownerContainerId,
+    }) => repository().handleTabAdded(
+      tabId,
+      contextId: contextId,
+      notificationWindow: NotificationWindowFiling(
+        ownerContainerId: ownerContainerId,
+        holdId: null,
+      ),
+    );
 
     test('lifts a latched home once it is filed', () async {
       native.open.add('notified');
       latchHome();
 
-      await openedByWorker('notified', contextId: 'ctx-work');
+      await openedByWorker(
+        'notified',
+        contextId: 'ctx-work',
+        ownerContainerId: 'work',
+      );
 
       expect(homeForced(), isFalse);
     });
 
     test(
-      'in the default storage belongs to no container, not the selected one',
+      'its click named no container for belongs to none, not the selected one',
       () async {
         native.open.add('notified');
 
@@ -1985,18 +2867,48 @@ void main() {
       },
     );
 
-    test('of a context no container uses belongs to no container', () async {
-      native.open.add('notified');
+    // Known limitation D11 (deferred by the recovery plan's revision 5):
+    // the storage moved to 'play' between the click and its window. The
+    // window still goes where the click's approval said, which splits the
+    // storage between two containers until a move refuses or revokes that.
+    test(
+      "goes in the container its click named, whoever its storage's "
+      'tabs say owns it now: never looked up again (I1; D11 limitation)',
+      () async {
+        await addContainer('play', contextId: 'ctx-play');
+        // The group's tabs are all in 'play' now; the click was held into
+        // 'work'.
+        await addTab(
+          'sibling',
+          containerId: 'play',
+          mode: TabMode.isolated('iso1_g'),
+        );
+        native.open.add('notified');
+        await pumpEventQueue();
+        int reads() =>
+            isolationHolds.calls.where((call) => call == 'read').length;
+        final readsBefore = reads();
 
-      await openedByWorker('notified', contextId: 'ctx-gone');
+        await openedByWorker(
+          'notified',
+          contextId: 'iso1_g',
+          ownerContainerId: 'work',
+        );
 
-      expect(
-        await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
-        isNull,
-      );
-    });
+        expect(
+          await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
+          'work',
+        );
+        expect(
+          reads(),
+          readsBefore,
+          reason: "no read of native's holds decides it",
+        );
+      },
+    );
 
-    test("in a container's storage still belongs to that container", () async {
+    test("in a container's own storage, named none by its click, stays in "
+        'none: the decision is not second-guessed', () async {
       await addContainer('play', contextId: 'ctx-play');
       native.open.add('notified');
 
@@ -2004,45 +2916,27 @@ void main() {
 
       expect(
         await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
-        'play',
+        isNull,
       );
     });
 
-    test('of an isolation group with no tab left belongs to the container '
-        "whose freeze still holds the group's storage", () async {
-      // Its last tab closed while the container was frozen: no row names
-      // the group's container any more, native's registry does.
-      await addContainer('play', contextId: 'ctx-play');
-      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
-      await container.read(containerMembershipGateProvider.notifier).refresh();
-      native.open.add('notified');
+    test('whose container went before its event is closed with it, and '
+        'lifts no latched home', () async {
+      native
+        ..open.addAll(['outside', 'notified'])
+        ..selected = 'outside';
+      await addTab('outside');
+      latchHome();
 
-      await openedByWorker('notified', contextId: 'iso1_g');
-
-      expect(
-        await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
-        'work',
+      await openedByWorker(
+        'notified',
+        contextId: 'ctx-deleted',
+        ownerContainerId: 'deleted',
       );
+
+      expect(native.open, isNot(contains('notified')));
+      expect(homeForced(), isTrue);
     });
-
-    test(
-      'in the storage of a deleted container belongs to no container',
-      () async {
-        // A record whose owner is gone only waits for its data to be deleted.
-        lifecycle.restrict('deleted', ['ctx-deleted']);
-        await container
-            .read(containerMembershipGateProvider.notifier)
-            .refresh();
-        native.open.add('notified');
-
-        await openedByWorker('notified', contextId: 'ctx-deleted');
-
-        expect(
-          await db.tabDao.getTabContainerId('notified').getSingleOrNull(),
-          isNull,
-        );
-      },
-    );
 
     test('does not lift it for a tab no service worker opened', () async {
       native.open.add('ext');
@@ -2081,6 +2975,74 @@ void main() {
     });
   });
 
+  test('an isolated tab carrying a context whose data is being deleted is '
+      'not opened into another container, nor into none', () async {
+    await addContainer('work', contextId: 'ctx-work');
+    await addContainer('home', contextId: 'ctx-home');
+    final release = await container
+        .read(containerMembershipGateProvider.notifier)
+        .holdClearing('work', ['ctx-work', 'iso1_g']);
+    addTearDown(release);
+    final home = (await db.containerDao
+        .getContainerData('home')
+        .getSingleOrNull())!;
+
+    for (final selection in [
+      TabContainerSelection.specific(home),
+      const TabContainerSelection.unassigned(),
+    ]) {
+      await expectLater(
+        repository().addTab(
+          url: Uri.parse('https://g.example/'),
+          tabMode: TabMode.isolated('iso1_g'),
+          containerSelection: selection,
+          selectTab: false,
+        ),
+        throwsA(isA<ContainerStorageClearingException>()),
+      );
+    }
+    expect(native.added, isEmpty);
+  });
+
+  test('Recently Closed brings no tab back into a container whose data is '
+      'being deleted, and keeps it on the list', () async {
+    await addContainer('work', contextId: 'ctx-work');
+    await addTab('a', containerId: 'work');
+    await addTab('outside');
+    native
+      ..selected = 'outside'
+      ..contextOf['a'] = 'ctx-work';
+    await repository().closeTab('a');
+    await repository().handleTabListChange(null, EquatableValue(['outside']));
+    expect(
+      (await db.tabDao.closedTabContainers(['a']))['a']?.containerId,
+      'work',
+    );
+    final release = await container
+        .read(containerMembershipGateProvider.notifier)
+        .holdClearing('work', ['ctx-work']);
+    addTearDown(release);
+
+    await expectLater(
+      repository().restoreClosedTab(
+        RecentlyClosedTab(
+          id: 'a',
+          url: 'https://a.example/',
+          title: 'a',
+          lastAccess: 0,
+        ),
+        selectTab: false,
+      ),
+      throwsA(isA<ContainerStorageClearingException>()),
+    );
+
+    expect(native.open, {'outside'});
+    expect(
+      (await db.tabDao.closedTabContainers(['a']))['a']?.containerId,
+      'work',
+    );
+  });
+
   group('undo close and a frozen container', () {
     Future<void> closeIsolatedTab() async {
       await addContainer('work', contextId: 'ctx-work');
@@ -2097,6 +3059,46 @@ void main() {
       // The last tab of its group: its row, and with it the group, left the
       // container.
       await repository().handleTabListChange(null, EquatableValue(['outside']));
+    }
+
+    for (final byStorage in [false, true]) {
+      test('does not bring a tab back into storage whose data is being '
+          'deleted, ${byStorage ? 'found by its storage, a clear of another '
+                    "container's deleting it" : 'found by its container'}, '
+          'and leaves the undo to be tried again', () async {
+        await closeIsolatedTab();
+        final gate = container.read(containerMembershipGateProvider.notifier);
+        final release = byStorage
+            ? await gate.holdClearing('home', ['ctx-home', 'iso1_g'])
+            : await gate.holdClearing('work', ['ctx-work']);
+
+        expect(await repository().undoClose(), UndoCloseOutcome.refused);
+
+        expect(native.open, {'outside'});
+        expect(native.undoHistory, ['iso']);
+        expect(container.read(containerFreezeNoticesProvider), [
+          isA<PageNotOpened>().having(
+            (notice) => notice.refusal,
+            'refusal',
+            isA<ContainerStorageClearingException>().having(
+              (refusal) => refusal.containerId,
+              'containerId',
+              byStorage ? 'home' : 'work',
+            ),
+          ),
+        ]);
+
+        release();
+        final undo = repository().undoClose();
+        await pumpEventQueue();
+        expect(native.undoHistory, isEmpty);
+        expect(native.open, contains('iso'));
+        await repository().handleTabListChange(
+          null,
+          EquatableValue(['outside', 'iso']),
+        );
+        expect(await undo, UndoCloseOutcome.reopened);
+      });
     }
 
     test('does not bring an isolated tab back into a container frozen since, '
@@ -2344,6 +3346,719 @@ void main() {
       expect(await undo, UndoCloseOutcome.reopened);
       expect(await db.tabDao.getExistingTabIds(['a']).get(), ['a']);
       expect(await db.tabDao.getTabContainerId('a').getSingleOrNull(), isNull);
+    });
+  });
+
+  group('the tab list sync', () {
+    test('keeps the row of a tab opened after the list was taken, and drops '
+        'the row of one the engine closed', () async {
+      await addTab('a');
+      await addTab('b');
+      // The list is from before "b" opened, and arrives after its row.
+      await repository().handleTabListChange(null, EquatableValue(['a']));
+      expect(
+        await db.tabDao.getExistingTabIds(['a', 'b']).get(),
+        unorderedEquals(['a', 'b']),
+      );
+
+      native.open.remove('a');
+      await repository().handleTabListChange(null, EquatableValue(['a', 'b']));
+      expect(await db.tabDao.getExistingTabIds(['a', 'b']).get(), ['b']);
+    });
+  });
+
+  group('isolation context cleanup', () {
+    test('leaves a group a tab is being opened into with its data and its '
+        'own route, and cleans it up once that open is over', () async {
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final routes =
+          container.read(proxyRoutingSettingsRepositoryProvider.notifier)
+              as _ProxyRoutes;
+      // As "Clear data, reopen tabs" does: the group's last tab is closed,
+      // and reopened into it.
+      final reservation = (await pending.reserve(['iso1_g'], 'work')).single;
+
+      isolationCleanup().add('iso1_g');
+      await isolationCleanup().drain();
+      expect(clearedContexts, isEmpty);
+      expect(routes.cleared, isEmpty);
+      expect(container.read(isolationContextCleanupProvider), ['iso1_g']);
+
+      // The open failed: nothing uses the group any more.
+      pending.release(reservation);
+      await isolationCleanup().drain();
+      expect(clearedContexts, ['iso1_g']);
+      expect(routes.cleared, isEmpty);
+      expect(retiredRoutes(), ['iso1_g']);
+      expect(container.read(isolationContextCleanupProvider), isEmpty);
+    });
+
+    test("drops a group's own route only in another native process, not on a "
+        'new Dart run: a worker of the group can outlive its tabs', () async {
+      await addTab('iso', mode: TabMode.isolated('iso1_g'));
+      await addTab('outside');
+      native.selected = 'outside';
+      await repository().closeTab('iso');
+      await repository().handleTabListChange(null, EquatableValue(['outside']));
+      await isolationCleanup().drain();
+      _ProxyRoutes routes() =>
+          container.read(proxyRoutingSettingsRepositoryProvider.notifier)
+              as _ProxyRoutes;
+      expect(routes().cleared, isEmpty);
+      expect(retiredRoutes(), ['iso1_g']);
+      await pumpEventQueue();
+
+      // Flutter recreated, Gecko's process the same: the route stays.
+      container = makeContainer();
+      await isolationCleanup().drain();
+      expect(routes().cleared, isEmpty);
+      expect(retiredRoutes(), ['iso1_g']);
+      await pumpEventQueue();
+
+      // Another native process.
+      nativeProcessToken = 'process-2';
+      container = makeContainer();
+      await isolationCleanup().drain();
+
+      expect(routes().cleared, ['iso1_g']);
+      expect(retiredRoutes(), isEmpty);
+    });
+
+    test(
+      'a group whose data clear fails stays queued, its route kept',
+      () async {
+        _RecordingBrowserData.failContexts.add('iso1_g');
+
+        isolationCleanup().add('iso1_g');
+        await isolationCleanup().drain();
+        expect(container.read(isolationContextCleanupProvider), ['iso1_g']);
+        expect(retiredRoutes(), isEmpty);
+
+        _RecordingBrowserData.failContexts.clear();
+        await isolationCleanup().drain();
+        expect(clearedContexts, ['iso1_g']);
+        expect(container.read(isolationContextCleanupProvider), isEmpty);
+        expect(retiredRoutes(), ['iso1_g']);
+      },
+    );
+
+    test('keeps the route of a group in use again by the next run', () async {
+      isolationCleanup().add('iso1_g');
+      await isolationCleanup().drain();
+      expect(retiredRoutes(), ['iso1_g']);
+      await pumpEventQueue();
+
+      // An undo close brought its tab back, in another native process.
+      nativeProcessToken = 'process-2';
+      container = makeContainer();
+      await addTab('iso', mode: TabMode.isolated('iso1_g'));
+      await isolationCleanup().drain();
+
+      expect(
+        (container.read(proxyRoutingSettingsRepositoryProvider.notifier)
+                as _ProxyRoutes)
+            .cleared,
+        isEmpty,
+      );
+      expect(retiredRoutes(), isEmpty);
+    });
+    test('cleans up a group whose reservation only holds its route, as an '
+        "isolated Custom Tab's does", () async {
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      await pending.hold((await pending.reserve(['iso1_ct'], 'work')).single);
+
+      isolationCleanup().add('iso1_ct');
+      await isolationCleanup().drain();
+
+      expect(clearedContexts, ['iso1_ct']);
+      expect(container.read(isolationContextCleanupProvider), isEmpty);
+      // The route stays: the context may still make requests.
+      expect(container.read(pendingIsolationContextsProvider), {
+        'iso1_ct': {'work'},
+      });
+    });
+  });
+
+  group("clearing a container's data with its tabs reopened", () {
+    Future<List<TabSummary>> containerTabs(String id) => container
+        .read(tabDataRepositoryProvider.notifier)
+        .getContainerTabsData(id);
+
+    test('leaves the data of a group alone that a notification window the '
+        'user moved to another container before its tab mode arrived runs '
+        'in: no row shows the group shared yet, but it is', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('outside');
+      await addTab('p', containerId: 'home');
+      await db.tabDao.insertTab(
+        'sibling',
+        source: TabSource.manual,
+        parentId: const Value(null),
+        containerId: const Value('work'),
+        url: Value(Uri.parse('https://sibling.example/')),
+        tabMode: Value(TabMode.isolated('iso1_w')),
+      );
+      container = makeContainer(selectedContainer: 'home');
+      native
+        ..selected = 'outside'
+        ..open.add('sibling')
+        ..contextOf['sibling'] = 'iso1_w';
+      final pending = container.read(pendingIsolationContextsProvider.notifier);
+      final click = await pending.reserveClick('iso1_w', 'work');
+      pending.awaitClickWindow(click, const Duration(minutes: 1));
+      native
+        ..open.add('window')
+        ..contextOf['window'] = 'iso1_w';
+      isolationHolds.recordTab(click.holdId, 'window');
+      await repository().handleTabAdded(
+        'window',
+        contextId: 'iso1_w',
+        notificationWindow: NotificationWindowFiling(
+          ownerContainerId: 'work',
+          holdId: click.holdId,
+        ),
+      );
+
+      // The user moves it before the tab list's sync writes its tab mode.
+      await container
+          .read(tabDataRepositoryProvider.notifier)
+          .setTabParent(tabId: 'window', newParentId: 'p');
+      expect(await db.tabDao.isolationContextIdsOnlyInContainer('work'), [
+        'iso1_w',
+      ], reason: 'what the rows say before the tab mode arrives');
+      // Held by a freeze, the reopened tab waits for no route.
+      lifecycle.restrict('work', ['ctx-work', 'iso1_w']);
+      await container.read(containerMembershipGateProvider.notifier).refresh();
+
+      List<String>? owned;
+      await repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (contexts) async => owned = contexts,
+      );
+
+      expect(owned, isEmpty);
+      expect(native.removalRequests, contains('sibling'));
+      expect(native.open, contains('window'));
+      expect(
+        await db.tabDao.getTabContainerId('window').getSingleOrNull(),
+        'home',
+      );
+    });
+
+    test('closes nothing when a tab could not come back', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      // Frozen without the isolation group: it would bring a new context in.
+      lifecycle.restrict('work', ['ctx-work']);
+      var cleared = false;
+
+      await expectLater(
+        repository().closeAndReopenContainerTabs(
+          (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+          await containerTabs('work'),
+          whileClosed: (_) async => cleared = true,
+        ),
+        throwsA(isA<ContainerFrozenException>()),
+      );
+      expect(cleared, isFalse);
+      expect(native.open, containsAll(['a', 'iso']));
+      expect(native.removalRequests, isEmpty);
+    });
+
+    test('reopens an isolated tab into storage the freeze holds, without '
+        'waiting for its route', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await db.tabDao.insertTab(
+        'iso',
+        source: TabSource.manual,
+        parentId: const Value(null),
+        containerId: const Value('work'),
+        url: Value(Uri.parse('https://iso.example/')),
+        tabMode: Value(TabMode.isolated('iso1_g')),
+      );
+      native.open.add('iso');
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
+
+      await repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (_) async {},
+      );
+
+      expect(native.added.single.contextId, 'iso1_g');
+      expect(
+        await db.tabDao.getTabMode('added-0').getSingleOrNull(),
+        TabMode.isolated('iso1_g'),
+      );
+    });
+
+    test('reopens what it closed, under the nearest parent still open, also '
+        'when the clear fails', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('locked', containerId: 'work');
+      await repository().setTabLocked('locked', locked: true);
+      await db.tabDao.insertTab(
+        'child',
+        source: TabSource.manual,
+        parentId: const Value('locked'),
+        containerId: const Value('work'),
+        url: Value(Uri.parse('https://child.example/')),
+      );
+      native.open.add('child');
+      await db.tabDao.insertTab(
+        'grandchild',
+        source: TabSource.manual,
+        parentId: const Value('child'),
+        containerId: const Value('work'),
+        url: Value(Uri.parse('https://grandchild.example/')),
+      );
+      native.open.add('grandchild');
+
+      await expectLater(
+        repository().closeAndReopenContainerTabs(
+          (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+          await containerTabs('work'),
+          whileClosed: (_) => Future.error(StateError('clear failed')),
+        ),
+        throwsStateError,
+      );
+
+      expect(native.open, contains('locked'));
+      expect(native.open, isNot(contains('child')));
+      expect(
+        {for (final tab in native.added) tab.url: tab.parentId},
+        {
+          'https://child.example/': 'locked',
+          'https://grandchild.example/': 'locked',
+        },
+      );
+      expect(
+        native.added.map((tab) => tab.contextId),
+        everyElement('ctx-work'),
+      );
+      expect(
+        await db.tabDao.getTabContainerId('added-0').getSingleOrNull(),
+        'work',
+      );
+    });
+
+    test('no tab moves while a step that needs the tabs where they are '
+        'runs', () async {
+      await addContainer('work');
+      await addTab('a', containerId: 'work');
+      // A move reads the selected tab.
+      container = makeContainer(noSelectedTab: true);
+      final tabData = container.read(tabDataRepositoryProvider.notifier);
+      final release = Completer<void>();
+
+      final held = tabData.whileNoTabMoves(() => release.future);
+      final move = tabData.unassignContainer('a');
+      await pumpEventQueue();
+      expect(await db.tabDao.getTabContainerId('a').getSingleOrNull(), 'work');
+
+      release.complete();
+      await held;
+      expect(await move, ContainerMoveResult.moved);
+      expect(await db.tabDao.getTabContainerId('a').getSingleOrNull(), isNull);
+    });
+
+    test(
+      'a new parent waits too: it takes the tab into its container',
+      () async {
+        await addContainer('work');
+        await addContainer('home');
+        await addTab('a', containerId: 'work');
+        await addTab('p', containerId: 'home');
+        final tabData = container.read(tabDataRepositoryProvider.notifier);
+        final release = Completer<void>();
+
+        final held = tabData.whileNoTabMoves(() => release.future);
+        final reparent = tabData.setTabParent(tabId: 'a', newParentId: 'p');
+        await pumpEventQueue();
+        expect(
+          await db.tabDao.getTabContainerId('a').getSingleOrNull(),
+          'work',
+        );
+
+        release.complete();
+        await held;
+        expect(await reparent, isTrue);
+        expect(
+          await db.tabDao.getTabContainerId('a').getSingleOrNull(),
+          'home',
+        );
+      },
+    );
+
+    test('leaves a tab that moved to another container since the tabs were '
+        'read', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('a', containerId: 'work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      final tabs = await containerTabs('work');
+      // Moved meanwhile, keeping its id.
+      await (db.update(db.tab)..where((tab) => tab.id.equals('iso'))).write(
+        const TabCompanion(containerId: Value('home')),
+      );
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
+      Map<String, Set<String>>? reservedWhileClosed;
+      List<String>? owned;
+
+      await repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        tabs,
+        whileClosed: (contexts) async {
+          owned = contexts;
+          reservedWhileClosed = container.read(
+            pendingIsolationContextsProvider,
+          );
+        },
+      );
+
+      expect(native.open, contains('iso'));
+      expect(native.removalRequests, ['a']);
+      expect(native.added.map((tab) => tab.contextId), ['ctx-work']);
+      // Its context runs in home now: work's route was never lent to it,
+      // and its data is not work's to clear.
+      expect(reservedWhileClosed, isNot(contains('iso1_g')));
+      expect(owned, isEmpty);
+    });
+
+    test('lets no tab move until the clear is done: a locked tab stays open, '
+        'and moved meanwhile with its storage, an isolated one would lose '
+        'its data to the clear', () async {
+      await addContainer('work');
+      await addTab('a', containerId: 'work');
+      // A move reads the selected tab.
+      container = makeContainer(noSelectedTab: true);
+      await repository().setTabLocked('a', locked: true);
+      final tabData = container.read(tabDataRepositoryProvider.notifier);
+      final clearStarted = Completer<void>();
+      final clearing = Completer<void>();
+      var moved = false;
+
+      final reopen = repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (_) {
+          clearStarted.complete();
+          return clearing.future;
+        },
+      );
+      await clearStarted.future;
+      // From outside the close, as the user's move comes.
+      final move = tabData.unassignContainer('a');
+      unawaited(move.then((_) => moved = true));
+      await pumpEventQueue();
+      expect(moved, isFalse);
+      expect(await db.tabDao.getTabContainerId('a').getSingleOrNull(), 'work');
+
+      clearing.complete();
+      await reopen;
+      expect(await move, ContainerMoveResult.moved);
+      expect(await db.tabDao.getTabContainerId('a').getSingleOrNull(), isNull);
+    });
+
+    test('a clear Gecko has not ended in time holds only its container: the '
+        'tabs are not reopened into its storage, a move out of it and an '
+        'open into it are refused until Gecko ends it, and moves elsewhere '
+        'go on', () async {
+      await addContainer('work');
+      await addContainer('home');
+      await addTab('a', containerId: 'work');
+      await addTab('locked', containerId: 'work');
+      await addTab('b', containerId: 'home');
+      // A move reads the selected tab.
+      container = makeContainer(noSelectedTab: true);
+      await repository().setTabLocked('locked', locked: true);
+      final tabData = container.read(tabDataRepositoryProvider.notifier);
+      final gate = container.read(containerMembershipGateProvider.notifier);
+      final work = (await db.containerDao
+          .getContainerData('work')
+          .getSingleOrNull())!;
+      void Function()? release;
+
+      final failure = await repository()
+          .closeAndReopenContainerTabs(
+            work,
+            await containerTabs('work'),
+            whileClosed: (_) async {
+              // As `BrowserDataService.clearContainerStorage` leaves it.
+              release = await gate.holdClearing('work', const []);
+              throw const ContainerDataClearPendingException('work');
+            },
+          )
+          .then<TabsNotReopenedException?>(
+            (_) => null,
+            onError: (Object error) => error as TabsNotReopenedException,
+          );
+
+      expect(failure, isNotNull);
+      expect(
+        failure!.clearFailure?.$1,
+        isA<ContainerDataClearPendingException>(),
+      );
+      expect(failure.tabs, hasLength(1));
+      expect(native.added, isEmpty);
+      expect(native.removalRequests, ['a']);
+      // Out of the container whose storage is being deleted: refused, and
+      // not held up; elsewhere: moved.
+      expect(
+        await tabData.unassignContainer('locked'),
+        ContainerMoveResult.containerStorageClearing,
+      );
+      expect(await tabData.unassignContainer('b'), ContainerMoveResult.moved);
+      // Retry, as the message offers it.
+      await expectLater(
+        repository().addMultipleTabs(
+          tabs: failure.tabs,
+          containerSelection: TabContainerSelection.specific(work),
+        ),
+        throwsA(isA<ContainerStorageClearingException>()),
+      );
+      expect(native.added, isEmpty);
+
+      // Gecko confirms the clear ended.
+      release!();
+      await pumpEventQueue();
+      await repository().addMultipleTabs(
+        tabs: failure.tabs,
+        containerSelection: TabContainerSelection.specific(work),
+      );
+      expect(native.added, hasLength(1));
+      expect(
+        await tabData.unassignContainer('locked'),
+        ContainerMoveResult.moved,
+      );
+    });
+
+    test("clears the isolation contexts only the container's tabs use, "
+        'which the reopened tabs come back into', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      await addTab(
+        'shared-work',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_shared'),
+      );
+      await addTab(
+        'shared-home',
+        containerId: 'home',
+        mode: TabMode.isolated('iso1_shared'),
+      );
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g', 'iso1_shared']);
+      List<String>? owned;
+
+      await repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (contexts) async => owned = contexts,
+      );
+
+      expect(owned, ['iso1_g']);
+      expect(
+        native.added.map((tab) => tab.contextId),
+        containsAll(['iso1_g', 'iso1_shared']),
+      );
+    });
+
+    test('reads which isolation groups are its own under the hold of the '
+        'storage the clear may delete: an open let in before, which shares '
+        "one with another container, is waited for, and that group's data "
+        'stays', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
+      final gate = container.read(containerMembershipGateProvider.notifier);
+      final opening = Completer<void>();
+      // An open into home in the group, let in before the clear starts, its
+      // tab not there yet.
+      final open = gate.whileChanging(
+        ['home'],
+        refusedWhileClearing: true,
+        contextIds: ['iso1_g'],
+        () async {
+          await opening.future;
+          await addTab(
+            'shared',
+            containerId: 'home',
+            mode: TabMode.isolated('iso1_g'),
+          );
+          native.contextOf['shared'] = 'iso1_g';
+        },
+      );
+      await pumpEventQueue();
+      List<String>? owned;
+
+      final clear = repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (contexts) async => owned = contexts,
+      );
+      await pumpEventQueue();
+      expect(owned, isNull);
+      expect(native.removalRequests, isEmpty);
+      // Another open into the group is refused from now on.
+      await expectLater(
+        gate.whileChanging(
+          ['home'],
+          refusedWhileClearing: true,
+          contextIds: ['iso1_g'],
+          () async {},
+        ),
+        throwsA(isA<ContainerStorageClearingException>()),
+      );
+
+      opening.complete();
+      await open;
+      await clear;
+
+      expect(owned, isEmpty);
+      expect(native.removalRequests, ['iso']);
+      // Free again once the clear is done.
+      await gate.whileChanging(
+        ['home'],
+        refusedWhileClearing: true,
+        contextIds: ['iso1_g'],
+        () async {},
+      );
+    });
+
+    test(
+      'hands the tabs back for a retry when they cannot be reopened',
+      () async {
+        await addContainer('work', contextId: 'ctx-work');
+        await db.tabDao.insertTab(
+          'a',
+          source: TabSource.manual,
+          parentId: const Value(null),
+          containerId: const Value('work'),
+          url: Value(Uri.parse('https://a.example/')),
+        );
+        native.open.add('a');
+        native.failAddTabs = true;
+
+        final failure = await repository()
+            .closeAndReopenContainerTabs(
+              (await db.containerDao
+                  .getContainerData('work')
+                  .getSingleOrNull())!,
+              await containerTabs('work'),
+              whileClosed: (_) async {},
+            )
+            .then<TabsNotReopenedException?>((_) => null)
+            .catchError((Object error) => error as TabsNotReopenedException);
+
+        expect(failure?.tabs.map((tab) => tab.url), ['https://a.example/']);
+        expect(failure?.clearFailure, isNull);
+        expect(native.open, isNot(contains('a')));
+      },
+    );
+
+    test('keeps the route of an isolated tab the engine was asked to reopen '
+        'and failed: it may run although its id never came back', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      native.open.add('iso');
+      native.failAddTabs = true;
+      // Held by the freeze: its reopening does not wait for its route, and
+      // fails at the engine.
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
+
+      final failure = await repository()
+          .closeAndReopenContainerTabs(
+            (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+            await containerTabs('work'),
+            whileClosed: (_) async {},
+          )
+          .then<Object?>((_) => null)
+          .catchError((Object error) => error);
+
+      expect(failure, isA<TabsNotReopenedException>());
+      expect(isolationHolds.containersOf('iso1_g'), {'work'});
+      expect(isolationHolds.lifetimesOf('iso1_g'), {
+        IsolationHoldLifetime.process,
+      });
+    });
+
+    test('carries a failed clear when the tabs cannot be reopened either, '
+        'so it is not taken for done', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      native.failAddTabs = true;
+      final clearError = StateError('clear failed');
+
+      final failure = await repository()
+          .closeAndReopenContainerTabs(
+            (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+            await containerTabs('work'),
+            whileClosed: (_) => Future.error(clearError),
+          )
+          .then<TabsNotReopenedException?>((_) => null)
+          .catchError((Object error) => error as TabsNotReopenedException);
+
+      expect(failure?.tabs, hasLength(1));
+      expect(failure?.clearFailure?.$1, same(clearError));
+    });
+
+    test('closes the tabs it opened again when their rows cannot be written, '
+        'so a retry opens no second copy', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      final tabs = await containerTabs('work');
+      // Held by the freeze: the isolated tab's reopening does not wait for
+      // its route.
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
+      await db.customStatement(
+        'CREATE TEMP TRIGGER fail_tab_insert BEFORE INSERT ON tab '
+        "BEGIN SELECT RAISE(ABORT, 'row write failed'); END",
+      );
+
+      final failure = await repository()
+          .closeAndReopenContainerTabs(
+            (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+            tabs,
+            whileClosed: (_) async {},
+          )
+          .then<TabsNotReopenedException?>((_) => null)
+          .catchError((Object error) => error as TabsNotReopenedException);
+
+      expect(failure?.tabs, hasLength(2));
+      expect(native.added, hasLength(2));
+      expect(native.unsavedRemovals, unorderedEquals(['added-0', 'added-1']));
+      expect(native.open, isNot(contains('added-0')));
+      expect(native.open, isNot(contains('added-1')));
     });
   });
 }

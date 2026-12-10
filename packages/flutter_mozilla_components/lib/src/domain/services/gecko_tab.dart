@@ -87,6 +87,12 @@ class GeckoTabService {
     return _api.removeTab(tabId: tabId);
   }
 
+  /// Removes [tabId], which has no row, so that it cannot be brought back,
+  /// and starts its engine session's close at once; whether it is gone.
+  Future<bool> removeUnsavedTab({required String tabId}) {
+    return _api.removeUnsavedTab(tabId: tabId);
+  }
+
   Future<String> addTab({
     Uri? url,
     bool selectTab = true,
@@ -100,6 +106,7 @@ class GeckoTabService {
     Map<String, String>? additionalHeaders,
     bool excludeFromHistory = false,
     bool parentIsReferrer = true,
+    String? isolationHoldId,
   }) {
     return _api.addTab(
       url: (url ?? Uri.parse('about:blank')).toString(),
@@ -114,6 +121,7 @@ class GeckoTabService {
       additionalHeaders: additionalHeaders,
       excludeFromHistory: excludeFromHistory,
       parentIsReferrer: parentIsReferrer,
+      isolationHoldId: isolationHoldId,
     );
   }
 
@@ -209,12 +217,14 @@ class GeckoTabService {
     required String? newContextId,
     bool selectNewTab = true,
     bool excludeFromHistory = false,
+    String? isolationHoldId,
   }) {
     return _api.duplicateTab(
       selectTabId: selectTabId,
       selectNewTab: selectNewTab,
       newContextId: newContextId,
       excludeFromHistory: excludeFromHistory,
+      isolationHoldId: isolationHoldId,
     );
   }
 

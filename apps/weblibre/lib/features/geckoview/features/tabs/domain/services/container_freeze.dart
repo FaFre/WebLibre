@@ -38,6 +38,7 @@ import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
@@ -431,6 +432,11 @@ class ContainerFreezeService extends _$ContainerFreezeService {
     if (_gate.isInRecovery()) {
       return FreezeUnavailable(FreezeUnavailability.recoveryPending);
     }
+    // A tab an earlier Dart run opened into it is filed there first: the
+    // freeze takes its tabs from the rows. Checked again under the
+    // reservation, which no filing gets past.
+    final pending = ref.read(pendingIsolationContextsProvider.notifier);
+    await pending.settleOpens();
 
     final outcome = await _gate.whileOperating<ContainerFreezeOutcome>(
       containerId,
@@ -453,11 +459,65 @@ class ContainerFreezeService extends _$ContainerFreezeService {
         // freeze stays restricted for the container until Resume (D32). A
         // retry covers it too: its phase would otherwise keep the container
         // from ever reading frozen.
+        final List<String> heldWithWindows;
+        final Map<String, String> clickWindows;
+        try {
+          // A tab an earlier Dart run opened into it whose row still names
+          // another container, or none, or one opened into another whose row
+          // names this one, makes it wait: the freeze would leave the first
+          // running, or freeze the second. Done once its filing can be,
+          // which looks again when what kept it ends. A notification click
+          // held into it opens no window from now on: it would run in
+          // storage the freeze does not hold, in a group with no tab left. A
+          // window one opened is frozen with the container, its row there or
+          // not, or carrying its context or not.
+          final prepared = await pending.prepareOperationOn(
+            containerId,
+            (pairs) => _heldContextsWithWindows(containerId, pairs),
+          );
+          if (prepared == null) return const FreezeBusy();
+          heldWithWindows = prepared.read;
+          clickWindows = prepared.clickWindows;
+        } catch (e, st) {
+          logger.w(
+            'Could not read the isolation holds to freeze $containerId',
+            error: e,
+            stackTrace: st,
+          );
+          return FreezeUnavailable(FreezeUnavailability.windowsUnknown);
+        }
+        // A click window's group whose rows put a tab outside the container,
+        // or in none: frozen by its context with the window, that tab would
+        // be frozen too, as [contextsOf] refuses for the container's own
+        // isolated tabs. The window may have no row yet to show it.
+        final tabDao = ref.read(tabDatabaseProvider).tabDao;
+        for (final contextId in clickWindows.values.toSet()) {
+          if ((await tabDao.containerIdsInIsolationGroup(
+            contextId,
+          )).any((id) => id != containerId)) {
+            return FreezeUnavailable(FreezeUnavailability.sharedStorage);
+          }
+        }
         final contexts = {
           ...current,
           ..._gate.contextsHolding(containerId),
+          ...heldWithWindows,
+          ...clickWindows.values,
         }.toList();
-        final members = await _membersOf(containerId, contexts);
+        final members = {
+          ...await _membersOf(containerId, contexts),
+          ...clickWindows.keys,
+        }.toList();
+        // An open tab of the contexts that the user moved out of the
+        // container before its tab mode arrived: no row shows its group
+        // shared to [contextsOf] yet, and frozen by its context, the tab
+        // would be frozen with the container.
+        if ((await tabDao.tabIdsChosenOutside(
+          containerId,
+          members,
+        )).isNotEmpty) {
+          return FreezeUnavailable(FreezeUnavailability.sharedStorage);
+        }
         return FreezeAttempted(
           await _lifecycle.freezeContexts(
             ownerId: containerId,
@@ -489,6 +549,35 @@ class ContainerFreezeService extends _$ContainerFreezeService {
       return null;
     }
     return [identity, ...isolation];
+  }
+
+  /// The contexts held for [containerId] that a Custom Tab or web app
+  /// window runs in now. An isolated Custom Tab's context has no row and no
+  /// record: only the hold that gives it the container's route knows it
+  /// (`TabRepository.openIsolatedCustomTab`). Handed to native with the
+  /// rest, its window has the freeze refused (barrier 1, D18), as one in the
+  /// container's own context does. A held context no window runs in has
+  /// nothing to restrict, and is left out: recorded, it would stay held for
+  /// the container until Resume. No open of one runs meanwhile, as the
+  /// freeze holds the container ([ContainerMembershipGate.whileOperating]).
+  /// Read from [pairs] once native's holds are
+  /// ([PendingIsolationContexts.authoritativePairs]): an earlier Dart run's
+  /// windows would be missed otherwise.
+  Future<List<String>> _heldContextsWithWindows(
+    String containerId,
+    Map<String, Set<String>> pairs,
+  ) async {
+    final reserved = [
+      for (final MapEntry(key: contextId, value: containerIds) in pairs.entries)
+        if (containerIds.contains(containerId)) contextId,
+    ];
+    if (reserved.isEmpty) return const [];
+    final tabs = GeckoTabService();
+    return [
+      for (final contextId in reserved)
+        if ((await tabs.getCustomTabIdsInContexts([contextId])).isNotEmpty)
+          contextId,
+    ];
   }
 
   /// The tabs Dart counts in [containerId]: its rows, and the open tabs that
@@ -574,7 +663,45 @@ class ContainerFreezeService extends _$ContainerFreezeService {
         ...held.where((contextId) => !settled.contains(contextId)),
       };
       final tabs = ref.read(tabRepositoryProvider.notifier);
-      if (!await tabs.ensureRoutingReadyForContexts(routingChecked)) {
+      // A group the lift lets run with no tab of its own (a web app window
+      // kept it) has no row left to give it its container's route, and its
+      // window would go out on the general route, which the installed and
+      // the computed routing would agree on. Held for the container from now
+      // on, before its route is waited for.
+      final pendingContexts = ref.read(
+        pendingIsolationContextsProvider.notifier,
+      );
+      // Native holds each before the lift can let it run: a Dart run
+      // recreated meanwhile would otherwise route it by the general route.
+      Future<bool> holdRowless(Iterable<String> contextIds) async {
+        try {
+          await pendingContexts.holdPairs([
+            for (final contextId in contextIds)
+              if (isIsolatedContextId(contextId) &&
+                  !isolation.contains(contextId))
+                contextId,
+          ], containerId);
+          return true;
+        } catch (e, st) {
+          logger.w(
+            'Could not hold the isolation groups of $containerId for Resume',
+            error: e,
+            stackTrace: st,
+          );
+          return false;
+        }
+      }
+
+      if (!await holdRowless(routingChecked)) {
+        return const ResumeRoutingNotReady();
+      }
+      // An isolation context's own route first: native answers for one its
+      // installed routing does not know yet by the general route.
+      if (!await tabs.ensureIsolationRoutesInstalled(
+            routingChecked,
+            container,
+          ) ||
+          !await tabs.ensureRoutingReadyForContexts(routingChecked)) {
         return const ResumeRoutingNotReady();
       }
       if (settled.isNotEmpty) {
@@ -599,7 +726,9 @@ class ContainerFreezeService extends _$ContainerFreezeService {
             if (!routingChecked.contains(contextId)) contextId,
         ];
         if (kept.isNotEmpty &&
-            !await tabs.ensureRoutingReadyForContexts(kept)) {
+            (!await holdRowless(kept) ||
+                !await tabs.ensureIsolationRoutesInstalled(kept, container) ||
+                !await tabs.ensureRoutingReadyForContexts(kept))) {
           return const ResumeRoutingNotReady();
         }
       }

@@ -46,6 +46,8 @@ class _Tabs extends TabRepository {
     TabBackBehavior? onBackBehavior,
     void Function(String tabId)? onCreated,
     bool parentIsReferrer = true,
+    FutureOr<bool> Function()? stillWanted,
+    String? routeOf,
   }) async {
     opened.add((url, parentId, containerSelection));
     await opening.future;

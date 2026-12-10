@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.mapNotNull
 import mozilla.components.browser.state.action.ContentAction
+import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.window.WindowRequest
 import mozilla.components.feature.tabs.TabsUseCases
@@ -72,6 +73,20 @@ class SplitAwareWindowFeature(
                                 // froze, consumed after (B4w): no tab, and the
                                 // prepared session goes.
                                 if (isRestricted(tab.contextId)) {
+                                    windowRequest.prepare().close()
+                                    return@consumeWindowRequest
+                                }
+                                // Handled from a state the store may have
+                                // moved past: an opener removed since opens no
+                                // popup, as one removed before the request
+                                // came out. Its context's route may be ending
+                                // with it (an open's hold), and a popup it left
+                                // would run in that context with no tab that
+                                // ever carried it. The store reduces each
+                                // action as it is dispatched, and removals are
+                                // dispatched on this thread too, so none lands
+                                // between this check and the add.
+                                if (store.state.findTab(tab.id) == null) {
                                     windowRequest.prepare().close()
                                     return@consumeWindowRequest
                                 }

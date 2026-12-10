@@ -199,9 +199,10 @@ class AppLinksCoordinator extends _$AppLinksCoordinator {
     if (contextId == null) return null;
 
     final containers = await ref.read(watchContainersWithCountProvider.future);
-    final isolationMap = await ref.read(
-      watchIsolatedContextContainerMapProvider.future,
-    );
+    await ref.read(watchIsolatedTabMembershipsProvider.future);
+    final isolationMap = ref
+        .read(isolatedContextContainerMapProvider)
+        .requireValue;
 
     return resolveAppLinkOverrideKey(
       liveContextId: contextId,

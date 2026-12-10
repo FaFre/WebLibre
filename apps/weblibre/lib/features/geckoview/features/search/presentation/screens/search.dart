@@ -733,8 +733,8 @@ class SearchScreen extends HookConsumerWidget {
       }
 
       if (setting == BookmarkOpenSetting.customTab) {
-        // The site's container first, else the one this screen shows. One
-        // that excludes history without a context of its own gets a tab.
+        // The site's container first, else the one this screen shows; out
+        // of history while either is excluded.
         final opened = await openBookmarkInCustomTab(
           context,
           ref.read,

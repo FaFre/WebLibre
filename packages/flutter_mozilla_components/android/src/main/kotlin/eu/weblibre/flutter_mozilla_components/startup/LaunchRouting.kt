@@ -87,6 +87,11 @@ object LaunchRouting {
                 RoutingVerdict.DIRECT -> LaunchRoutingPlan.PROCEED
                 else -> LaunchRoutingPlan.BOOTSTRAP
             }
+
+            // The app is here, but has not decided this isolated context yet.
+            // The persisted answer must not stand in for it: a context it
+            // named direct may be routed now. The app half is the one to say.
+            RoutingVerdict.UNKNOWN_ISOLATION -> LaunchRoutingPlan.BOOTSTRAP
         }
     }
 }

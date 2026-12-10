@@ -30,7 +30,8 @@ import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_
 
 /// Opens a copy of [tabId] as a [mode] tab, in the background and in the
 /// container a copy goes to: a duplicate when the tab has that mode already,
-/// otherwise its page in a new tab. A sandbox-captured tab's page is its
+/// otherwise its page in a new tab, which as an isolated copy of an isolated
+/// tab keeps its group's route. A sandbox-captured tab's page is its
 /// source URL, so the copy re-captures or loads the real site, never the
 /// loopback loader. Returns the new tab, or null when the container refused
 /// it, which it says ([openUnlessContainerRefuses]).
@@ -68,6 +69,13 @@ Future<String?> cloneTabAs(
                 ? const TabContainerSelection.unassigned()
                 : TabContainerSelection.specific(containerData),
             selectTab: false,
+            // An isolated tab's copy is a new group with fresh storage that
+            // keeps the route the user set on the source's group: without it
+            // the copy would take its container's route, or go direct in
+            // none.
+            routeOf: mode is IsolatedTabMode
+                ? tabState.tabMode.isolationContextId
+                : null,
           );
   });
 }

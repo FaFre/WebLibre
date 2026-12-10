@@ -575,6 +575,69 @@ class ContainerProxyFeatureTest {
     }
 
     /**
+     * A held isolation context's policy depends on a hold that ends with this
+     * process. The seed a later process restores must not certify it: until its
+     * app half decides it, the context is unknown there. Contexts a row or a
+     * web app decides stay known.
+     */
+    @Test
+    fun thePersistedSnapshotDoesNotListHeldIsolationContextsAsKnown() {
+        ContainerProxyFeature.applySnapshot(
+            routedSnapshot(9).apply {
+                put("knownIsolationContexts", org.json.JSONArray(listOf("iso1_held", "iso1_row")))
+                put("heldIsolationContexts", org.json.JSONArray(listOf("iso1_held")))
+            },
+            9L,
+            noopConsumer(),
+        )
+        awaitMessages(1)
+
+        ContainerProxyFeature.onExtensionReply(reply(messageAt(0).getInt("id")))
+
+        val (stored, _) = synchronized(persisted) { persisted.single() }
+        assertEquals(
+            listOf("iso1_row"),
+            stored.getJSONArray("knownIsolationContexts").let { known ->
+                (0 until known.length()).map(known::getString)
+            },
+        )
+        assertFalse(stored.has("heldIsolationContexts"))
+    }
+
+    /**
+     * The seed an app half leaves behind in its own process keeps its held
+     * contexts known: the process keeps their holds, and the windows they stand
+     * for, an isolated Custom Tab's, keep running without the app half.
+     */
+    @Test
+    fun theSeedAStoppedAppHalfLeavesKeepsItsHeldIsolationContextsKnown() {
+        var teardown: (suspend () -> Unit)? = null
+        ContainerProxyFeature.deferTeardown = { teardown = it }
+        ContainerProxyFeature.applySnapshot(
+            routedSnapshot(1).apply {
+                put("knownIsolationContexts", org.json.JSONArray(listOf("iso1_held", "iso1_row")))
+                put("heldIsolationContexts", org.json.JSONArray(listOf("iso1_held")))
+            },
+            1L,
+            noopConsumer(),
+        )
+        awaitMessages(1)
+        ContainerProxyFeature.onExtensionReply(reply(messageAt(0).getInt("id")))
+
+        ContainerProxyFeature.onAppHalfStopped()
+        kotlinx.coroutines.runBlocking { teardown!!.invoke() }
+        awaitMessages(2)
+
+        val seed = messageAt(1).getJSONObject("args")
+        assertEquals(
+            listOf("iso1_held", "iso1_row"),
+            seed.getJSONArray("knownIsolationContexts").let { known ->
+                (0 until known.length()).map(known::getString)
+            },
+        )
+    }
+
+    /**
      * The app half dying is not a transient gap: sing-box and Tor run in the
      * Flutter isolate, so every endpoint in the installed snapshot names a
      * loopback port nothing is listening on any more. Left installed, the next
@@ -744,6 +807,47 @@ class ContainerProxyFeatureTest {
             replacement.getJSONObject("siteAssignments").length(),
             "cancelling a navigation needs the Dart half that reopens it",
         )
+    }
+
+    /**
+     * The engine is recreated, and its isolate pushes before the stopped
+     * one's teardown reaches the lock: that teardown must not put the seed
+     * over the live routing.
+     */
+    @Test
+    fun aTeardownThatReachesTheLockLateLeavesTheReplacementsRouting() = runBlocking {
+        var teardown: (suspend () -> Unit)? = null
+        ContainerProxyFeature.deferTeardown = { teardown = it }
+        ContainerProxyFeature.applySnapshot(routedSnapshot(1), 1L, noopConsumer())
+        awaitMessages(1)
+        ContainerProxyFeature.onExtensionReply(reply(messageAt(0).getInt("id")))
+
+        ContainerProxyFeature.onAppHalfStopped()
+        // A new isolate, counting from zero again.
+        ContainerProxyFeature.applySnapshot(routedSnapshot(0), 0L, noopConsumer())
+        awaitMessages(2)
+        ContainerProxyFeature.onExtensionReply(reply(messageAt(1).getInt("id")))
+        requireNotNull(teardown).invoke()
+
+        assertEquals(2, synchronized(sentMessages) { sentMessages.size }, "no seed after it")
+        assertEquals(RoutingVerdict.LIVE, ContainerProxyFeature.installedRoutingVerdict("work"))
+        assertEquals(0L, ContainerProxyFeature.acknowledgedSnapshotGeneration())
+    }
+
+    /** With nothing pushed since, the late teardown still puts the seed on. */
+    @Test
+    fun aTeardownThatReachesTheLockLateWithNothingPushedSendsTheSeed() = runBlocking {
+        var teardown: (suspend () -> Unit)? = null
+        ContainerProxyFeature.deferTeardown = { teardown = it }
+        ContainerProxyFeature.applySnapshot(routedSnapshot(1), 1L, noopConsumer())
+        awaitMessages(1)
+        ContainerProxyFeature.onExtensionReply(reply(messageAt(0).getInt("id")))
+
+        ContainerProxyFeature.onAppHalfStopped()
+        requireNotNull(teardown).invoke()
+
+        awaitMessages(2)
+        assertEquals(0, messageAt(1).getJSONObject("args").getJSONArray("proxies").length())
     }
 
     /**

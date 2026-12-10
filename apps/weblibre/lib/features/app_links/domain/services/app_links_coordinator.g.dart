@@ -57,7 +57,7 @@ final class AppLinksCoordinatorProvider
 }
 
 String _$appLinksCoordinatorHash() =>
-    r'aec5521455cb75d7182a50b69ee8c37e608a8af8';
+    r'6357be97d4dd9647cb0c0470af1611b19697a0f5';
 
 /// Orchestrates Flutter-owned app-link prompts (§2.6): registers the availability
 /// event handler, queries the native pending store on attach/resume/event, and

@@ -33,6 +33,11 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/ta
 import 'package:weblibre/features/tor/domain/services/tor_proxy.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 
+/// How long an explicit Quit waits for the data of the containers that clear
+/// on exit to be cleared before it shuts the engine down anyway: the next
+/// start clears them again.
+const _quitContainerClearWait = Duration(seconds: 5);
+
 /// Tears down the app and ends the process.
 ///
 /// With [restart] the process is ended natively instead of by `exit(0)`, so the
@@ -70,30 +75,40 @@ Future<void> exitApp(
   //     clear gets a chance to run on a deliberate Quit rather than only on the
   //     next launch.
   //
-  //     Caveat: GeckoView's session-context clear is fire-and-forget (see
-  //     GeckoDeleteBrowsingDataControllerImpl.clearDataForSessionContext) — it
-  //     has no completion signal, so awaiting it does NOT mean the clear
-  //     finished, only that it was dispatched. Since step 3 tears down the
-  //     GeckoRuntime, we give the dispatched clear a short best-effort window to
-  //     reach Gecko first. The startup fallback in browser_view.dart is retained
-  //     as the actual guarantee — it covers force-stop/process death and this
-  //     window elapsing before the clear lands.
+  //     The clear completes once Gecko confirms it
+  //     (GeckoDeleteBrowsingDataControllerImpl.clearDataForSessionContext),
+  //     which native bounds at 30s per context. Quit waits for it only up to
+  //     [_quitContainerClearWait] in all, then shuts the engine down in step 3
+  //     regardless. The startup fallback in browser_view.dart is the actual
+  //     guarantee — it covers force-stop/process death and a clear this wait
+  //     gave up on.
   try {
     final containersToClear = await container
         .read(containerRepositoryProvider.notifier)
         .getContainersToClearOnExit();
 
     if (containersToClear.isNotEmpty) {
+      var finished = true;
       await container
           .read(browserDataServiceProvider.notifier)
-          .clearContainerData(containersToClear);
-      // Best-effort settle: yield before the engine shutdown in step 3 so the
-      // fire-and-forget native clear has a chance to be processed by Gecko.
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      logger.i(
-        'Dispatched data clear for ${containersToClear.length} '
-        'on-exit container(s)',
-      );
+          .clearContainerData(containersToClear)
+          .timeout(
+            _quitContainerClearWait,
+            onTimeout: () {
+              finished = false;
+            },
+          );
+      if (finished) {
+        logger.i(
+          'Finished clearing data of ${containersToClear.length} on-exit '
+          'container(s)',
+        );
+      } else {
+        logger.w(
+          'Clearing on-exit container data did not finish within '
+          '$_quitContainerClearWait; the next start clears it',
+        );
+      }
     }
   } catch (e, st) {
     logger.e(

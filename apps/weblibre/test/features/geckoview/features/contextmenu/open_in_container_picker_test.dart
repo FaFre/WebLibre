@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -42,6 +44,8 @@ class _Tabs extends TabRepository {
     TabBackBehavior? onBackBehavior,
     void Function(String tabId)? onCreated,
     bool parentIsReferrer = true,
+    FutureOr<bool> Function()? stillWanted,
+    String? routeOf,
   }) async {
     opened.add((tabMode, containerSelection));
     return 'new';

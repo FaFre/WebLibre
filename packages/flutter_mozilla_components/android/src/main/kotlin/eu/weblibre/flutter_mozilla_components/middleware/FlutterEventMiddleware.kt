@@ -116,15 +116,16 @@ class FlutterEventMiddleware(private val flutterEvents: GeckoStateEvents) : Midd
                 }
             }
             is TabListAction.AddTabAction -> {
-                val openedByServiceWorker =
-                    ServiceWorkerWindows.take(action.tab.engineState.engineSession)
+                // Taken here, in the dispatch: the delegate marks the tab
+                // before it dispatches the action.
+                val notificationWindow = ServiceWorkerWindows.take(action.tab.id)
                 runOnUiThread {
                     flutterEvents.onTabAdded(
                         EventSequence.next(),
                         action.tab.id,
                         action.tab.parentId,
                         action.tab.contextId,
-                        openedByServiceWorker,
+                        notificationWindow,
                     ) { _ -> }
                 }
             }

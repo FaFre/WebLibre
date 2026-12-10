@@ -126,6 +126,9 @@ Future<bool> installCurrentWebApp(
 
   final profileUuid = filesystem.selectedProfile.uuid;
 
+  // An isolated [contextId] must already be registered with the installed web
+  // apps' contexts: the caller does it, as this body runs while the provider
+  // builds, which may not write another provider.
   return GeckoPwaApi().installWebApp(
     selectedTabId,
     profileUuid,

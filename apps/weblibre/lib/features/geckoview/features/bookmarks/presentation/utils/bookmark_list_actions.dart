@@ -31,7 +31,6 @@ import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/providers/provider_read.dart';
 import 'package:weblibre/core/routing/routes.dart';
-import 'package:weblibre/extensions/uri.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
@@ -48,11 +47,9 @@ import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dial
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_write_result_l10n.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_import_isolate.dart';
+import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
-import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
-import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
-import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
@@ -167,12 +164,11 @@ Future<void> openBookmark(
 /// a tab: the proxy extension refuses a page loaded in another routing context
 /// than its site's, and the Custom Tab has no way back to the right one.
 ///
-/// A container that keeps its pages out of history but has no Gecko context
-/// of its own (cookie isolation off) gets a selected tab in it instead, and
-/// the browser shows it: native keeps a Custom Tab out of history only by its
-/// context, so the visit would be recorded there.
+/// It stays out of history while either container is excluded: the one it
+/// opens in, and the one asked for, which is where the user was browsing.
 ///
-/// Returns whether it opened.
+/// Returns whether it opened: a container being deleted takes no window,
+/// and says so.
 Future<bool> openBookmarkInCustomTab(
   BuildContext context,
   ProviderRead read,
@@ -180,49 +176,25 @@ Future<bool> openBookmarkInCustomTab(
   TabContainerSelection containerSelection =
       const TabContainerSelection.useSelected(),
 }) async {
-  final containerRepo = read(containerRepositoryProvider.notifier);
+  final generations = read(historyExclusionGenerationsProvider.notifier);
+  final tabs = read(tabRepositoryProvider.notifier);
 
-  ContainerData? container;
-  if (url.hasAuthority && url.isHttpOrHttps) {
-    final siteAssignedId = await containerRepo.siteAssignedContainerId(url);
-    if (siteAssignedId != null) {
-      container = await containerRepo.getContainerData(siteAssignedId);
-    }
-  }
-  container ??= switch (containerSelection) {
-    PreferredContainerTabSelection(:final container) => container,
-    SpecificContainerTabSelection(:final container) => container,
-    UnassignedContainerTabSelection() => null,
-    UseSelectedContainerTabSelection() || OpenedFromTabContainerSelection() =>
-      await read(selectedContainerProvider.notifier).fetchData(),
-  };
-
-  if (container != null &&
-      container.metadata.excludeFromHistory &&
-      container.metadata.contextualIdentity == null) {
-    if (!context.mounted) return false;
-    final tabRepository = read(tabRepositoryProvider.notifier);
-    final selection = TabContainerSelection.specific(container);
-    final tabId = await openUnlessContainerRefuses(
-      context,
-      () => tabRepository.addTab(
+  final opened = await openUnlessContainerRefuses(context, () async {
+    final placement = await tabs.placeRegularPage(url, containerSelection);
+    return await tabs.openCustomTabIn(
+      placement.placed,
+      (container) => generations.openCustomTab(
         url: url,
-        tabMode: TabMode.regular,
-        selectTab: true,
-        containerSelection: selection,
+        private: false,
+        contextId: container?.metadata.contextualIdentity,
+        containerIds: {
+          container?.id,
+          placement.requested?.id,
+        }.nonNulls.toList(),
       ),
     );
-    if (tabId == null) return false;
-    if (context.mounted) const BrowserRoute().go(context);
-    return true;
-  }
-
-  await GeckoBrowserService().openInCustomTab(
-    url: url,
-    private: false,
-    contextId: container?.metadata.contextualIdentity,
-  );
-  return true;
+  });
+  return opened != null;
 }
 
 /// Opens [url] in a new tab next to the current one, a private one when

@@ -8,6 +8,114 @@ part of 'history_exclusion_replication.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Orders the reads of whether containers are excluded from history, so that
+/// native can tell a snapshot read before a Custom Tab opened from one read
+/// after (see `HistoryExclusions.registerCustomTab`).
+///
+/// A snapshot takes its generation before it reads, a Custom Tab after: a
+/// snapshot of a higher generation then began its read after the tab's
+/// ended, and knows at least what the tab did.
+///
+/// Generations count from one in each app half. Custom Tabs outlive it
+/// (a hot restart, or Android recreating Flutter while Gecko lives on), so
+/// native names each half with an epoch ([AppHalfEpoch]), taken before its
+/// first read: the first snapshot of a new epoch takes over from the marks
+/// every earlier one left, and a late update from a replaced half is ignored.
+
+@ProviderFor(HistoryExclusionGenerations)
+final historyExclusionGenerationsProvider =
+    HistoryExclusionGenerationsProvider._();
+
+/// Orders the reads of whether containers are excluded from history, so that
+/// native can tell a snapshot read before a Custom Tab opened from one read
+/// after (see `HistoryExclusions.registerCustomTab`).
+///
+/// A snapshot takes its generation before it reads, a Custom Tab after: a
+/// snapshot of a higher generation then began its read after the tab's
+/// ended, and knows at least what the tab did.
+///
+/// Generations count from one in each app half. Custom Tabs outlive it
+/// (a hot restart, or Android recreating Flutter while Gecko lives on), so
+/// native names each half with an epoch ([AppHalfEpoch]), taken before its
+/// first read: the first snapshot of a new epoch takes over from the marks
+/// every earlier one left, and a late update from a replaced half is ignored.
+final class HistoryExclusionGenerationsProvider
+    extends $NotifierProvider<HistoryExclusionGenerations, void> {
+  /// Orders the reads of whether containers are excluded from history, so that
+  /// native can tell a snapshot read before a Custom Tab opened from one read
+  /// after (see `HistoryExclusions.registerCustomTab`).
+  ///
+  /// A snapshot takes its generation before it reads, a Custom Tab after: a
+  /// snapshot of a higher generation then began its read after the tab's
+  /// ended, and knows at least what the tab did.
+  ///
+  /// Generations count from one in each app half. Custom Tabs outlive it
+  /// (a hot restart, or Android recreating Flutter while Gecko lives on), so
+  /// native names each half with an epoch ([AppHalfEpoch]), taken before its
+  /// first read: the first snapshot of a new epoch takes over from the marks
+  /// every earlier one left, and a late update from a replaced half is ignored.
+  HistoryExclusionGenerationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'historyExclusionGenerationsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$historyExclusionGenerationsHash();
+
+  @$internal
+  @override
+  HistoryExclusionGenerations create() => HistoryExclusionGenerations();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$historyExclusionGenerationsHash() =>
+    r'f6caf70a2535ff9c6629b31dfdd969dc3a030174';
+
+/// Orders the reads of whether containers are excluded from history, so that
+/// native can tell a snapshot read before a Custom Tab opened from one read
+/// after (see `HistoryExclusions.registerCustomTab`).
+///
+/// A snapshot takes its generation before it reads, a Custom Tab after: a
+/// snapshot of a higher generation then began its read after the tab's
+/// ended, and knows at least what the tab did.
+///
+/// Generations count from one in each app half. Custom Tabs outlive it
+/// (a hot restart, or Android recreating Flutter while Gecko lives on), so
+/// native names each half with an epoch ([AppHalfEpoch]), taken before its
+/// first read: the first snapshot of a new epoch takes over from the marks
+/// every earlier one left, and a late update from a replaced half is ignored.
+
+abstract class _$HistoryExclusionGenerations extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// The tab → container map from the latest snapshot, for consumers that need to
 /// resolve a tab synchronously.
 
@@ -151,7 +259,7 @@ final class WatchHistoryExclusionSnapshotProvider
 }
 
 String _$watchHistoryExclusionSnapshotHash() =>
-    r'073ec4248f1e0e6f9df8f3a1e8d27196652a308a';
+    r'1affd5f4cda3b9326eb4afefc41ffe6218a81825';
 
 /// Keeps native's exclude-from-history snapshot in sync with WebLibre's
 /// containers and tabs. Activated eagerly at startup (and pushed once more
@@ -200,4 +308,4 @@ final class HistoryExclusionReplicationProvider
 }
 
 String _$historyExclusionReplicationHash() =>
-    r'0dacc3b6c49bd70deefa7187bbde35ee15d26485';
+    r'2a714c517679c7dd2510525b2499eb0458ae99b4';

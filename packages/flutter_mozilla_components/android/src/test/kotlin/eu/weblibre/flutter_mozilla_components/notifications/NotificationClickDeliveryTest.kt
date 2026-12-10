@@ -13,10 +13,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import org.mockito.Mockito.mock
 
 private const val PROFILE = "0199a0b1-1111-7111-8111-111111111111"
@@ -31,9 +29,18 @@ class NotificationClickDeliveryTest {
 
     private var served: String? = PROFILE
     private var restricted = false
+
+    /** Whether Gecko is still deleting the storage's data. */
+    private var clearing = false
     private var routed = true
+
+    /** The route the installed routing gives the storage while [routed]. */
+    private val route = listOf("proxy-work")
     private var generation: Long? = GENERATION
     private var engineFails = false
+
+    /** The isolation holds native has. */
+    private val held = mutableSetOf("open:click")
 
     /** What Gecko holds, by tag, as this process heard; a tag missing here was never heard of. */
     private val geckoPostings = mutableMapOf<String, String>()
@@ -48,7 +55,8 @@ class NotificationClickDeliveryTest {
         servedProfileId = { served },
         isRestricted = { restricted },
         installedRoutingGeneration = { generation },
-        routingCovers = { routed },
+        installedRoute = { if (routed) route else null },
+        isHeld = { it in held },
         shown = { tag -> if (tag in showing) NotificationClickDelivery.Shown(showing[tag]) else null },
         geckoHolds = { tag, instance -> geckoPostings[tag]?.let { it == instance } },
         handToEngine = { notification, action ->
@@ -57,6 +65,7 @@ class NotificationClickDeliveryTest {
             whileHanding()
         },
         cancelNotification = { cancelled += it },
+        isClearing = { clearing },
     )
 
     @BeforeTest
@@ -103,7 +112,7 @@ class NotificationClickDeliveryTest {
     fun `a tap is handed to the engine and its notification cancelled`() {
         val id = handOut()
 
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(listOf<Pair<Parcelable, String?>>(engineNotification to null), handed)
         assertEquals(listOf("tag"), cancelled)
@@ -113,7 +122,7 @@ class NotificationClickDeliveryTest {
     fun `a button is handed to the engine and leaves its notification`() {
         val id = handOut(action = "reply")
 
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(listOf<Pair<Parcelable, String?>>(engineNotification to "reply"), handed)
         assertEquals(emptyList<String>(), cancelled)
@@ -124,12 +133,12 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         showing["tag"] = "posting-2"
 
-        assertEquals(NotificationClickOutcome.SUPERSEDED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.SUPERSEDED, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
         assertEquals(emptyList<String>(), cancelled)
         assertNull(PendingNotificationClicks.handedOut(id))
-        assertFalse(PendingNotificationClicks.takeWindow(workWindow))
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
     }
 
     @Test
@@ -137,7 +146,7 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         showing.clear()
 
-        assertEquals(NotificationClickOutcome.SUPERSEDED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.SUPERSEDED, delivery().deliver(id, GENERATION, holdId = null))
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
     }
 
@@ -156,7 +165,7 @@ class NotificationClickDeliveryTest {
         showing["tag"] = null
         val id = handOut(instance = null)
 
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
         assertEquals(listOf("tag"), cancelled)
     }
 
@@ -165,7 +174,7 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         whileHanding = { showing["tag"] = "posting-2" }
 
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
         assertEquals(emptyList<String>(), cancelled)
     }
 
@@ -175,7 +184,7 @@ class NotificationClickDeliveryTest {
         // Gecko replaced it; Android still shows the posting the user tapped.
         geckoPostings["tag"] = "posting-2"
 
-        assertEquals(NotificationClickOutcome.SUPERSEDED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.SUPERSEDED, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
         assertEquals(emptyList<String>(), cancelled)
@@ -186,7 +195,7 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         geckoPostings["tag"] = POSTING
 
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
     }
 
     @Test
@@ -194,7 +203,7 @@ class NotificationClickDeliveryTest {
         // Nothing heard of "tag" in this process: Gecko holds what it restored.
         val id = handOut()
 
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
     }
 
     @Test
@@ -202,11 +211,11 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         generation = GENERATION + 1
 
-        assertEquals(NotificationClickOutcome.ROUTING_CHANGED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.ROUTING_CHANGED, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
         assertNotNull(PendingNotificationClicks.handedOut(id))
-        assertFalse(PendingNotificationClicks.takeWindow(workWindow))
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
     }
 
     @Test
@@ -214,7 +223,7 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         generation = null
 
-        assertEquals(NotificationClickOutcome.ROUTING_CHANGED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.ROUTING_CHANGED, delivery().deliver(id, GENERATION, holdId = null))
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
     }
 
@@ -223,37 +232,85 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         routed = false
 
-        assertEquals(NotificationClickOutcome.ROUTE_UNAVAILABLE, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.ROUTE_UNAVAILABLE, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
         assertEquals(emptyList<String>(), cancelled)
         assertNotNull(PendingNotificationClicks.handedOut(id))
-        assertFalse(PendingNotificationClicks.takeWindow(workWindow))
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
     }
 
     @Test
     fun `delivering opens the window of the storage it came from`() {
         val id = handOut(contextId = "gvctx.work")
 
-        delivery().deliver(id, GENERATION)
+        delivery().deliver(id, GENERATION, holdId = null)
 
-        assertTrue(
-            PendingNotificationClicks.takeWindow(PendingNotificationClicks.WindowContext("gvctx.work", private = false)),
+        assertEquals(
+            PendingNotificationClicks.Approval(route, holdId = null),
+            PendingNotificationClicks.takeWindow(PendingNotificationClicks.WindowContext("gvctx.work", private = false)) {
+                true
+            },
+        )
+    }
+
+    @Test
+    fun `a click of a container kept out of history carries that to its window`() {
+        val id = handOut(contextId = "iso1_open")
+
+        delivery().deliver(id, GENERATION, holdId = "open:click", excludeFromHistory = true)
+
+        assertEquals(
+            PendingNotificationClicks.Approval(route, holdId = "open:click", excludeFromHistory = true),
+            PendingNotificationClicks.takeWindow(PendingNotificationClicks.WindowContext("iso1_open", private = false)) {
+                true
+            },
+        )
+    }
+
+    @Test
+    fun `a click delivered with a hold lets its window open only on that hold`() {
+        val id = handOut(contextId = "iso1_open")
+
+        delivery().deliver(id, GENERATION, holdId = "open:click")
+
+        assertEquals(
+            PendingNotificationClicks.Approval(route, holdId = "open:click"),
+            PendingNotificationClicks.takeWindow(PendingNotificationClicks.WindowContext("iso1_open", private = false)) {
+                true
+            },
+        )
+    }
+
+    @Test
+    fun `a tap whose window's hold a freeze or deletion ended is not delivered, and is kept`() {
+        val id = handOut(contextId = "iso1_open")
+        held.clear()
+
+        assertEquals(NotificationClickOutcome.WINDOW_HOLD_ENDED, delivery().deliver(id, GENERATION, holdId = "open:click"))
+
+        assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
+        assertEquals(emptyList<String>(), cancelled)
+        assertNotNull(PendingNotificationClicks.handedOut(id))
+        assertNull(
+            PendingNotificationClicks.takeWindow(PendingNotificationClicks.WindowContext("iso1_open", private = false)) {
+                true
+            },
         )
     }
 
     @Test
     fun `a tap is delivered once`() {
         val id = handOut()
-        delivery().deliver(id, GENERATION)
+        delivery().deliver(id, GENERATION, holdId = null)
 
-        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver(id, GENERATION, holdId = null))
         assertEquals(1, handed.size)
     }
 
     @Test
     fun `an id native never gave out is not found`() {
-        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver("guessed", GENERATION))
+        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver("guessed", GENERATION, holdId = null))
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
     }
 
@@ -262,15 +319,31 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         restricted = true
 
-        assertEquals(NotificationClickOutcome.CONTEXT_RESTRICTED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.CONTEXT_RESTRICTED, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
         assertEquals(emptyList<String>(), cancelled)
-        assertFalse(PendingNotificationClicks.takeWindow(workWindow))
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
 
         // After a Resume the same tap goes through.
         restricted = false
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
+    }
+
+    @Test
+    fun `a storage Gecko is still clearing gets nothing and the tap is kept`() {
+        val id = handOut()
+        clearing = true
+
+        assertEquals(NotificationClickOutcome.CONTEXT_CLEARING, delivery().deliver(id, GENERATION, holdId = null))
+
+        assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
+        assertEquals(emptyList<String>(), cancelled)
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
+
+        // Once Gecko answered the clear, the same tap goes through.
+        clearing = false
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
     }
 
     @Test
@@ -278,17 +351,17 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         served = null
 
-        assertEquals(NotificationClickOutcome.ENGINE_UNAVAILABLE, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.ENGINE_UNAVAILABLE, delivery().deliver(id, GENERATION, holdId = null))
 
         served = PROFILE
-        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.DELIVERED, delivery().deliver(id, GENERATION, holdId = null))
     }
 
     @Test
     fun `a tap of another profile is dropped, never delivered`() {
         val id = handOut(profileId = OTHER)
 
-        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver(id, GENERATION, holdId = null))
 
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
         assertEquals(emptyList<String>(), cancelled)
@@ -303,7 +376,7 @@ class NotificationClickDeliveryTest {
 
         assertEquals(emptyList<String>(), cancelled)
         assertNull(PendingNotificationClicks.handedOut(id))
-        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver(id, GENERATION))
+        assertEquals(NotificationClickOutcome.NOT_FOUND, delivery().deliver(id, GENERATION, holdId = null))
         assertEquals(emptyList<Pair<Parcelable, String?>>(), handed)
     }
 
@@ -352,7 +425,7 @@ class NotificationClickDeliveryTest {
 
         delivery().release(id, dismissNotification = true)
 
-        assertFalse(PendingNotificationClicks.takeWindow(workWindow))
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
     }
 
     @Test
@@ -360,10 +433,10 @@ class NotificationClickDeliveryTest {
         val id = handOut()
         engineFails = true
 
-        assertFailsWith<IllegalStateException> { delivery().deliver(id, GENERATION) }
+        assertFailsWith<IllegalStateException> { delivery().deliver(id, GENERATION, holdId = null) }
 
         // A window authorised in its name would hold other storages' windows back.
-        assertFalse(PendingNotificationClicks.takeWindow(workWindow))
+        assertNull(PendingNotificationClicks.takeWindow(workWindow) { true })
         assertEquals(emptyList<String>(), cancelled)
         assertNotNull(PendingNotificationClicks.handedOut(id))
 

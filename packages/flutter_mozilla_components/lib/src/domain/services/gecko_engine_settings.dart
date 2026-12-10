@@ -249,11 +249,15 @@ class GeckoEngineSettingsService {
     required List<String> excludedTabIds,
     required List<String> knownTabIds,
     required List<String> excludedContextIds,
+    required List<String> excludedContainerIds,
+    required HistoryExclusionReadOrder order,
   }) {
     return _api.setHistoryExclusions(
       excludedTabIds,
       knownTabIds,
       excludedContextIds,
+      excludedContainerIds,
+      order,
     );
   }
 }

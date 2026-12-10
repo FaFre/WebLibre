@@ -22,6 +22,7 @@ import 'dart:convert';
 
 import 'package:riverpod/experimental/persist.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/async/coalescing_runner.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/storage_options.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_addon.dart';
@@ -79,7 +80,10 @@ enum SetupStepOutcome {
 class SetupStepRunner extends _$SetupStepRunner {
   static const storageKey = 'PendingSetupSteps';
 
-  Future<void>? _running;
+  /// The runs of [resume]. Each reads the schedule when it starts, so a
+  /// [resume] while one is under way runs it once more for what was
+  /// scheduled since.
+  late final _runs = CoalescingRunner(_run, keepGoing: () => ref.mounted);
 
   /// Steps [cancel] dropped in this process. A run already under way holds
   /// its own copy of the schedule; this keeps it from running a cancelled
@@ -163,30 +167,10 @@ class SetupStepRunner extends _$SetupStepRunner {
     await _write(scheduled.difference(steps));
   }
 
-  /// Whether [resume] was called while a run was under way. That run read
-  /// the schedule when it started, so it runs once more for what was
-  /// scheduled since.
-  var _resumeAgain = false;
-
   /// Runs whatever is still scheduled, once at a time. Called right after the
   /// commit, and on every start until nothing is left. A call while a run is
   /// under way returns that run, which then runs again.
-  Future<void> resume() {
-    if (_running case final running?) {
-      _resumeAgain = true;
-      return running;
-    }
-    return _running = _runUntilCaughtUp().whenComplete(() {
-      _running = null;
-    });
-  }
-
-  Future<void> _runUntilCaughtUp() async {
-    do {
-      _resumeAgain = false;
-      await _run();
-    } while (_resumeAgain && ref.mounted);
-  }
+  Future<void> resume() => _runs.run();
 
   Future<void> _run() async {
     // Steps belong to a finished onboarding: while its commit is still open

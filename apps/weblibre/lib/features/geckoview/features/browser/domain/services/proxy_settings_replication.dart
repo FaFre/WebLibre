@@ -19,13 +19,22 @@
  */
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter_singbox_proxy/flutter_singbox_proxy.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:weblibre/core/logger.dart';
+import 'package:weblibre/domain/feature_policy/feature_policy.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/decided_isolation_contexts.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_holds.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_membership.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
 import 'package:weblibre/features/proxy/data/models/singbox_proxy_profile.dart';
+import 'package:weblibre/features/proxy/data/proxy_connection.dart';
 import 'package:weblibre/features/proxy/domain/repositories/container_proxy.dart';
 import 'package:weblibre/features/proxy/domain/repositories/singbox_proxy_profiles.dart';
 import 'package:weblibre/features/proxy/domain/repositories/singbox_proxy_runtime.dart';
@@ -34,6 +43,7 @@ import 'package:weblibre/features/proxy/domain/services/proxy_pref_baseline.dart
 import 'package:weblibre/features/proxy/domain/services/proxy_start_expectation.dart';
 import 'package:weblibre/features/tor/domain/extensions/tor_status_x.dart';
 import 'package:weblibre/features/tor/domain/services/tor_proxy.dart';
+import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/proxy_routing_settings.dart';
 
 part 'proxy_settings_replication.g.dart';
@@ -42,7 +52,8 @@ part 'proxy_settings_replication.g.dart';
 const _retryDelay = Duration(seconds: 1);
 
 /// How often to re-check that the extension still holds the snapshot this
-/// notifier believes it installed.
+/// notifier believes it installed, as one keepAlive instance so tests can
+/// replace it.
 ///
 /// Everything else here is edge-driven: a snapshot is pushed when its inputs
 /// change. The extension can lose one without any input changing — its
@@ -50,7 +61,8 @@ const _retryDelay = Duration(seconds: 1);
 /// acknowledgement never arrives — and an extension with no snapshot blocks
 /// every request. Without a probe that state persists until the user happens to
 /// change a container setting, or restarts the app.
-const _readinessProbeInterval = Duration(seconds: 30);
+@Riverpod(keepAlive: true)
+Duration proxyReadinessProbeInterval(Ref ref) => const Duration(seconds: 30);
 
 /// The routing state to install, or null while the inputs that decide it are
 /// still loading.
@@ -78,9 +90,33 @@ ContainerRoutingSnapshot? containerRoutingSnapshot(Ref ref) {
   // resolves to "no global proxy" — the exact misconfiguration this guards.
   final routingSettings = ref.watch(proxyRoutingSettingsRepositoryProvider);
   final containers = ref.watch(watchContainersWithCountProvider);
-  final isolationContexts = ref.watch(watchIsolatedContextContainerMapProvider);
+  final isolationContexts = ref.watch(isolatedContextContainerMapProvider);
+  // Not an input to wait on: empty until a tab is being opened, but for what
+  // this native process holds, an earlier Dart run's holds included, which
+  // is waited on below.
+  final pendingIsolationContexts = ref.watch(pendingIsolationContextsProvider);
+  // Only whether it is read: the holds themselves arrive through
+  // [pendingIsolationContextsProvider], and watching them here too would
+  // recompute the snapshot twice for every change.
+  final isolationHolds = ref.watch(
+    isolationHoldsProvider.select((value) => value.whenData((_) {})),
+  );
   final strictContexts = ref.watch(watchStrictContextAssignmentsProvider);
   final siteAssignments = ref.watch(watchAllAssignedSitesProvider);
+  // The isolated contexts this snapshot decides, from the same rows and holds
+  // as [isolationContexts]: one left out has its traffic held by the
+  // extension, and blocked if no snapshot lists it in time.
+  final decidedIsolationContexts = ref.watch(decidedIsolationContextsProvider);
+  final webAppContexts = ref.watch(
+    webAppIsolationContextsProvider.select((value) => value.whenData((_) {})),
+  );
+  // Where an installed web app's group with no tab belongs. Waited for while
+  // it loads, so a first push does not take away a scope the seed native
+  // holds gives it. One that fails is read as no records, which leaves those
+  // groups without a scope (their containers' sites refused) rather than
+  // blocking every request; so it is not among
+  // [containerRoutingInputProviders].
+  final installedWebApps = ref.watch(installedWebAppStoragesProvider);
 
   final inputs = <String, AsyncValue<Object?>>{
     _routingSettingsInput: routingSettings,
@@ -88,6 +124,16 @@ ContainerRoutingSnapshot? containerRoutingSnapshot(Ref ref) {
     _isolationContextsInput: isolationContexts,
     _strictContextsInput: strictContexts,
     _siteAssignmentsInput: siteAssignments,
+    // A context native holds for an earlier Dart run, a closed isolated
+    // Custom Tab's whose service worker lives on, would be routed by the
+    // general route until the holds are read.
+    _isolationHoldsInput: isolationHolds,
+    // An installed web app's context is launched by native with no row: one
+    // left out of the first push would have its traffic held.
+    _webAppContextsInput: webAppContexts,
+    _installedWebAppsInput: installedWebApps.hasError
+        ? const AsyncData<Object?>(null)
+        : installedWebApps,
   };
 
   final unresolved = [
@@ -141,6 +187,14 @@ ContainerRoutingSnapshot? containerRoutingSnapshot(Ref ref) {
     singboxProxyRuntimeRepositoryProvider.select((value) => value.value),
   );
 
+  // One membership for an isolation context's route and its strict-mode rule:
+  // taken from two streams, a tab row would reach one before the other, and
+  // a snapshot in between gives the new tab its route but not its rule.
+  final isolationMembership = withPendingIsolationContexts(
+    isolationContexts.requireValue,
+    pendingIsolationContexts,
+  );
+
   return computeContainerRoutingSnapshot(
     // `usableSocksPort`, not the raw port: Tor publishes one long before its
     // bootstrap reaches 100%, and an endpoint in the snapshot is a promise that
@@ -167,9 +221,17 @@ ContainerRoutingSnapshot? containerRoutingSnapshot(Ref ref) {
     // already covered by the gate above.
     isolationContextRoutes: resolvedRoutingSettings.isolationContextRoutes,
     containers: containers.requireValue,
-    isolationContextContainers: isolationContexts.requireValue,
+    isolationContextContainers: isolationMembership,
+    // Resolved once the inputs above are: it derives from the same rows,
+    // holds and web apps.
+    decidedIsolationContexts: decidedIsolationContexts.requireValue,
+    installedWebAppContainers: installedWebApps.value ?? const {},
     siteAssignments: siteAssignments.requireValue,
-    strictContexts: strictContexts.requireValue,
+    strictContexts: strictWithIsolationContexts(
+      strictContexts.requireValue,
+      isolationMembership,
+      containers.requireValue,
+    ),
     onConflict: logger.w,
   );
 }
@@ -188,9 +250,12 @@ ContainerRoutingSnapshot? containerRoutingSnapshot(Ref ref) {
 final containerRoutingInputProviders = <ProviderOrFamily>[
   proxyRoutingSettingsRepositoryProvider,
   watchContainersWithCountProvider,
-  watchIsolatedContextContainerMapProvider,
+  // What [isolatedContextContainerMapProvider] derives the gate's input from.
+  watchIsolatedTabMembershipsProvider,
   watchStrictContextAssignmentsProvider,
   watchAllAssignedSitesProvider,
+  isolationHoldsProvider,
+  webAppIsolationContextsProvider,
 ];
 
 /// Last set of unresolved inputs reported, so the trace only fires on change.
@@ -201,6 +266,9 @@ const _containersInput = 'containers';
 const _isolationContextsInput = 'isolationContexts';
 const _strictContextsInput = 'strictContexts';
 const _siteAssignmentsInput = 'siteAssignments';
+const _isolationHoldsInput = 'isolationHolds';
+const _webAppContextsInput = 'webAppContexts';
+const _installedWebAppsInput = 'installedWebApps';
 
 /// Which gate inputs have still not produced a value.
 ///
@@ -211,11 +279,13 @@ List<String> unresolvedContainerRoutingInputs(Ref ref) => [
   if (!ref.read(proxyRoutingSettingsRepositoryProvider).hasValue)
     _routingSettingsInput,
   if (!ref.read(watchContainersWithCountProvider).hasValue) _containersInput,
-  if (!ref.read(watchIsolatedContextContainerMapProvider).hasValue)
+  if (!ref.read(isolatedContextContainerMapProvider).hasValue)
     _isolationContextsInput,
   if (!ref.read(watchStrictContextAssignmentsProvider).hasValue)
     _strictContextsInput,
   if (!ref.read(watchAllAssignedSitesProvider).hasValue) _siteAssignmentsInput,
+  if (!ref.read(isolationHoldsProvider).hasValue) _isolationHoldsInput,
+  if (!ref.read(webAppIsolationContextsProvider).hasValue) _webAppContextsInput,
 ];
 
 /// How long the inputs may stay unresolved before they are re-created.
@@ -291,6 +361,141 @@ class ProxySettingsReplication extends _$ProxySettingsReplication {
     return waitUntilInstalled(test, timeout: timeout);
   }
 
+  /// Completes true once the extension routes [contextId] as [container],
+  /// read just now, makes the app compute it, its strict-mode rule included:
+  /// at once when it already does, or false when [timeout] passes first. For
+  /// a new isolated tab in [container]: its context is in no snapshot the
+  /// extension holds until the tab is listed ([PendingIsolationContexts]) and
+  /// the snapshot with it acknowledged.
+  ///
+  /// The snapshot the app computes comes from streams that can lag behind
+  /// [container]: a proxy saved a moment ago is in the database, and not yet
+  /// in the containers this snapshot was computed from. Compared with that
+  /// one, an installed snapshot just as old would pass, routing the context
+  /// as if the proxy were not set. So it waits for the inputs to carry
+  /// [container]'s routing first.
+  ///
+  /// The installed snapshot has to know the context too
+  /// ([isContextKnown]): one that does not has decided nothing about it, and
+  /// the extension holds its traffic. A context the app gives no route or
+  /// rule of its own is then handled rightly by the general route the
+  /// extension falls back to for it. None installed yet is waited for, since
+  /// a native seed the extension may hold instead knows no context created
+  /// since.
+  ///
+  /// [groupRoute] is the route the user set on [contextId]'s isolation group
+  /// and just stored (a duplicate takes its source's): the routing settings
+  /// have to carry it too. [container] is null for a context in none.
+  Future<bool> waitUntilContextRouted(
+    String contextId, {
+    required ContainerData? container,
+    ({ProxyConnectionId? proxy})? groupRoute,
+    required Duration timeout,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    if (!await _waitUntilInputsCarry(
+      contextId,
+      container: container,
+      groupRoute: groupRoute,
+      timeout: timeout,
+    )) {
+      return false;
+    }
+
+    // The route each snapshot gives the context, not only its own entry: one
+    // that inherits takes the global route, and a global proxy turned on a
+    // moment ago is in the computed snapshot and not yet in the installed one
+    // while neither has an entry of the context's own.
+    bool test(ContainerRoutingSnapshot installed) {
+      final current = ref.read(containerRoutingSnapshotProvider);
+      return current != null &&
+          isContextKnown(current, contextId) &&
+          isContextKnown(installed, contextId) &&
+          const ListEquality<String>().equals(
+            effectiveRelationFor(installed, contextId),
+            effectiveRelationFor(current, contextId),
+          ) &&
+          sameContextRules(installed, current, contextId);
+    }
+
+    final left = timeout - stopwatch.elapsed;
+    if (left <= Duration.zero) return installedSatisfies(test);
+    return await waitUntilInstalled(test, timeout: left);
+  }
+
+  /// Completes true once the routing inputs carry [container]'s routing: its
+  /// cookie store, proxy and bypass in the containers, and its strict mode in
+  /// the strict-mode rules; and [groupRoute] as [contextId]'s isolation group
+  /// route. False when [timeout] passes first.
+  Future<bool> _waitUntilInputsCarry(
+    String contextId, {
+    required ContainerData? container,
+    required ({ProxyConnectionId? proxy})? groupRoute,
+    required Duration timeout,
+  }) async {
+    bool groupRouteCarried() {
+      if (groupRoute == null) return true;
+      final routes = ref
+          .read(proxyRoutingSettingsWithDefaultsProvider)
+          .isolationContextRoutes;
+      return routes.containsKey(contextId) &&
+          routes[contextId]?.encode() == groupRoute.proxy?.encode();
+    }
+
+    bool carried() {
+      if (!groupRouteCarried()) return false;
+      if (container == null) return true;
+      final wanted = container.metadata;
+      final known = ref
+          .read(watchContainersWithCountProvider)
+          .value
+          ?.firstWhereOrNull((candidate) => candidate.id == container.id)
+          ?.metadata;
+      if (known == null ||
+          known.contextualIdentity != wanted.contextualIdentity ||
+          known.proxyConnectionId?.encode() !=
+              wanted.proxyConnectionId?.encode() ||
+          known.bypassGlobalProxy != wanted.bypassGlobalProxy) {
+        return false;
+      }
+
+      final base = wanted.contextualIdentity;
+      if (base == null) return true;
+      final strict = ref.read(watchStrictContextAssignmentsProvider).value;
+      if (strict == null) return false;
+      // The rules the stream gives: none while the feature is hidden.
+      final strictApplies =
+          wanted.strictMode &&
+          ref
+              .read(generalSettingsWithDefaultsProvider)
+              .isFeatureShown(FeatureId.containerStrictMode);
+      return strict.containsKey(base) == strictApplies;
+    }
+
+    if (carried()) return true;
+
+    final done = Completer<bool>();
+    void check(Object? _, Object? _) {
+      // Asked before [done] is: a read in [carried] refreshes a provider
+      // listened to below when its inputs changed, which runs this within it.
+      if (carried() && !done.isCompleted) done.complete(true);
+    }
+
+    final subscriptions = [
+      ref.listen(watchContainersWithCountProvider, check),
+      ref.listen(watchStrictContextAssignmentsProvider, check),
+      ref.listen(generalSettingsWithDefaultsProvider, check),
+      ref.listen(proxyRoutingSettingsWithDefaultsProvider, check),
+    ];
+    try {
+      return await done.future.timeout(timeout, onTimeout: () => false);
+    } finally {
+      for (final subscription in subscriptions) {
+        subscription.close();
+      }
+    }
+  }
+
   /// Completes true once the snapshot the extension holds passes [test], at
   /// once when the one it holds already does, or false when [timeout] passes
   /// first. For acting on a route only once the extension enforces it, not
@@ -351,7 +556,9 @@ class ProxySettingsReplication extends _$ProxySettingsReplication {
     // it sets the flag, sees the lock held, and nothing ever drains it. A
     // waiter that finds the flag already cleared simply falls through.
     await _pushLock.synchronized(() async {
-      while (_pushDirty) {
+      // Not once disposed, a push under way then included: its install would
+      // restart the probe [build]'s disposal cancelled.
+      while (_pushDirty && ref.mounted) {
         _pushDirty = false;
         final pending = _latest!;
         final requiresProxy = routingRequiresProxy(pending);
@@ -369,6 +576,7 @@ class ProxySettingsReplication extends _$ProxySettingsReplication {
             containerProxyRepositoryProvider.notifier,
           );
           await repository.applySnapshot(pending);
+          if (!ref.mounted) return;
 
           _markInstalled(pending, repository.appliedGeneration());
           _startReadinessProbe();
@@ -421,7 +629,7 @@ class ProxySettingsReplication extends _$ProxySettingsReplication {
   /// there is nothing to compare the extension against.
   void _startReadinessProbe() {
     _readinessProbe ??= Timer.periodic(
-      _readinessProbeInterval,
+      ref.read(proxyReadinessProbeIntervalProvider),
       (_) => unawaited(_probeReadiness()),
     );
   }
@@ -447,6 +655,12 @@ class ProxySettingsReplication extends _$ProxySettingsReplication {
     }
 
     if (ready) return;
+    // A snapshot queued while the extension answered was pushed, or is being
+    // pushed, after what it answered about: that push installs the routing
+    // again, and the answer says nothing of it. Acted on, it would forget
+    // that install and put [pending], older, back over it. The next probe
+    // asks again.
+    if (!identical(_latest, pending) || _pushLock.locked) return;
 
     // The extension is holding no snapshot, so it is blocking everything.
     logger.w('Container routing was lost by the extension; reinstalling');

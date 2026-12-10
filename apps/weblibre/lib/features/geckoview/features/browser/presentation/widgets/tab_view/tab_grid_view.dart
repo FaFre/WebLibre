@@ -265,6 +265,7 @@ class _TabGridView extends HookConsumerWidget {
     );
 
     Future<void> moveRow(int oldIndex, int newIndex) => moveTabViewRow(
+      context,
       ref.read(tabDataRepositoryProvider.notifier),
       visibleItems: primaryRows,
       treeRows: treeRows,

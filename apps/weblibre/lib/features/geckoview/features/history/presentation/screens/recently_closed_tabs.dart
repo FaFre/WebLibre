@@ -25,6 +25,7 @@ import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/history/domain/repositories/recently_closed_tabs.dart';
+import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
@@ -141,11 +142,16 @@ class RecentlyClosedTabTile extends HookConsumerWidget {
     final uri = entry.uri;
     final container = entry.container;
 
+    // A container that refuses the tab (being deleted, or its data being
+    // deleted) says why, and the entry stays on the list for another try.
     Future<void> reopen() async {
       final router = GoRouter.of(context);
-      final tabId = await ref
-          .read(recentlyClosedTabsRepositoryProvider.notifier)
-          .restore(entry, selectTab: true);
+      final tabId = await openUnlessContainerRefuses(
+        context,
+        () => ref
+            .read(recentlyClosedTabsRepositoryProvider.notifier)
+            .restore(entry, selectTab: true),
+      );
 
       if (tabId != null) {
         router.go(const BrowserRoute().location);
@@ -157,9 +163,12 @@ class RecentlyClosedTabTile extends HookConsumerWidget {
       // Read now: reopening takes this row off the list, and the snackbar
       // outlives it.
       final tabRepository = ref.read(tabRepositoryProvider.notifier);
-      final tabId = await ref
-          .read(recentlyClosedTabsRepositoryProvider.notifier)
-          .restore(entry, selectTab: false);
+      final tabId = await openUnlessContainerRefuses(
+        context,
+        () => ref
+            .read(recentlyClosedTabsRepositoryProvider.notifier)
+            .restore(entry, selectTab: false),
+      );
 
       if (tabId != null && context.mounted) {
         ui_helper.showTabSwitchMessage(

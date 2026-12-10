@@ -17,6 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -27,6 +29,7 @@ import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/unlock_incomplete_tabs.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/database/daos/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/container_filter.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
@@ -34,6 +37,8 @@ import 'package:weblibre/features/geckoview/features/tabs/data/models/container_
 import 'package:weblibre/features/geckoview/features/tabs/data/models/site_assignment.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/tab_summary.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_holds.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/isolation_membership.dart';
 import 'package:weblibre/features/search/util/tokenized_filter.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
@@ -405,7 +410,7 @@ EquatableValue<List<ContainerAutoFreeze>>? containerAutoFreezeSchedules(
 
   final isolation = ref
       .watch(
-        watchIsolatedContextContainerMapProvider.select(
+        isolatedContextContainerMapProvider.select(
           (value) => value.hasValue ? EquatableValue(value.requireValue) : null,
         ),
       )
@@ -620,27 +625,71 @@ Stream<Map<String, List<String>>> watchStrictContextAssignments(Ref ref) {
       .distinct(_sameContent);
 }
 
-/// Watches distinct (isolationContextId, containerId) pairs for isolated tabs
-/// assigned to containers. Used by ProxySettingsReplication to manage proxy
-/// aliases for isolated contexts.
-///
-/// Returns a map from isolation context ID to the set of container IDs it
-/// appears in. An isolation context needs an explicit routing alias if any
-/// associated container has a proxy connection or bypasses global routing.
+/// Every isolated tab's context and container as its row has them, and
+/// whether the user chose that container after the tab's open
+/// (`TabDao.isolatedMemberships`), ordered by tab. The routing snapshots read
+/// the containers of each isolation context from these
+/// ([isolatedContextContainerMapProvider]).
 @Riverpod(keepAlive: true)
-Stream<Map<String, Set<String>>> watchIsolatedContextContainerMap(Ref ref) {
+Stream<List<IsolatedTabMembership>> watchIsolatedTabMemberships(Ref ref) {
   final db = ref.watch(tabDatabaseProvider);
-  return db.tabDao
-      .isolatedContextContainerPairs()
-      .watch()
-      .map((pairs) {
-        final map = <String, Set<String>>{};
-        for (final p in pairs) {
-          map.putIfAbsent(p.isolationContextId!, () => {}).add(p.containerId!);
-        }
-        return map;
-      })
-      .distinct(_sameContent);
+  return db.tabDao.isolatedMemberships().watch().distinct(_sameContent);
+}
+
+/// The containers of each isolation context, by its tabs: what
+/// ProxySettingsReplication routes an isolated tab's context by, and what its
+/// app-link protection and the app-link overrides go by. An isolation context
+/// needs an explicit routing alias if any associated container has a proxy
+/// connection or bypasses global routing.
+///
+/// A tab an open created that native still holds the context for counts in
+/// the container that open named until it is filed there or the user chose
+/// its container ([isolationMembershipOf]): the tab list's reconciliation
+/// files one whose open an earlier Dart run did not see through with its
+/// opener, and `PendingIsolationContexts` files it back. Derived here, from
+/// the tabs and the holds as they are now, so no snapshot is computed from one
+/// without the other.
+///
+/// Loading until the tabs are read; their holds count once native's are.
+@Riverpod(keepAlive: true)
+class IsolatedContextContainerMap extends _$IsolatedContextContainerMap {
+  @override
+  AsyncValue<Map<String, Set<String>>> build() {
+    final tabs = ref.watch(watchIsolatedTabMembershipsProvider);
+    final holds = ref.watch(
+      isolationHoldsProvider.select(
+        (value) => EquatableValue([
+          for (final hold in value.value?.holds ?? const <IsolationHold>[])
+            if (hold.tabId != null) hold,
+        ]),
+      ),
+    );
+    final containerIds = ref.watch(
+      watchContainersWithCountProvider.select(
+        (value) => EquatableValue(<String>{
+          for (final container
+              in value.value ?? const <ContainerDataWithCount>[])
+            container.id,
+        }),
+      ),
+    );
+    return tabs.whenData(
+      (tabs) => isolationMembershipOf(
+        tabs,
+        holds.value,
+        containerIds: containerIds.value,
+      ),
+    );
+  }
+
+  @override
+  bool updateShouldNotify(
+    AsyncValue<Map<String, Set<String>>> previous,
+    AsyncValue<Map<String, Set<String>>> next,
+  ) =>
+      previous.hasValue != next.hasValue ||
+      previous.hasError != next.hasError ||
+      !_sameContent(previous.value, next.value);
 }
 
 /// Whether the site [tabId] shows is assigned to a container. Keyed by tab, so

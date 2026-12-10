@@ -124,7 +124,7 @@ EffectiveAppLinkPolicy? effectiveAppLinkPolicy(Ref ref, String? liveContextId) {
     watchContainersWithCountProvider.select((value) => value.value),
   );
   final isolationMap = ref.watch(
-    watchIsolatedContextContainerMapProvider.select((value) => value.value),
+    isolatedContextContainerMapProvider.select((value) => value.value),
   );
   if (containers == null || isolationMap == null) return null;
 

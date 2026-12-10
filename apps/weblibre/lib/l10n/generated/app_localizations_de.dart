@@ -3761,6 +3761,30 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get browser_containerTabsNotReopened =>
+      'Die Tabs des Containers konnten nicht wieder geöffnet werden';
+
+  @override
+  String get browser_containerDataNotClearedTabsNotReopened =>
+      'Die Container-Daten konnten nicht gelöscht und die Tabs nicht wieder geöffnet werden';
+
+  @override
+  String get browser_containerDataClearPendingTabsNotReopened =>
+      'Die Container-Daten werden noch gelöscht, daher wurden die Tabs nicht wieder geöffnet';
+
+  @override
+  String browser_containerDataClearPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Tabs geschlossen. Die Container-Daten werden noch gelöscht.',
+      one: '$count Tab geschlossen. Die Container-Daten werden noch gelöscht.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get browser_appLinksSectionTitle => 'App-Links';
 
   @override
@@ -4155,6 +4179,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieser Container wird gerade gelöscht';
 
   @override
+  String get browser_containerStorageClearing =>
+      'Die Daten dieses Containers werden noch gelöscht. Gleich noch einmal versuchen.';
+
+  @override
+  String get browser_tabConnectionNotReady =>
+      'The connection for this tab is not ready yet, so it did not open. Try again in a moment.';
+
+  @override
   String get browser_containerFrozen => 'Container zuerst fortsetzen';
 
   @override
@@ -4382,6 +4414,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get browser_freezeRecoveryPending =>
       'Eingefrorene Container werden wiederhergestellt. Gleich erneut versuchen.';
+
+  @override
+  String get browser_freezeWindowsUnknown =>
+      'Der Container wurde nicht eingefroren, weil WebLibre nicht prüfen konnte, welche Web-Apps und Custom Tabs seinen Speicher nutzen. Erneut versuchen.';
 
   @override
   String get browser_undoWaitsForSiteData =>
@@ -7027,6 +7063,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get tabs_deleteContainerFreezeStateUnknown =>
       'Der Container wurde nicht gelöscht, weil WebLibre nicht prüfen konnte, ob er eingefroren ist. Erneut versuchen.';
+
+  @override
+  String get tabs_deleteContainerWindowsUnknown =>
+      'Der Container wurde nicht gelöscht, weil WebLibre nicht prüfen konnte, welche Web-Apps und Custom Tabs seinen Speicher nutzen. Erneut versuchen.';
 
   @override
   String get tabs_deleteContainerSiteDataPending =>
@@ -15505,6 +15545,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get webPush_notificationContainerFrozen =>
       'Der Container dieser Website ist eingefroren, deshalb wurde die Benachrichtigung nicht geöffnet. Erneut darauf tippen, um den Container fortzusetzen.';
+
+  @override
+  String get webPush_notificationStorageClearing =>
+      'Die Daten des Containers dieser Website werden noch gelöscht, deshalb wurde die Benachrichtigung nicht geöffnet. Gleich erneut darauf tippen.';
 
   @override
   String get webPush_notificationRoutingNotReady =>

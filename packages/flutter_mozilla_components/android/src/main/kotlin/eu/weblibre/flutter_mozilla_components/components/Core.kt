@@ -556,7 +556,7 @@ class Core(
             geckoRuntime.serviceWorkerDelegate = WebLibreServiceWorkerDelegate(
                 runtime = geckoRuntime,
                 engineSettings = engineSettings,
-                tabs = { components.useCases.tabsUseCases },
+                store = { this@apply },
             )
 
             MediaSessionFeature(context, MediaSessionService::class.java, this).start()

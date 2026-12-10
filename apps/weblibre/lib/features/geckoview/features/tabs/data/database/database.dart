@@ -41,7 +41,7 @@ import 'package:weblibre/features/search/domain/fts_tokenizer.dart';
 )
 class TabDatabase extends $TabDatabase with TrigramQueryBuilderMixin {
   @override
-  final int schemaVersion = 22;
+  final int schemaVersion = 24;
 
   @override
   final int ftsTokenLimit = 10;
@@ -319,6 +319,19 @@ class TabDatabase extends $TabDatabase with TrigramQueryBuilderMixin {
       // on every write to `tab`; see definitions.drift.
       await m.create(schema.idxTabLocked);
       await m.create(schema.idxTabSleepExempt);
+    },
+    from22To23: (m, schema) async {
+      // Nothing to backfill: an open's container choice is recorded from
+      // this version on, and the next start reads native's holds anew.
+      await m.create(schema.openContainerChoice);
+      await m.create(schema.openContainerChoiceKeepsContainer);
+    },
+    from23To24: (m, schema) async {
+      // Every decision kept so far counts as its tab's first recorded move.
+      await m.addColumn(
+        schema.openContainerChoice,
+        schema.openContainerChoice.revision,
+      );
     },
   );
 }

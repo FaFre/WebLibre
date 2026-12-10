@@ -11,6 +11,7 @@ import eu.weblibre.flutter_mozilla_components.Components
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.applinks.AppLinkLaunchMode
 import eu.weblibre.flutter_mozilla_components.applinks.AppLinkLaunchResult
+import eu.weblibre.flutter_mozilla_components.applinks.AppLinkPolicyStore
 import eu.weblibre.flutter_mozilla_components.applinks.AppLinkPolicyStores
 import eu.weblibre.flutter_mozilla_components.applinks.AppLinkRuntime
 import eu.weblibre.flutter_mozilla_components.applinks.ComponentsNewTabHost
@@ -29,7 +30,9 @@ import eu.weblibre.flutter_mozilla_components.pigeons.AppLinkPromptOwner
 import eu.weblibre.flutter_mozilla_components.pigeons.AppLinkPromptRequest
 import eu.weblibre.flutter_mozilla_components.pigeons.AppLinkResolutionResult
 import eu.weblibre.flutter_mozilla_components.pigeons.AppLinkTarget
+import eu.weblibre.flutter_mozilla_components.pigeons.FlutterError
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoAppLinksApi
+import eu.weblibre.flutter_mozilla_components.startup.AppHalfEpoch
 import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.support.base.log.logger.Logger
 import kotlinx.coroutines.Dispatchers
@@ -54,16 +57,19 @@ class GeckoAppLinksApiImpl(
     private val resolver get() = AppLinkRuntime.get(context).resolver
     private val launcher get() = AppLinkRuntime.get(context).launcher
 
-    override suspend fun setAppLinkPolicy(snapshot: AppLinkPolicySnapshot) {
+    override suspend fun setAppLinkPolicy(epoch: Long, snapshot: AppLinkPolicySnapshot) {
         withContext(Dispatchers.Default) {
             // A profile must be bound before policy can be applied. The Dart
             // replicator retries after initialisation (§2.8, §2.10).
             val profileContext = GlobalComponents.components?.profileApplicationContext
                 ?: throw IllegalStateException("No profile bound for app-link policy")
             val store = AppLinkPolicyStores.forProfile(profileContext)
-            val persisted = store.setPolicy(snapshot.toAppLinkPolicy())
-            if (!persisted) {
-                throw IllegalStateException("Failed to persist app-link policy")
+            when (store.setPolicy(snapshot.toAppLinkPolicy(), epoch)) {
+                AppLinkPolicyStore.SetResult.SET -> Unit
+                AppLinkPolicyStore.SetResult.STALE ->
+                    throw FlutterError(AppHalfEpoch.STALE_CODE, "A newer app half has been named")
+                AppLinkPolicyStore.SetResult.NOT_PERSISTED ->
+                    throw IllegalStateException("Failed to persist app-link policy")
             }
         }
     }

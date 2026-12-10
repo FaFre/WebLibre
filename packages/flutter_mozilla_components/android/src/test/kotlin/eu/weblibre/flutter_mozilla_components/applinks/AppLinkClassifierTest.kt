@@ -69,6 +69,98 @@ class AppLinkClassifierTest {
         base.copy(isWallet = true),
     )
 
+    /**
+     * A navigation in an isolated context the policy has not decided: its container may protect it
+     * or override the mode, so nothing leaves the browser on the global answer. No launch, no
+     * prompt (which could launch), whatever the mode or a remembered rule says.
+     */
+    @Test
+    fun `an undecided context hands nothing off`() {
+        val undecided = input(resolved(engineSupportsScheme = true), globalMode = AppLinkMode.ALWAYS)
+            .copy(undecidedContext = true)
+        assertEquals(AppLinkDecision.AllowEngine, AppLinkClassifier.classify(undecided))
+        assertEquals(
+            AppLinkDecision.AllowEngine,
+            AppLinkClassifier.classify(
+                undecided.copy(
+                    matchingRule = AppLinkRule(AppLinkRuleDecision.ALWAYS_OPEN, "host:example.com", null),
+                ),
+            ),
+        )
+        assertEquals(
+            AppLinkDecision.AllowEngine,
+            AppLinkClassifier.classify(undecided.copy(globalMode = AppLinkMode.ASK)),
+        )
+        // An external target is refused, keeping the page; a validated fallback still loads here.
+        assertEquals(
+            AppLinkDecision.DenyKeepPage,
+            AppLinkClassifier.classify(undecided.copy(resolved = resolved(engineSupportsScheme = false))),
+        )
+        assertEquals(
+            AppLinkDecision.LoadFallback("https://example.com/fallback"),
+            AppLinkClassifier.classify(
+                undecided.copy(
+                    resolved = resolved(
+                        engineSupportsScheme = false,
+                        fallbackUrl = "https://example.com/fallback",
+                    ),
+                ),
+            ),
+        )
+    }
+
+    /**
+     * With no app to open, an undecided context is not offered the store either: its container may
+     * override the mode to `never`. A validated browser fallback still loads.
+     */
+    @Test
+    fun `an undecided context is offered no marketplace`() {
+        val undecided = input(
+            resolved(hasExternalApp = false, marketplace = true, engineSupportsScheme = false),
+            globalMode = AppLinkMode.ASK,
+            marketplaceFallbackEnabled = true,
+        ).copy(undecidedContext = true)
+
+        assertEquals(AppLinkDecision.DenyKeepPage, AppLinkClassifier.classify(undecided))
+        assertEquals(
+            AppLinkDecision.AllowEngine,
+            AppLinkClassifier.classify(
+                undecided.copy(
+                    resolved = resolved(hasExternalApp = false, marketplace = true, engineSupportsScheme = true),
+                ),
+            ),
+        )
+        assertEquals(
+            AppLinkDecision.LoadFallback("https://example.com/fallback"),
+            AppLinkClassifier.classify(
+                undecided.copy(
+                    resolved = resolved(
+                        hasExternalApp = false,
+                        marketplace = true,
+                        fallbackUrl = "https://example.com/fallback",
+                    ),
+                ),
+            ),
+        )
+        // Nor is a load with no session to host the prompt.
+        assertEquals(
+            AppLinkDecision.DenyKeepPage,
+            AppLinkClassifier.classify(undecided.copy(undecidedContext = false, missingSession = true)),
+        )
+    }
+
+    @Test
+    fun `a policy decides every context but an isolated one it does not know`() {
+        val policy = AppLinkPolicy.SAFE_DEFAULT.copy(knownIsolationContexts = setOf("iso1_known"))
+
+        assertTrue(policy.decides(null))
+        assertTrue(policy.decides("general"))
+        assertTrue(policy.decides("gvctx.work"))
+        assertTrue(policy.decides("iso1_known"))
+        kotlin.test.assertFalse(policy.decides("iso1_new"))
+        kotlin.test.assertFalse(AppLinkPolicy.SAFE_DEFAULT.decides("iso1_known"))
+    }
+
     @Test
     fun `a changed remembered target asks again even under always`() {
         // The user agreed to one app. When the fresh resolution no longer names it — gone, or now

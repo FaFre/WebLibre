@@ -9,6 +9,10 @@ import 'package:flutter_mozilla_components/src/pigeons/gecko.g.dart';
 final _apiInstance = GeckoBrowserApi();
 
 class GeckoBrowserService {
+  /// The code a write into native is refused with once a newer app half
+  /// has been named ([beginAppHalfEpoch]). Definitive, unlike a lost reply.
+  static const staleEpoch = 'stale-epoch';
+
   final GeckoBrowserApi _api;
 
   GeckoBrowserService({GeckoBrowserApi? api}) : _api = api ?? _apiInstance;
@@ -49,15 +53,37 @@ class GeckoBrowserService {
     return _api.onTrimMemory(level);
   }
 
-  Future<void> openInCustomTab({
+  /// Names the native process: the same while it runs, through any number
+  /// of Dart runs, and different in any other.
+  Future<String> processToken() {
+    return _api.processToken();
+  }
+
+  /// Names this Dart app half for every write it makes into native: higher
+  /// than any earlier one in the process, and fencing their writes from now
+  /// on ([GeckoBrowserApi.beginAppHalfEpoch]). Ask once per app half.
+  Future<int> beginAppHalfEpoch() {
+    return _api.beginAppHalfEpoch();
+  }
+
+  /// Opens [url] in a Custom Tab that stays out of history while any of
+  /// [containerIds] is excluded. [excludeFromHistory] is whether one is now,
+  /// from the read at [exclusionOrder]. Completes with the window's tab id.
+  Future<String> openInCustomTab({
     required Uri url,
     required bool private,
     String? contextId,
+    required List<String> containerIds,
+    required bool excludeFromHistory,
+    required HistoryExclusionReadOrder? exclusionOrder,
   }) {
     return _api.openInCustomTab(
       url: url.toString(),
       private: private,
       contextId: contextId,
+      containerIds: containerIds,
+      excludeFromHistory: excludeFromHistory,
+      exclusionOrder: exclusionOrder,
     );
   }
 

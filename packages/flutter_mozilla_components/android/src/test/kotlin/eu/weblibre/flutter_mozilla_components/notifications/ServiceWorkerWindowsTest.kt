@@ -6,31 +6,35 @@
 
 package eu.weblibre.flutter_mozilla_components.notifications
 
+import eu.weblibre.flutter_mozilla_components.pigeons.NotificationWindowFiling
 import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import mozilla.components.concept.engine.EngineSession
-import org.mockito.Mockito.mock
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ServiceWorkerWindowsTest {
-    @Test
-    fun `a marked session's tab is a service worker's window, once`() {
-        val session = mock(EngineSession::class.java)
-        ServiceWorkerWindows.mark(session)
+    private val work = NotificationWindowFiling(ownerContainerId = "work", holdId = "open:click")
 
-        assertTrue(ServiceWorkerWindows.take(session))
-        assertFalse(ServiceWorkerWindows.take(session))
+    @Test
+    fun `a marked tab is a service worker's window with its click's decision, once`() {
+        ServiceWorkerWindows.mark("tab-1", work)
+
+        assertEquals(work, ServiceWorkerWindows.take("tab-1"))
+        assertNull(ServiceWorkerWindows.take("tab-1"))
     }
 
     @Test
-    fun `another session's tab is not`() {
-        ServiceWorkerWindows.mark(mock(EngineSession::class.java))
+    fun `another tab is not`() {
+        ServiceWorkerWindows.mark("tab-2", work)
 
-        assertFalse(ServiceWorkerWindows.take(mock(EngineSession::class.java)))
+        assertNull(ServiceWorkerWindows.take("tab-3"))
+        ServiceWorkerWindows.forget("tab-2")
     }
 
     @Test
-    fun `a tab with no engine session is not`() {
-        assertFalse(ServiceWorkerWindows.take(null))
+    fun `a forgotten tab is not`() {
+        ServiceWorkerWindows.mark("tab-4", work)
+        ServiceWorkerWindows.forget("tab-4")
+
+        assertNull(ServiceWorkerWindows.take("tab-4"))
     }
 }

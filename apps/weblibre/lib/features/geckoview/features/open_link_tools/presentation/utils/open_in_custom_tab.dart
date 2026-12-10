@@ -44,7 +44,14 @@ Future<void> openInPrivateCustomTab(BuildContext context, String url) async {
       return;
     }
 
-    await GeckoBrowserService().openInCustomTab(url: parsedUrl, private: true);
+    // Private: never recorded, and opened for no container.
+    await GeckoBrowserService().openInCustomTab(
+      url: parsedUrl,
+      private: true,
+      containerIds: const [],
+      excludeFromHistory: false,
+      exclusionOrder: null,
+    );
   } catch (e) {
     if (context.mounted) {
       showErrorMessage(

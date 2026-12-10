@@ -23,7 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
-    show GeckoAppLinksService, GeckoBrowserService;
+    show GeckoAppLinksService;
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:weblibre/core/design/app_colors.dart';
@@ -32,6 +32,7 @@ import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/extensions/uri.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_catalog_service.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_unshortener_service.dart';
@@ -318,19 +319,44 @@ class OpenSharedContent extends HookConsumerWidget {
           return;
         }
 
+        final container = selectedContainer.value;
         final contextId = tabMode is IsolatedTabMode
             ? tabMode.isolationContextId
-            : selectedContainer.value?.metadata.contextualIdentity;
-        // Read before the await, which this sheet may not outlive.
+            : container?.metadata.contextualIdentity;
+        final containerIds = [?container?.id];
+        // Read before the awaits, which this sheet may not outlive.
         final route = ModalRoute.of(context);
+        final tabs = ref.read(tabRepositoryProvider.notifier);
+        final exclusions = ref.read(
+          historyExclusionGenerationsProvider.notifier,
+        );
 
-        await GeckoBrowserService().openInCustomTab(
+        // Opens the window, unless the sheet was dismissed meanwhile: then
+        // nothing opens. Asked last before the launch, as a dismissed sheet
+        // stays mounted through its exit animation.
+        Future<String?> launch() => exclusions.openCustomTab(
           url: parsedUrl,
           private: tabMode is PrivateTabMode,
           contextId: contextId,
+          containerIds: containerIds,
+          stillWanted: () => context.mounted && (route?.isCurrent ?? false),
         );
 
-        closeIfCurrent(route);
+        // Either way under the container's membership gate, so a deletion
+        // finds the window. An isolated one brings a new isolation context,
+        // held by native and routed by its container, if any, before it
+        // loads.
+        final opened = await openUnlessContainerRefuses(
+          context,
+          () => tabMode is IsolatedTabMode
+              ? tabs.openIsolatedCustomTab(
+                  contextId!,
+                  container,
+                  launch: launch,
+                )
+              : tabs.openCustomTabIn(container, (_) => launch()),
+        );
+        if (opened != null) closeIfCurrent(route);
       }
     }
 

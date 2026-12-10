@@ -69,6 +69,10 @@ extension ContainerMoveResultL10n on ContainerMoveResult {
           text: l10n.browser_containerFrozen,
           failed: false,
         ),
+        ContainerMoveResult.containerStorageClearing => (
+          text: l10n.browser_containerStorageClearing,
+          failed: false,
+        ),
       };
 }
 
@@ -95,6 +99,10 @@ extension ContainerDeletionResultL10n on ContainerDeletionResult {
         ),
         ContainerDeletionFreezeStateUnknown() => (
           text: l10n.tabs_deleteContainerFreezeStateUnknown,
+          failed: true,
+        ),
+        ContainerDeletionWindowsUnknown() => (
+          text: l10n.tabs_deleteContainerWindowsUnknown,
           failed: true,
         ),
         // Deleting it again from its menu retries; the container is intact.

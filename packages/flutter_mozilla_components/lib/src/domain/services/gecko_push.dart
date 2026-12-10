@@ -90,11 +90,25 @@ class GeckoPushService extends GeckoPushEvents {
       _api.takeNotificationClick();
 
   /// Hands the tap [clickId] to Gecko and cancels its notification, while
-  /// native still holds the routing snapshot of [routingGeneration].
+  /// native still holds the routing snapshot of [routingGeneration]. The
+  /// window its service worker may open opens only while the isolation hold
+  /// [holdId] lasts, and is recorded on it; null for a storage that needs
+  /// none. With [excludeFromHistory], the window's tab is kept out of
+  /// history from the moment native adds it, as it is when its storage's
+  /// container [ownerContainerId] is excluded by the time the window opens.
   Future<NotificationClickOutcome> deliverNotificationClick(
     String clickId, {
     required int routingGeneration,
-  }) => _api.deliverNotificationClick(clickId, routingGeneration);
+    String? holdId,
+    bool excludeFromHistory = false,
+    String? ownerContainerId,
+  }) => _api.deliverNotificationClick(
+    clickId,
+    routingGeneration,
+    holdId,
+    excludeFromHistory,
+    ownerContainerId,
+  );
 
   /// Ends the tap [clickId] without delivering it. Its notification stays
   /// showing, unless [dismissNotification] says nothing is left for it to open.
@@ -102,6 +116,12 @@ class GeckoPushService extends GeckoPushEvents {
     String clickId, {
     required bool dismissNotification,
   }) => _api.releaseNotificationClick(clickId, dismissNotification);
+
+  /// Ends the windows the taps delivered in the storages [contextIds] may
+  /// still have their service workers open, for a deletion of their
+  /// container.
+  Future<void> endNotificationWindows(List<String> contextIds) =>
+      _api.endNotificationWindows(contextIds);
 
   // GeckoPushEvents implementation
 

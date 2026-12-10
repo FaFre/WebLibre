@@ -18,8 +18,9 @@ import eu.weblibre.flutter_mozilla_components.EngineViewVisibility
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.ProcessLogSink
 import eu.weblibre.flutter_mozilla_components.ProfileContext
-import eu.weblibre.flutter_mozilla_components.activities.ExternalAppBrowserActivity
 import eu.weblibre.flutter_mozilla_components.feature.DefaultSelectionActionDelegate
+import eu.weblibre.flutter_mozilla_components.history.HistoryExclusions
+import eu.weblibre.flutter_mozilla_components.launchCustomTab
 import eu.weblibre.flutter_mozilla_components.pointer.PointerInputRouter
 import eu.weblibre.flutter_mozilla_components.pigeons.AddonCollection
 import eu.weblibre.flutter_mozilla_components.pigeons.BrowserExtensionEvents
@@ -49,6 +50,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoSplitViewApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoSplitViewEvents
 import eu.weblibre.flutter_mozilla_components.PwaConstants
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
+import eu.weblibre.flutter_mozilla_components.startup.AppHalfEpoch
 import eu.weblibre.flutter_mozilla_components.startup.EngineWarmupSession
 import eu.weblibre.flutter_mozilla_components.startup.StartupArbiter
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoTrackingProtectionApi
@@ -78,13 +80,11 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoViewportEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.LogLevel
 import eu.weblibre.flutter_mozilla_components.pigeons.ReaderViewController
 import eu.weblibre.flutter_mozilla_components.pigeons.ReaderViewEvents
+import eu.weblibre.flutter_mozilla_components.pigeons.HistoryExclusionReadOrder
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
-import mozilla.components.browser.state.action.CustomTabListAction
 import mozilla.components.browser.state.action.SystemAction
 import mozilla.components.browser.state.state.CustomTabConfig
-import mozilla.components.browser.state.state.SessionState
-import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.feature.addons.logger
 import mozilla.components.support.base.ext.getStacktraceAsString
 import mozilla.components.support.base.log.Log
@@ -619,6 +619,11 @@ class GeckoBrowserApiImpl : GeckoBrowserApi {
         )
     }
 
+    // Random, made once per process.
+    override fun processToken(): String = StartupArbiter.processInstanceId
+
+    override fun beginAppHalfEpoch(): Long = AppHalfEpoch.begin()
+
     override fun onTrimMemory(level: Long) {
         requireNotNull(GlobalComponents.components) { "Components not initialized" }
 
@@ -634,39 +639,37 @@ class GeckoBrowserApiImpl : GeckoBrowserApi {
         }
     }
 
-    override fun openInCustomTab(url: String, `private`: Boolean, contextId: String?) {
+    override fun openInCustomTab(
+        url: String,
+        `private`: Boolean,
+        contextId: String?,
+        containerIds: List<String>,
+        excludeFromHistory: Boolean,
+        exclusionOrder: HistoryExclusionReadOrder?,
+    ): String {
         val currentActivity = requireNotNull(activity) { "Activity not attached" }
 
-        val customTabConfig = CustomTabConfig()
-
-        val tab = createCustomTab(
+        val tabId = launchCustomTab(
+            activity = currentActivity,
+            components = components,
             url = url,
             contextId = contextId,
-            config = customTabConfig,
-            source = SessionState.Source.Internal.CustomTab,
             private = `private`,
-        )
+            config = CustomTabConfig(),
+        ) { tabId ->
+            // WebLibre keeps no row for a Custom Tab, so it follows its
+            // containers once a snapshot newer than this read arrives, and is
+            // forgotten when removed (HistoryDelegateBindingMiddleware).
+            HistoryExclusions.registerCustomTab(
+                tabId = tabId,
+                containerIds = containerIds,
+                excludedNow = excludeFromHistory,
+                order = exclusionOrder,
+            )
+        }
 
-        components.core.store.dispatch(
-            CustomTabListAction.AddCustomTabAction(tab)
-        )
-
-        components.useCases.sessionUseCases.loadUrl(url, tab.id)
-
-        val intent = ExternalAppBrowserActivity.createIntent(
-            context = currentActivity,
-            customTabSessionId = tab.id,
-            // The window decides what routing this launch needs from the intent,
-            // not from the session (`LaunchRouting.contextIdFor`), and the
-            // fallback to the ordinary browser reopens the URL from it as well.
-            // Left off, a tab created for a container is served — and recovered —
-            // as if it belonged to no container at all.
-            pwaContextId = contextId,
-            isPrivate = `private`,
-        )
-        currentActivity.startActivity(intent)
-
-        logger.debug("$TAG: Opened custom tab ${tab.id} for $url (private=$`private`)")
+        logger.debug("$TAG: Opened custom tab $tabId for $url (private=$`private`)")
+        return tabId
     }
 
     override fun isDefaultBrowser(): Boolean {

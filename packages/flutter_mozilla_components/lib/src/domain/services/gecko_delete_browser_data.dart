@@ -53,4 +53,18 @@ class GeckoDeleteBrowserDataService {
   Future<void> clearDataForContext(String contextId) {
     return _api.clearDataForSessionContext(contextId);
   }
+
+  /// Completes once Gecko has ended every clear of [contextIds] begun by
+  /// [clearDataForContext], one that failed for taking too long included,
+  /// which Gecko carries on with. Not bounded.
+  Future<void> waitUntilContextClearsSettled(List<String> contextIds) {
+    return _api.awaitSessionContextClearsSettled(contextIds);
+  }
+
+  /// The contexts Gecko has not answered every clear of yet, begun by
+  /// [clearDataForContext] in this process, by this Dart run or an earlier
+  /// one.
+  Future<List<String>> contextsBeingCleared() {
+    return _api.contextsBeingCleared();
+  }
 }

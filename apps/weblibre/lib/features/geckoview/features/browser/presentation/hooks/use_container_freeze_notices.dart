@@ -115,6 +115,11 @@ Future<void> _show(
         context,
         l10n.webPush_notificationRoutingNotReady,
       );
+    case NotificationStorageClearing():
+      ui_helper.showInfoMessage(
+        context,
+        l10n.webPush_notificationStorageClearing,
+      );
     case NotificationGroupWithoutRoute():
       ui_helper.showInfoMessage(
         context,

@@ -17,9 +17,12 @@ import * as path from 'path'
  *
  * `UNKNOWN` has no expression here: it means "no snapshot", which this store
  * reports through `isReady()` rather than through a resolution. Each side
- * covers that on its own.
+ * covers that on its own. `UNKNOWN_ISOLATION` is an installed snapshot that
+ * has not decided an isolated context, which is neither of the answers below.
  */
 function verdictFor (store: Store, contextId: string): string {
+  if (!store.isContextKnown(contextId)) return 'UNKNOWN_ISOLATION'
+
   const proxies = store.getProxiesForContainer(contextId)
   if (proxies === null) return 'DIRECT'
   if (proxies.length > 0) return 'LIVE'
@@ -31,6 +34,9 @@ interface VerdictCase {
   name: string
   contextId: string
   expected: string
+  /** Absent where the snapshot has not decided the context. */
+  expectedRelation?: string[] | null
+  expectedDirectScope?: string | null
   snapshot: RoutingSnapshot
 }
 
@@ -59,6 +65,30 @@ describe('routing resolution parity with the native reader', function () {
       store.applySnapshot(verdictCase.snapshot)
 
       expect(verdictFor(store, verdictCase.contextId)).to.equal(verdictCase.expected)
+      if (verdictCase.expectedRelation !== undefined) {
+        expect(store.getEffectiveRelation(verdictCase.contextId) ?? null)
+          .to.deep.equal(verdictCase.expectedRelation)
+      }
+      if (verdictCase.expectedDirectScope !== undefined) {
+        expect(store.getEffectiveDirectScope(verdictCase.contextId) ?? null)
+          .to.equal(verdictCase.expectedDirectScope)
+      }
     })
+  })
+
+  it('a snapshot without known isolation contexts knows none', () => {
+    const store = new Store()
+    store.applySnapshot({
+      generation: 1,
+      proxies: [],
+      relations: { general: ['tor'] },
+      directScopes: {},
+      siteAssignments: {},
+      strictContexts: {}
+    })
+
+    expect(store.isContextKnown('iso1_new')).to.equal(false)
+    expect(verdictFor(store, 'iso1_new')).to.equal('UNKNOWN_ISOLATION')
+    expect(store.isContextKnown('general')).to.equal(true)
   })
 })

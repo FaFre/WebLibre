@@ -6,6 +6,8 @@
 
 package eu.weblibre.flutter_mozilla_components.lifecycle
 
+import eu.weblibre.flutter_mozilla_components.GlobalComponents
+import eu.weblibre.flutter_mozilla_components.customTabIdsInContexts
 import eu.weblibre.flutter_mozilla_components.pigeons.ContextReleaseResult
 import eu.weblibre.flutter_mozilla_components.pigeons.EngineEnforcement
 import eu.weblibre.flutter_mozilla_components.pigeons.FreezeActivity
@@ -124,6 +126,12 @@ class ContainerFreeze(
      * ([ContainerFreezeScheduler.isUnusedFor]). Without a scheduler it may not.
      */
     private val typedTextMayGo: (FreezeRequest) -> Boolean = { false },
+    /**
+     * The store a components rebuild is handing its custom tabs over from,
+     * while it does ([GlobalComponents.outgoingCustomTabStore]): a Custom Tab
+     * or web app window there is running, though [store] does not have it yet.
+     */
+    private val outgoingStore: () -> BrowserStore? = { GlobalComponents.outgoingCustomTabStore },
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val timeouts: Timeouts = Timeouts(),
 ) {
@@ -451,13 +459,16 @@ class ContainerFreeze(
     /**
      * The barrier 1 checks: the members Dart saw and nothing else in the
      * contexts, every member running in one of them, and no external window
-     * (D18). A member outside them (an extension's tab, which runs in the
-     * default storage, filed with the container) would keep running: the
-     * teardown and the quiescence reach only the contexts.
+     * (D18), mid-handover in the outgoing store too ([outgoingStore]). A
+     * member outside them (an extension's tab, which runs in the default
+     * storage, filed with the container) would keep running: the teardown and
+     * the quiescence reach only the contexts.
      */
     private fun membershipFailure(contexts: List<String>, members: Set<String>): LifecycleFailure? {
         val state = store.state
-        if (state.customTabs.any { it.contextId in contexts }) return LifecycleFailure.OPEN_IN_EXTERNAL_WINDOW
+        if (customTabIdsInContexts(listOfNotNull(store, outgoingStore()), contexts).isNotEmpty()) {
+            return LifecycleFailure.OPEN_IN_EXTERNAL_WINDOW
+        }
         if (state.tabs.any { it.contextId in contexts && it.id !in members }) return LifecycleFailure.CONTEXT_SHARED
         if (state.tabs.any { it.id in members && it.contextId !in contexts }) return LifecycleFailure.MEMBER_OUTSIDE_CONTEXTS
         return null

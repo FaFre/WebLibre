@@ -10,6 +10,7 @@ import eu.weblibre.flutter_mozilla_components.api.GeckoBrowserApiImpl
 import eu.weblibre.flutter_mozilla_components.api.GeckoEngineSettingsApiImpl
 import eu.weblibre.flutter_mozilla_components.api.GeckoProfileApiImpl
 import eu.weblibre.flutter_mozilla_components.api.GeckoTabLifecycleApiImpl
+import eu.weblibre.flutter_mozilla_components.api.GeckoIsolationHoldsApiImpl
 import eu.weblibre.flutter_mozilla_components.api.GeckoTabLockApiImpl
 import eu.weblibre.flutter_mozilla_components.lifecycle.TabLifecycleRegistry
 import eu.weblibre.flutter_mozilla_components.feature.BookmarkChangeSignal
@@ -21,6 +22,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoProfileApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoPushApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoSplitViewApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoTabLifecycleApi
+import eu.weblibre.flutter_mozilla_components.pigeons.GeckoIsolationHoldsApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoTabLockApi
 import eu.weblibre.flutter_mozilla_components.pigeons.PointerInputHostApi
 import eu.weblibre.flutter_mozilla_components.pointer.PointerInputRouter
@@ -132,6 +134,16 @@ class FlutterMozillaComponentsPlugin: FlutterPlugin, ActivityAware {
     TabCloseProtection.attach(flutterPluginBinding.applicationContext)
     TabLifecycleRegistry.attach(flutterPluginBinding.applicationContext)
     GeckoTabLockApi.setUp(flutterPluginBinding.binaryMessenger, GeckoTabLockApiImpl())
+    // And for the isolation holds, which both routing producers read before
+    // their first push. The registry is process-wide and outlives this engine.
+    GeckoIsolationHoldsApi.setUp(
+      flutterPluginBinding.binaryMessenger,
+      GeckoIsolationHoldsApiImpl(
+        webAppContextIds = {
+          InstalledWebApps.contextIds(flutterPluginBinding.applicationContext)
+        },
+      ),
+    )
     // And for the sleep policy and the freeze registry, which Dart sends and
     // reads before the engine starts: both are process-wide, and every call
     // that needs the components resolves them when it runs.
@@ -141,6 +153,7 @@ class FlutterMozillaComponentsPlugin: FlutterPlugin, ActivityAware {
   override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
     PointerInputHostApi.setUp(binding.binaryMessenger, null)
     GeckoTabLockApi.setUp(binding.binaryMessenger, null)
+    GeckoIsolationHoldsApi.setUp(binding.binaryMessenger, null)
     GeckoTabLifecycleApi.setUp(binding.binaryMessenger, null)
     pointerRouter?.dispose()
     pointerRouter = null

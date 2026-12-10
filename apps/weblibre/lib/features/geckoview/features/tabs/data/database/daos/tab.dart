@@ -29,6 +29,7 @@ import 'package:weblibre/features/geckoview/features/tabs/data/database/database
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/projections/tab_summary.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/child_tab_placement.dart';
+import 'package:weblibre/features/geckoview/features/tabs/data/entities/opened_container_filing.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_source.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
@@ -47,6 +48,33 @@ class SyncTabsResult {
     required this.deletedCount,
   });
 }
+
+/// A tab's context and container, as its row has them, whether its container
+/// was decided after the open that created the tab, and the tab the engine
+/// opened it from (`engine_opener_id`), whose context it runs in
+/// (`TabDao.isolatedMemberships`). [contextId] is null for a tab whose tab
+/// mode has not arrived, and for the decision of a tab without a row:
+/// [closed], always [chosen]. [closes] counts how often the row of a tab
+/// whose container was decided went while its decision was kept, which
+/// tells one close from the next after an undo; null without a decision.
+/// [settled] is false only for a placeholder the tab list sync wrote before
+/// anything said the tab's container: its context, if it has one, is not
+/// decided by it.
+typedef IsolatedTabMembership = ({
+  String tabId,
+  String? contextId,
+  String? containerId,
+  bool chosen,
+  String? engineOpenerId,
+  bool closed,
+  int? closes,
+  bool settled,
+});
+
+/// A check of what runs on after a tab closed with its container decided
+/// (`TabDao.checkClosedDecision`): the container its row had when it went,
+/// which close that was, and which check this is of the tab's decision.
+typedef ClosedDecisionCheck = ({String? containerId, int closes, int check});
 
 @DriftAccessor()
 class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
@@ -148,6 +176,425 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
 
     return query.map((row) => row.read(db.tab.id)!);
   }
+
+  /// Every isolated tab, every tab with no context yet that the engine opened
+  /// or whose container was decided after its open, and every decision of a
+  /// tab with no row (`isolatedTabMemberships`), by
+  /// tab id: what the routing reads the isolation contexts from
+  /// (`isolatedContextContainerMap`).
+  Selectable<IsolatedTabMembership> isolatedMemberships() =>
+      db.definitionsDrift.isolatedTabMemberships().map(
+        (row) => (
+          tabId: row.tabId,
+          contextId: row.contextId,
+          containerId: row.containerId,
+          chosen: row.chosen,
+          engineOpenerId: row.engineOpenerId,
+          closed: row.closed,
+          closes: row.closes,
+          settled: row.settled,
+        ),
+      );
+
+  /// Whether the container of [tabId] was decided after its open
+  /// (`open_container_choice`), the tab's row there or not.
+  Future<bool> isContainerChosen(String tabId) async =>
+      await _choiceOf(tabId) != null;
+
+  /// [tabId]'s decision of its container after its open, if there is one.
+  Future<OpenContainerChoiceData?> _choiceOf(String tabId) => (select(
+    db.openContainerChoice,
+  )..where((choice) => choice.tabId.equals(tabId))).getSingleOrNull();
+
+  /// Those of [tabIds] whose container was decided after their open
+  /// ([isContainerChosen]) to be another than [containerId]: their row is
+  /// elsewhere, or in none, or went from elsewhere. The user moved them out
+  /// before their tab mode arrived, so no row may yet carry the isolation
+  /// context they run in to show that its group is shared.
+  ///
+  /// Read in slices, in one transaction: a container deletion asks about
+  /// every tab of its isolation groups at once, which can be more ids than
+  /// one `IN (?, ?, …)` may bind (as `VisitContainerDao.relationsForCanonicalUrls`).
+  Future<Set<String>> tabIdsChosenOutside(
+    String containerId,
+    Iterable<String> tabIds,
+  ) async {
+    final ids = tabIds.toSet();
+    if (ids.isEmpty) return const {};
+    // Well under SQLite's SQLITE_MAX_VARIABLE_NUMBER (999 on older builds,
+    // 32766 on newer ones).
+    const sliceSize = 500;
+    final choice = db.openContainerChoice;
+    return await transaction(() async {
+      final chosenOutside = <String>{};
+      for (final slice in ids.slices(sliceSize)) {
+        final query =
+            selectOnly(
+                choice,
+              ).join([leftOuterJoin(db.tab, db.tab.id.equalsExp(choice.tabId))])
+              ..addColumns([choice.tabId, choice.containerId, db.tab.id])
+              ..addColumns([db.tab.containerId])
+              ..where(choice.tabId.isIn(slice));
+        for (final row in await query.get()) {
+          // A row that went leaves the container it had with the decision
+          // (`open_container_choice_keeps_container`).
+          if ((row.read(db.tab.id) == null
+                  ? row.read(choice.containerId)
+                  : row.read(db.tab.containerId)) !=
+              containerId) {
+            chosenOutside.add(row.read(choice.tabId)!);
+          }
+        }
+      }
+      return chosenOutside;
+    });
+  }
+
+  /// Runs [move], which moves rows between containers at the user's request,
+  /// in one transaction with the record of which of [tabIds] it took to
+  /// another container (`open_container_choice`): tabs whose open an earlier
+  /// Dart run did not see through, whose container the move decides from now
+  /// on rather than the one their open named ([fileInOpenedContainer]). A
+  /// tab decided already gets the next revision of its decision, which a
+  /// pruning that read the one before leaves ([forgetContainerChoices]).
+  Future<T> recordingContainerChoices<T>(
+    Set<String> tabIds,
+    Future<T> Function() move,
+  ) {
+    if (tabIds.isEmpty) return move();
+    return transaction(() async {
+      Future<Map<String, String?>> containers() =>
+          getTabsContainerId(tabIds).get().then(Map.fromEntries);
+      final before = await containers();
+      final result = await move();
+      final after = await containers();
+      final chosen = [
+        for (final MapEntry(key: tabId, value: containerId) in after.entries)
+          if (before[tabId] != containerId)
+            OpenContainerChoiceCompanion.insert(tabId: tabId),
+      ];
+      if (chosen.isNotEmpty) {
+        await batch((batch) {
+          for (final choice in chosen) {
+            batch.insert(
+              db.openContainerChoice,
+              choice,
+              onConflict:
+                  DoUpdate<OpenContainerChoice, OpenContainerChoiceData>(
+                    (old) => OpenContainerChoiceCompanion.custom(
+                      revision: old.revision + const Constant(1),
+                    ),
+                  ),
+            );
+          }
+        });
+      }
+      return result;
+    });
+  }
+
+  /// The revision of each container decision (`open_container_choice`), by
+  /// tab, with a row or not.
+  Future<Map<String, int>> containerChoiceRevisions() async => {
+    for (final choice in await select(db.openContainerChoice).get())
+      choice.tabId: choice.revision,
+  };
+
+  /// Forgets the container decisions [among] of every tab but [except], with
+  /// a row or not: no open native holds names them, nor what they were
+  /// opened from, any more. [among] is what [containerChoiceRevisions] read
+  /// before the caller read [except]. A decision recorded since stays,
+  /// whatever its tab, as a move that recorded it read the tabs after the
+  /// caller did: a tab's first, or a later one, which gave its decision the
+  /// next revision ([recordingContainerChoices]).
+  Future<void> forgetContainerChoices({
+    required Set<String> except,
+    required Map<String, int> among,
+  }) async {
+    // By revision, which few decisions differ in, rather than one term a
+    // tab.
+    final byRevision = <int, List<String>>{};
+    for (final MapEntry(key: tabId, value: revision) in among.entries) {
+      (byRevision[revision] ??= []).add(tabId);
+    }
+    if (byRevision.isEmpty) return;
+    await (delete(db.openContainerChoice)..where(
+          (choice) =>
+              choice.tabId.isNotIn(except) &
+              Expression.or([
+                for (final MapEntry(key: revision, value: tabIds)
+                    in byRevision.entries)
+                  choice.revision.equals(revision) & choice.tabId.isIn(tabIds),
+              ]),
+        ))
+        .go();
+  }
+
+  /// Tab [tabId], created by an open native holds [contextId] for, and what
+  /// the engine opened from it, transitively (`openedTabs`): what the open's
+  /// container decides, unless a tab's container was decided otherwise, which
+  /// ends its branch, or a tab is one of another open, [boundaries], which
+  /// goes by that one. The routing counts them the same way
+  /// (`OpenedTabs.of`).
+  Selectable<OpenedTabsResult> openedTabs(
+    String tabId,
+    String contextId, {
+    Iterable<String> boundaries = const [],
+  }) => db.definitionsDrift.openedTabs(
+    tabId: tabId,
+    contextId: contextId,
+    boundaries: boundaries.toList(),
+  );
+
+  /// The containers [fileInOpenedContainer] takes tabs out of.
+  Future<Set<String?>> openedTabContainers(
+    String tabId,
+    String contextId, {
+    Iterable<String> boundaries = const [],
+  }) async => {
+    for (final tab in await openedTabs(
+      tabId,
+      contextId,
+      boundaries: boundaries,
+    ).get())
+      if (!tab.chosen) tab.containerId,
+  };
+
+  /// Files tab [tabId], created by an open native holds [contextId] for, in
+  /// [containerId], the container that open named, with what the engine
+  /// opened from it, which runs in its context ([openedTabs]), wherever the
+  /// tab list's reconciliation filed them; and records that its open decided
+  /// [tabId]'s container, so another open it was opened from does not take
+  /// it ([recordOpensDecided]). Nothing whose container was decided, and
+  /// nothing at all if [tabId]'s was, checked in the same transaction, the
+  /// tab's row there or not; nor when [containerId] is gone.
+  Future<OpenedContainerFiling> fileInOpenedContainer(
+    String tabId,
+    String contextId,
+    String containerId, {
+    Iterable<String> boundaries = const [],
+  }) {
+    return transaction(() async {
+      if (await isContainerChosen(tabId)) {
+        return OpenedContainerFiling.superseded;
+      }
+      final exists = await db.containerDao
+          .getContainerData(containerId)
+          .getSingleOrNull();
+      if (exists == null) return OpenedContainerFiling.containerGone;
+      await _fileBehind([
+        for (final tab in await openedTabs(
+          tabId,
+          contextId,
+          boundaries: boundaries,
+        ).get())
+          if (!tab.chosen) tab.id,
+      ], containerId);
+      await recordOpensDecided([tabId]);
+      return OpenedContainerFiling.filed;
+    });
+  }
+
+  /// Files the rows of [tabIds] in [containerId], none included, behind its
+  /// tabs in their current order, each with an order key of its own there: a
+  /// row keeping the key it had elsewhere can tie with one of
+  /// [containerId]'s (both the middle rank of an empty list, say), and a drop
+  /// between the two then finds no key between them. Rows already in
+  /// [containerId] keep theirs, and so do those [only] leaves out. How many
+  /// rows it filed.
+  Future<int> _fileBehind(
+    Iterable<String> tabIds,
+    String? containerId, {
+    Expression<bool> Function(Tab t)? only,
+  }) async {
+    final ids = tabIds.toSet();
+    if (ids.isEmpty) return 0;
+    final target = Variable<String>(containerId);
+    final moving =
+        await (selectOnly(db.tab)
+              ..addColumns([db.tab.id])
+              ..where(
+                db.tab.id.isIn(ids) &
+                    db.tab.containerId.isNotExp(target) &
+                    (only?.call(db.tab) ?? const Constant(true)),
+              )
+              ..orderBy([OrderingTerm.asc(db.tab.orderKey)]))
+            .map((row) => row.read(db.tab.id)!)
+            .get();
+    if (moving.isEmpty) return 0;
+    final lastKey = db.tab.orderKey.max();
+    final last =
+        await (selectOnly(db.tab)
+              ..addColumns([lastKey])
+              ..where(db.tab.containerId.isExp(target)))
+            .map((row) => row.read(lastKey))
+            .getSingle();
+    final orderKeys = _generateOrderKeysBetween(
+      count: moving.length,
+      previousRank: last == null ? null : LexoRank.parse(last),
+      nextRank: null,
+    );
+    await batch((batch) {
+      for (final (i, id) in moving.indexed) {
+        batch.update(
+          db.tab,
+          TabCompanion(
+            containerId: Value(containerId),
+            orderKey: Value(orderKeys[i]),
+          ),
+          where: (t) => t.id.equals(id),
+        );
+      }
+    });
+    return moving.length;
+  }
+
+  /// Files tab [tabId], whose row names no container, in [containerId], a
+  /// container it belongs to though its row could not name it when written
+  /// (`TabRepository._settleTabOfContainer`). Not when its row names one by
+  /// now, or its container was decided ([recordingContainerChoices]): a move
+  /// the user asked for meanwhile stands. Whether it filed the tab.
+  Future<bool> fileUnassignedTab(String tabId, String containerId) =>
+      transaction(() async {
+        if (await isContainerChosen(tabId)) return false;
+        final filed = await _fileBehind(
+          [tabId],
+          containerId,
+          only: (tab) => tab.containerId.isNull(),
+        );
+        return filed > 0;
+      });
+
+  /// The container tab [tabId], closed, had when its row went, and which
+  /// close that was, when its container was decided after its open and an
+  /// open native holds still names it
+  /// (`open_container_choice_keeps_container`); null otherwise.
+  Future<({String? containerId, int closes})?> closedDecisionOf(
+    String tabId,
+  ) async {
+    final choice = await _choiceOf(tabId);
+    if (choice == null) return null;
+    if ((await getExistingTabIds([tabId]).get()).isNotEmpty) return null;
+    return (containerId: choice.containerId, closes: choice.closes);
+  }
+
+  /// Hands over the hold of closed tab [tabId] after the check [check]
+  /// ([checkClosedDecision]): its decision keeps no container any more,
+  /// which its open's hold stood for until the windows the tab opened carried
+  /// the context (`open_container_choice`). Kept so, a later Dart run's hold
+  /// stands for it no more either, whether native released the hold or not.
+  /// Nothing while the tab has a row, after another close, or after a later
+  /// check, even one whose answer has not arrived: what was learned of this
+  /// close, or by this check, does not settle that. Nor unless
+  /// [stillAsChecked] confirms what the check found, asked once the write is
+  /// made and before it is committed, as late as the write lands. Whether it
+  /// handed it over.
+  Future<bool> handOverClosedDecision(
+    String tabId,
+    ClosedDecisionCheck check, {
+    required Future<bool> Function() stillAsChecked,
+  }) async {
+    try {
+      return await transaction(() async {
+        final handedOver = await customUpdate(
+          'UPDATE open_container_choice SET container_id = NULL '
+          'WHERE tab_id = ? AND closes = ? AND checks = ? '
+          'AND NOT EXISTS (SELECT 1 FROM tab WHERE id = ?)',
+          variables: [
+            Variable.withString(tabId),
+            Variable.withInt(check.closes),
+            Variable.withInt(check.check),
+            Variable.withString(tabId),
+          ],
+          updates: {db.openContainerChoice},
+          updateKind: UpdateKind.update,
+        );
+        if (handedOver == 0) return false;
+        if (!await stillAsChecked()) throw const _NotAsChecked();
+        return true;
+      });
+    } on _NotAsChecked {
+      return false;
+    }
+  }
+
+  /// Records that their own opens decided the containers of [tabIds], those
+  /// with a row when the record lands, checked in the same statement: handed
+  /// over, each ends the branch of an open it was opened from ([openedTabs]),
+  /// so that one's container does not take it. A tab whose row went first
+  /// gets no decision with no container, which would stand for none: its
+  /// open's is recorded with its close ([checkClosedDecision]).
+  ///
+  /// A placeholder the tab list sync wrote ([TabSource.syncEvent]) is raised
+  /// to an event's row first: the open's decision says its container, no
+  /// container included, which is what such a row waits for to decide its
+  /// context (`isolatedTabMemberships`' `settled`). That is the row of an
+  /// open interrupted before it wrote its own (Flutter recreated), whose hold
+  /// then hands over to it. On the row, as the decision is forgotten once no
+  /// open native holds names the tab ([forgetContainerChoices]); before the
+  /// decision, as the hold ends once the rows the routing reads show that,
+  /// and the context must not go undecided between the two writes. The
+  /// tab-added event that may still come no longer replaces the row,
+  /// container and all.
+  Future<void> recordOpensDecided(Iterable<String> tabIds) async {
+    final ids = tabIds.toList();
+    if (ids.isEmpty) return;
+    await (update(db.tab)..where(
+          (tab) =>
+              tab.id.isIn(ids) & tab.source.equalsValue(TabSource.syncEvent),
+        ))
+        .write(const TabCompanion(source: Value(TabSource.addedEvent)));
+    await into(db.openContainerChoice).insertFromSelect(
+      selectOnly(db.tab)
+        ..addColumns([db.tab.id])
+        ..where(db.tab.id.isIn(ids)),
+      columns: {db.openContainerChoice.tabId: db.tab.id},
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  /// Starts a check of what runs on after tab [tabId] closed with its
+  /// container decided: its decision, as [closedDecisionOf], numbered by this
+  /// check, which counts every check of it in the same transaction. Only the
+  /// last check hands its hold over ([handOverClosedDecision]): native is
+  /// asked after the check is counted, and a later one may see a window an
+  /// earlier one missed. When nothing was decided, records first that the
+  /// tab's own open decided [openedIn], the container that open named, none
+  /// included, if given: a tab of this Dart run's open that closed before its
+  /// row carried its context ([recordOpensDecided]). Recorded so, the
+  /// decision keeps that container for the open's hold, and counts the tab's
+  /// closes from then on: what is learned of this close does not settle
+  /// another after an undo. An open in no container records a decision that
+  /// keeps none, which hands its hold over once no window survives it. Null
+  /// while the tab has a row, or when nothing was decided.
+  Future<ClosedDecisionCheck?> checkClosedDecision(
+    String tabId, {
+    ({String? containerId})? openedIn,
+  }) => transaction(() async {
+    if ((await getExistingTabIds([tabId]).get()).isNotEmpty) return null;
+    // Written only when missing: the rows the routing reads are read
+    // again on every write, and each read checks this again.
+    if (openedIn != null && !await isContainerChosen(tabId)) {
+      await into(db.openContainerChoice).insert(
+        OpenContainerChoiceCompanion.insert(
+          tabId: tabId,
+          containerId: Value(openedIn.containerId),
+        ),
+      );
+    }
+    // Not announced for the same reason: nothing reads the count but this.
+    await customUpdate(
+      'UPDATE open_container_choice SET checks = checks + 1 WHERE tab_id = ?',
+      variables: [Variable.withString(tabId)],
+    );
+    final choice = await _choiceOf(tabId);
+    if (choice == null) return null;
+    return (
+      containerId: choice.containerId,
+      closes: choice.closes,
+      check: choice.checks,
+    );
+  });
 
   /// Most recently used tabs first.
   ///
@@ -490,7 +937,8 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
     ];
   }
 
-  /// Links an engine-opened row to its opener after the fact and claims it.
+  /// Links an engine-opened row to its opener after the fact and claims it,
+  /// recording the opener as its engine provenance when it has none yet.
   ///
   /// Such a row was inserted before its opener's row existed, so it was
   /// appended without a parent — and anything opened from it since has been
@@ -537,7 +985,7 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
     final blockIds = containerRepair.present
         ? await _engineOpenedContainerDescendantIds(childId)
         : reposition
-        ? await _collectContainerSubtreeIds(childId)
+        ? await containerSubtreeIds(childId)
         : const <String>{};
 
     final ranked = reposition
@@ -559,7 +1007,19 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
         ),
         where: (t) => t.id.equals(childId),
       );
-      if (containerRepair.present) {
+      // The parent comes from the engine (only unclaimed engine-event rows
+      // are linked late), so it is the row's engine opener as well. Recorded
+      // when the tab-added event that carries it was missed: without it the
+      // filing walks (`engineOpenedContainerDescendants`, `openedTabs`) would
+      // not see the row run in its opener's context, and a recovery of the
+      // opener's container would leave it behind. Provenance already
+      // recorded is kept.
+      batch.update(
+        db.tab,
+        TabCompanion(engineOpenerId: Value(parentId)),
+        where: (t) => t.id.equals(childId) & t.engineOpenerId.isNull(),
+      );
+      if (containerRepair.present && ranked != null) {
         batch.update(
           db.tab,
           TabCompanion(containerId: containerRepair),
@@ -574,6 +1034,11 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
         );
       }
     });
+    // Not placed behind the parent: the block goes behind the container's
+    // tabs, with keys of its own there ([_fileBehind]).
+    if (containerRepair.present && ranked == null) {
+      await _fileBehind(blockIds, containerRepair.value);
+    }
   }
 
   /// [tabId] and what the engine opened from it, transitively, while it stays
@@ -643,10 +1108,19 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
   }) {
     return db.transaction(() async {
       final tabId = await createTab();
+      // Read again in the transaction that writes the row: the parent can
+      // close while the engine creates the tab, and an insert naming it would
+      // fail after the engine has started the tab. Its child is then a tab
+      // without a parent.
+      final liveParentId = parentId.present && parentId.value != null
+          ? await getTabDataById(parentId.value!).getSingleOrNull() != null
+                ? parentId
+                : const Value<String?>(null)
+          : parentId;
       final currentOrderKey =
           orderKey.value ??
           await _generateOrderKey(
-            parentId: parentId,
+            parentId: liveParentId,
             containerId: containerId,
             afterTabId: afterTabId,
             childPlacement: childPlacement,
@@ -661,7 +1135,7 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
       await db.tab.insertOne(
         TabCompanion.insert(
           id: tabId,
-          parentId: parentId,
+          parentId: liveParentId,
           source: TabSource.manual,
           timestamp: DateTime.now(),
           containerId: containerId,
@@ -674,7 +1148,7 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
         onConflict: DoUpdate(
           (old) => TabCompanion(
             source: const Value(TabSource.manual),
-            parentId: parentId,
+            parentId: liveParentId,
             containerId: containerId,
             url: url,
             title: title,
@@ -749,6 +1223,12 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
       final Value<String?> isolationContextId = tabMode.present
           ? Value(tabMode.value.isolationContextId)
           : const Value.absent();
+      // A row this raises keeps the container the user moved it to, and
+      // where in it they put it, when that was decided after its open
+      // (`open_container_choice`): a placeholder the tab list sync wrote can
+      // be moved before the event that raises it arrives, and the event still
+      // names the container the open did. The rest of the event is taken.
+      final chosen = await isContainerChosen(tabId);
 
       await db.tab.insertOne(
         TabCompanion.insert(
@@ -767,12 +1247,14 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
         onConflict: DoUpdate(
           (old) => TabCompanion(
             source: Value(source),
-            parentId: effectiveParentId,
+            parentId: chosen ? const Value.absent() : effectiveParentId,
             engineOpenerId: openerId,
-            containerId: effectiveContainerId,
+            containerId: chosen ? const Value.absent() : effectiveContainerId,
             url: url,
             title: title,
-            orderKey: Value.absentIfNull(orderKey.value),
+            orderKey: chosen
+                ? const Value.absent()
+                : Value.absentIfNull(orderKey.value),
             tabMode: persistedTabMode,
             isolationContextId: isolationContextId,
           ),
@@ -1115,8 +1597,9 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
     return {for (final r in rows) r.id};
   }
 
-  /// Returns [tabId] and the descendants connected to it within its container.
-  Future<Set<String>> _collectContainerSubtreeIds(String tabId) async {
+  /// [tabId] and its descendants within its container: those a new parent
+  /// takes along into the parent's container ([setTabParent]).
+  Future<Set<String>> containerSubtreeIds(String tabId) async {
     final rows = await db.definitionsDrift
         .unorderedContainerTabDescendants(tabId: tabId)
         .get();
@@ -1174,7 +1657,7 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
 
       // Resolve this before changing any container IDs. Crossing a boundary
       // must not pull descendants that currently render as roots elsewhere.
-      final movingSubtreeIds = await _collectContainerSubtreeIds(tabId);
+      final movingSubtreeIds = await containerSubtreeIds(tabId);
 
       // Cascade container updates only through the rendered local subtree.
       if (targetContainerId != movingTab.containerId) {
@@ -1374,7 +1857,7 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
           ? reorderedIds[nextIdx]
           : null;
 
-      final subtreeIds = await _collectContainerSubtreeIds(tabId);
+      final subtreeIds = await containerSubtreeIds(tabId);
       final subtreeRows = await _tabSummaries(
         (q) => q
           ..where(db.tab.id.isIn(subtreeIds))
@@ -2127,4 +2610,10 @@ class TabDao extends DatabaseAccessor<TabDatabase> with $TabDaoMixin {
 
     return query.map((row) => row.read(db.tab.id)!).get();
   }
+}
+
+/// Rolls a hand-over back whose check no longer holds
+/// (`TabDao.handOverClosedDecision`).
+class _NotAsChecked implements Exception {
+  const _NotAsChecked();
 }

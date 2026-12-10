@@ -18,6 +18,7 @@ import android.os.Build
 import androidx.core.content.getSystemService
 import eu.weblibre.flutter_mozilla_components.ActiveProfile
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
+import eu.weblibre.flutter_mozilla_components.InstalledWebApps
 import eu.weblibre.flutter_mozilla_components.ProfileContext
 import eu.weblibre.flutter_mozilla_components.PwaConstants
 import eu.weblibre.flutter_mozilla_components.activities.IntentReceiverActivity
@@ -583,48 +584,25 @@ class GeckoPwaApiImpl(
                 val storage = components.core.webAppManifestStorage
                 val currentProfileUuid = ActiveProfile.committedProfileId
 
-                // Pinned shortcuts are the source of truth for installs: each
-                // pinned shortcut carries its own label, profile, and
-                // contextId in its intent extras. Two installs of the same
-                // URL with different contextIds or labels are two distinct
-                // shortcuts here, even though Mozilla's manifest storage
-                // keys the underlying manifest by URL only. We join the
-                // shared manifest with per-install fields from each shortcut.
-                val pwaShortcuts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.getSystemService<ShortcutManager>()?.pinnedShortcuts
-                        ?.filter { shortcut ->
-                            val intent = shortcut.intent ?: return@filter false
-                            intent.getStringExtra(PwaConstants.EXTRA_SHORTCUT_TYPE) ==
-                                PwaConstants.SHORTCUT_TYPE_PWA
-                        }
-                        ?: emptyList()
-                } else {
-                    emptyList()
-                }
-
-                val pwaManifests = pwaShortcuts.mapNotNull { shortcut ->
-                    val intent = shortcut.intent ?: return@mapNotNull null
-                    val shortcutProfile =
-                        intent.getStringExtra(PwaConstants.EXTRA_PWA_PROFILE_UUID)
-                    if (currentProfileUuid != null &&
-                        shortcutProfile != null &&
-                        !shortcutProfile.equals(currentProfileUuid, ignoreCase = true)
-                    ) {
-                        return@mapNotNull null
-                    }
-
-                    val installStartUrl =
-                        intent.getStringExtra(PwaConstants.EXTRA_PWA_INSTALL_START_URL)
-                            ?: intent.dataString
+                // Pinned shortcuts are the source of truth for installs
+                // ([InstalledWebApps]). Mozilla's manifest storage keys the
+                // underlying manifest by URL only, so the shared manifest is
+                // joined with the per-install fields of each shortcut.
+                val pwaManifests = InstalledWebApps.shortcuts(context, currentProfileUuid)
+                    .mapNotNull { shortcut ->
+                        val intent = shortcut.intent ?: return@mapNotNull null
+                        val installStartUrl =
+                            intent.getStringExtra(PwaConstants.EXTRA_PWA_INSTALL_START_URL)
+                                ?: intent.dataString
+                                ?: return@mapNotNull null
+                        val manifest = storage.loadManifest(installStartUrl)
                             ?: return@mapNotNull null
-                    val manifest = storage.loadManifest(installStartUrl)
-                        ?: return@mapNotNull null
 
-                    manifest.toPwaManifest(
-                        contextId = intent.getStringExtra(PwaConstants.EXTRA_PWA_CONTEXT_ID),
-                        installLabel = shortcut.shortLabel?.toString(),
-                    )
-                }
+                        manifest.toPwaManifest(
+                            contextId = intent.getStringExtra(PwaConstants.EXTRA_PWA_CONTEXT_ID),
+                            installLabel = shortcut.shortLabel?.toString(),
+                        )
+                    }
 
                 logger.debug("Found ${pwaManifests.size} installed web apps")
                 pwaManifests
