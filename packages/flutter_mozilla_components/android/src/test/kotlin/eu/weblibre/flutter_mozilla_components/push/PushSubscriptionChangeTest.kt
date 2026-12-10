@@ -250,7 +250,8 @@ class PushSubscriptionChangeTest {
         val subscription = runBlocking { kotlinx.coroutines.withTimeout(5_000) { answered.await() } }
 
         assertEquals(E1, subscription?.endpoint)
-        assertNull(PushOutbox.pendingVersion(SCOPE))
+        // Cleared just after the answer, on the push thread.
+        eventually { PushOutbox.pendingVersion(SCOPE) == null }
         Thread.sleep(300)
         shadowOf(Looper.getMainLooper()).idle()
         verify(handler, never()).onSubscriptionChanged(SCOPE)
