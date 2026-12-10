@@ -13,6 +13,7 @@ import android.os.Looper
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import eu.weblibre.flutter_mozilla_components.components.StaleUploads
+import eu.weblibre.flutter_mozilla_components.components.sessionToRestore
 import eu.weblibre.flutter_mozilla_components.history.HistoryExclusions
 import eu.weblibre.flutter_mozilla_components.tabs.TabCloseProtection
 import eu.weblibre.flutter_mozilla_components.lifecycle.TabLifecycleRegistry
@@ -61,8 +62,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.storage.sync.GlobalPlacesDependencyProvider
-import mozilla.components.browser.session.storage.AutoSave
 import mozilla.components.browser.state.action.RestoreCompleteAction
+import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.CustomTabListAction
 import mozilla.components.browser.state.store.BrowserStore
@@ -82,7 +83,6 @@ import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.base.log.sink.AndroidLogSink
 import mozilla.components.support.webextensions.WebExtensionSupport
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 private const val HISTORY_METADATA_MAX_AGE_IN_MS = 14L * 24 * 60 * 60 * 1000 // 14 days
 private const val DEFAULT_QUERY_PARAMETER_STRIPPING_STRIP_LIST =
@@ -207,6 +207,12 @@ object GlobalComponents {
         // recency gate would not reject them.
         _components?.existingCore?.flutterEventMiddleware?.close()
         _components?.existingCore?.retireLifecycle()
+        // Nothing autosaves a torn-down store any more. Its last state is saved
+        // here instead, as a save in flight would have been; one that fails is
+        // logged, with nothing left to restore it into.
+        _components?.existingCore?.retireSessionSaving(
+            flushIfRestored = currentMode == ComponentsMode.FULL,
+        )
         _components = null
         currentMode = null
         customTabsInHandover = null
@@ -444,10 +450,17 @@ object GlobalComponents {
         context?.stopService(Intent(context, PrivateTabsNotificationService::class.java))
     }
 
+    /**
+     * [outgoingSession] is the state of the restored full store this set replaces
+     * ([Core.retireSessionSaving]): taken over from memory instead of reading
+     * back the file it was just saved to ([sessionToRestore]). Only a rebuild of
+     * a full set has one.
+     */
     @DelicateCoroutinesApi
     private fun restoreBrowserState(
         newComponents: Components,
         restoreTabsWithoutResumingSelection: Boolean,
+        outgoingSession: BrowserState?,
     ) =
         GlobalScope.launch(Dispatchers.Main) {
             if (restoreTabsWithoutResumingSelection) {
@@ -468,8 +481,10 @@ object GlobalComponents {
             } else {
                 // AC's `restore(sessionStorage)` by hand, so the restored tabs are recorded
                 // before they reach the store.
-                val restoredState = withContext(Dispatchers.IO) {
-                    newComponents.core.sessionStorage.restore()
+                val restoredState = sessionToRestore(outgoingSession) {
+                    withContext(Dispatchers.IO) {
+                        newComponents.core.sessionStorage.restore()
+                    }
                 }
 
                 if (restoredState != null) {
@@ -483,18 +498,10 @@ object GlobalComponents {
                 newComponents.core.store.dispatch(RestoreCompleteAction)
             }
 
-            // Built by hand rather than with `sessionStorage.autoSave(store)` so that
-            // autosaves write through the one serialized writer; see
-            // CurrentStateSessionWriter. The interval is AC's own default.
-            AutoSave(
-                store = newComponents.core.store,
-                sessionStorage = newComponents.core.sessionWriter,
-                minimumIntervalMs = AutoSave.DEFAULT_INTERVAL_MILLISECONDS,
-                applicationScope = newComponents.core.applicationScope,
-            )
-                .periodicallyInForeground(interval = 30, unit = TimeUnit.SECONDS)
-                .whenGoingToBackground()
-                .whenSessionsChange()
+            // Not `sessionStorage.autoSave(store)`: autosaves write through the one
+            // serialized writer (see CurrentStateSessionWriter), and the Core can
+            // stop them when it is replaced. Refused if it already was.
+            newComponents.core.startSessionAutoSave()
         }
 
     @DelicateCoroutinesApi
@@ -599,6 +606,15 @@ object GlobalComponents {
         // The outgoing Core is replaced, never torn down (F33): its lifecycle
         // work stops here, before the new one can act on the same tabs.
         previousComponents?.existingCore?.retireLifecycle()
+        // And its session saving, before the new store restores below: a restored
+        // store's last state goes to disk for the next process and is handed to
+        // the new store, which restores it from memory rather than reading it
+        // back; nothing the old one holds writes the file after that. An external
+        // store, or one still restoring, has nothing to save, and saving it would
+        // delete the session the new store then reads.
+        val outgoingSession = previousComponents?.existingCore?.retireSessionSaving(
+            flushIfRestored = previousMode == ComponentsMode.FULL,
+        )
         TabLifecycleRegistry.attach(applicationContext.rootApplicationContext)
 
         // Restore this profile's last routing before the engine — and with it the
@@ -726,6 +742,7 @@ object GlobalComponents {
             val restoreJob = restoreBrowserState(
                 newComponents,
                 restoreTabsWithoutResumingSelection = isFirstFullSetup,
+                outgoingSession = outgoingSession,
             )
             if (previousCustomTabs.isNotEmpty()) {
                 restoreJob.invokeOnCompletion {

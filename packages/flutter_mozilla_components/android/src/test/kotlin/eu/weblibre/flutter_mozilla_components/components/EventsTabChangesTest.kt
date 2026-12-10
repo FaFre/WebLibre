@@ -167,6 +167,14 @@ class EventsTabChangesTest {
         fun tick(tab: TabSessionState, progress: Int, loading: Boolean = true) =
             tab.copy(content = tab.content.copy(progress = progress, loading = loading))
 
+        // One untimed pass first: when this is the first test the JVM runs,
+        // loading the flow and channel classes alone outlasts the quarter
+        // window the leading edge is given below.
+        val warmUp = Channel<TabSessionState>(Channel.UNLIMITED)
+        warmUp.send(tick(a, 0))
+        warmUp.close()
+        warmUp.consumeAsFlow().conflatedByTab(WINDOW).toList()
+
         val changes = Channel<TabSessionState>(Channel.UNLIMITED)
         val seen = mutableListOf<TabSessionState>()
         val collector = launch { changes.consumeAsFlow().conflatedByTab(WINDOW).collect { seen += it } }

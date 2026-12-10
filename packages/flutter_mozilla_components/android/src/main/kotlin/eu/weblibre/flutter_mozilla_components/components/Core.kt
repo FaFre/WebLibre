@@ -69,6 +69,7 @@ import mozilla.components.browser.session.storage.SessionStorage
 import mozilla.components.browser.state.engine.EngineMiddleware
 import mozilla.components.browser.state.engine.middleware.SessionPrioritizationMiddleware
 import mozilla.components.browser.state.engine.middleware.TranslationsMiddleware
+import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.storage.sync.PlacesBookmarksStorage
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
@@ -127,9 +128,9 @@ class Core(
 ) {
     /**
      * The scope AC's session saving and upload cleanup run in. Never cancelled:
-     * these components live until the process exits, and a save in flight when
-     * `GlobalComponents.tearDown` runs must still reach disk. AC used
-     * `GlobalScope` for the same work before 157.
+     * these components live until the process exits. AC used `GlobalScope` for
+     * the same work before 157. The autosave runs in a child scope that
+     * [retireSessionSaving] cancels after a last save.
      */
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -580,17 +581,40 @@ class Core(
         SessionStorage(context, engine, applicationScope = applicationScope)
     }
 
+    private val sessionSaving = SessionSaving(
+        createWriter = {
+            CurrentStateSessionWriter(
+                delegate = sessionStorage,
+                currentState = { store.state },
+                isCleared = { sessionStorage.restore() == null },
+            )
+        },
+        createAutoSave = { writer -> SessionAutoSave(store, writer, applicationScope) },
+    )
+
     /**
      * Every write of the session file goes through this, never through
      * [sessionStorage] directly. See [CurrentStateSessionWriter].
      */
-    val sessionWriter: CurrentStateSessionWriter by lazy {
-        CurrentStateSessionWriter(
-            delegate = sessionStorage,
-            currentState = { store.state },
-            isCleared = { sessionStorage.restore() == null },
-        )
-    }
+    val sessionWriter: CurrentStateSessionWriter
+        get() = sessionSaving.writer
+
+    /**
+     * Starts autosaving [store], once its session restore has completed. Not
+     * after [retireSessionSaving]: a restore can finish after this `Core` was
+     * replaced.
+     */
+    fun startSessionAutoSave() = sessionSaving.startAutoSave()
+
+    /**
+     * Stops this `Core` writing the session file for good, before another `Core`
+     * restores it or when the components are torn down: see [SessionSaving.retire].
+     * [flushIfRestored] is for a full `Core` only. Creates nothing. Returns the
+     * restored state its final save wrote, which a `Core` replacing this one
+     * restores instead of the file.
+     */
+    fun retireSessionSaving(flushIfRestored: Boolean): BrowserState? =
+        sessionSaving.retire(flushIfRestored)
 
     /**
      * The ids of the tabs the session restore brought back: the previous session's
