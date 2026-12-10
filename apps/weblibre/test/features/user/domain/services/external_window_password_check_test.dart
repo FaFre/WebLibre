@@ -45,19 +45,20 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  Future<void> lockWith(ProfileLockMethod method) => fs.writeProfileMetadata(
-    dir,
-    Profile(
-      id: profileId,
-      name: 'Work',
-      authSettings: AuthSettings.withDefaults(
-        lockMethod: method,
-        passwordVerifier: method == ProfileLockMethod.password
-            ? verifier
-            : null,
-      ),
-    ),
-  );
+  Future<void> lockWith(ProfileLockMethod method, {String? passwordVerifier}) =>
+      fs.writeProfileMetadata(
+        dir,
+        Profile(
+          id: profileId,
+          name: 'Work',
+          authSettings: AuthSettings.withDefaults(
+            lockMethod: method,
+            passwordVerifier: method == ProfileLockMethod.password
+                ? passwordVerifier ?? verifier
+                : null,
+          ),
+        ),
+      );
 
   ExternalWindowPasswordCheck checkIn(Directory? dir) =>
       ExternalWindowPasswordCheck(profileDir: (_) => dir);
@@ -83,7 +84,12 @@ void main() {
   });
 
   test('a throttled profile is not checked', () async {
-    await lockWith(ProfileLockMethod.password);
+    // A verifier that fails to match without running Argon2: six real
+    // checks outlast the test timeout on a loaded machine.
+    await lockWith(
+      ProfileLockMethod.password,
+      passwordVerifier: 'not-a-verifier',
+    );
     final check = checkIn(dir);
     for (var i = 0; i < 5; i++) {
       await check.checkProfilePassword(profileId, 'wrong');

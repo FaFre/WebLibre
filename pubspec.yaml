@@ -110,6 +110,9 @@ melos:
       packageFilters:
         scope: simple_intent_receiver
       exec: flutter test
+    test-weblibre:
+      description: Run the whole weblibre test suite as 2 parallel shards (about half the wall time of `flutter test`)
+      run: scripts/test-weblibre.sh
     test-android:
       description: Run the host-side Kotlin unit tests for the native plugins
       run: |

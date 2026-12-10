@@ -19,6 +19,7 @@
  */
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -294,8 +295,12 @@ void main() {
     Future<void> settle() => Future<void>.delayed(Duration.zero);
 
     test('an until-restart unlock is shared', () async {
-      service.remember(key, startupLock);
-      await settle();
+      // A fixed clock: the age is the time between remembering and sharing, so
+      // a slow `settle()` on a loaded machine would otherwise make it 1.
+      await withClock(Clock.fixed(DateTime(2026)), () async {
+        service.remember(key, startupLock);
+        await settle();
+      });
 
       expect(shared, [
         'recordSharedProfileUnlock(test, SharedUnlockMode.startup, 300000, 0)',

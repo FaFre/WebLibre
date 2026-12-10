@@ -28,6 +28,18 @@ import 'package:weblibre/features/user/domain/services/profile_password.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 void main() {
+  /// Waits until [done] for a check started by Confirm, which reads and
+  /// writes files for real: real time in short slices, a frame after each,
+  /// rather than one fixed wait that a loaded machine overruns.
+  Future<void> untilChecked(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 100 && !done(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+  }
+
   testWidgets('a check that cannot record its result denies and stays usable', (
     tester,
   ) async {
@@ -71,16 +83,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'wrong');
     await tester.pump();
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Confirm'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
+    final couldNotCheck = find.text('Could not check the password. Try again.');
+    await tester.runAsync(() => tester.tap(find.text('Confirm')));
+    await untilChecked(tester, () => couldNotCheck.evaluate().isNotEmpty);
 
-    expect(
-      find.text('Could not check the password. Try again.'),
-      findsOneWidget,
-    );
+    expect(couldNotCheck, findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
     // Still open and nothing granted.
     expect(result, isNull);
@@ -133,22 +140,20 @@ void main() {
         .focusNode
         .hasFocus;
 
-    // What the field being disabled for the check does. Done by hand: no
-    // frame runs here while the check does, so it is never disabled.
+    // What the field being disabled for the check does. Done by hand: a
+    // check can end before any frame runs, and the field is never disabled.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
     expect(fieldHasFocus(), isFalse);
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Confirm'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    // The frame that enables the field again, then the focus asked for
-    // after it.
-    await tester.pump();
+    final wrong = find.text('Wrong password');
+    await tester.runAsync(() => tester.tap(find.text('Confirm')));
+    // Up to the frame that enables the field again, then the focus asked
+    // for after it.
+    await untilChecked(tester, () => wrong.evaluate().isNotEmpty);
     await tester.pump();
 
-    expect(find.text('Wrong password'), findsOneWidget);
+    expect(wrong, findsOneWidget);
     expect(fieldHasFocus(), isTrue);
   });
 

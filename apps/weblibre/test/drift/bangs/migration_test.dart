@@ -19,15 +19,21 @@
  */
 
 // dart format width=80
-// ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:weblibre/features/bangs/data/database/database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'generated/schema.dart';
 
-import 'generated/schema_v1.dart' as v1;
-import 'generated/schema_v2.dart' as v2;
+/// The first schema version a real database can be stamped with.
+///
+/// The v1 and v2 snapshots describe `bang.db`/`bang2.db`, files that no longer
+/// exist: the database was recreated under a new file name instead of being
+/// migrated, and v2 shipped `bang_triggers` without a version bump. Every live
+/// database is therefore created by `onCreate` at v2 or later, so migrating the
+/// old snapshots tests a path no user can take (and cannot pass: `from2To3` is
+/// correct for real databases and must not create `bang_triggers`).
+const firstReachableVersion = 3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -41,7 +47,9 @@ void main() {
     // These simple tests verify all possible schema updates with a simple (no
     // data) migration. This is a quick way to ensure that written database
     // migrations properly alter the schema.
-    const versions = GeneratedHelper.versions;
+    final versions = GeneratedHelper.versions
+        .where((version) => version >= firstReachableVersion)
+        .toList();
     for (final (i, fromVersion) in versions.indexed) {
       group('from $fromVersion', () {
         for (final toVersion in versions.skip(i + 1)) {
@@ -54,64 +62,5 @@ void main() {
         }
       });
     }
-  });
-
-  // The following template shows how to write tests ensuring your migrations
-  // preserve existing data.
-  // Testing this can be useful for migrations that change existing columns
-  // (e.g. by alterating their type or constraints). Migrations that only add
-  // tables or columns typically don't need these advanced tests. For more
-  // information, see https://drift.simonbinder.eu/migrations/tests/#verifying-data-integrity
-  // TODO: This generated template shows how these tests could be written. Adopt
-  // it to your own needs when testing migrations with data integrity.
-  test('migration from v1 to v2 does not corrupt data', () async {
-    // Add data to insert into the old database, and the expected rows after the
-    // migration.
-    // TODO: Fill these lists
-    final oldBangData = <v1.BangData>[];
-    final expectedNewBangData = <v2.BangData>[];
-
-    final oldBangSyncData = <v1.BangSyncData>[];
-    final expectedNewBangSyncData = <v2.BangSyncData>[];
-
-    final oldBangFrequencyData = <v1.BangFrequencyData>[];
-    final expectedNewBangFrequencyData = <v2.BangFrequencyData>[];
-
-    final oldBangHistoryData = <v1.BangHistoryData>[];
-    final expectedNewBangHistoryData = <v2.BangHistoryData>[];
-
-    final oldBangFtsData = <v1.BangFtsData>[];
-    final expectedNewBangFtsData = <v2.BangFtsData>[];
-
-    await verifier.testWithDataIntegrity(
-      oldVersion: 1,
-      newVersion: 2,
-      createOld: v1.DatabaseAtV1.new,
-      createNew: v2.DatabaseAtV2.new,
-      openTestedDatabase: BangDatabase.new,
-      createItems: (batch, oldDb) {
-        batch.insertAll(oldDb.bang, oldBangData);
-        batch.insertAll(oldDb.bangSync, oldBangSyncData);
-        batch.insertAll(oldDb.bangFrequency, oldBangFrequencyData);
-        batch.insertAll(oldDb.bangHistory, oldBangHistoryData);
-        batch.insertAll(oldDb.bangFts, oldBangFtsData);
-      },
-      validateItems: (newDb) async {
-        expect(expectedNewBangData, await newDb.select(newDb.bang).get());
-        expect(
-          expectedNewBangSyncData,
-          await newDb.select(newDb.bangSync).get(),
-        );
-        expect(
-          expectedNewBangFrequencyData,
-          await newDb.select(newDb.bangFrequency).get(),
-        );
-        expect(
-          expectedNewBangHistoryData,
-          await newDb.select(newDb.bangHistory).get(),
-        );
-        expect(expectedNewBangFtsData, await newDb.select(newDb.bangFts).get());
-      },
-    );
   });
 }

@@ -27,6 +27,7 @@ import 'package:weblibre/features/user/domain/providers.dart';
 import 'package:weblibre/features/web_search/domain/controllers/search_controller.dart';
 import 'package:weblibre/features/web_search/presentation/open_in_new_tab.dart';
 import 'package:weblibre/features/web_search/presentation/screens/page_preview.dart';
+import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 import '../../test_harness.dart';
 
@@ -72,6 +73,8 @@ void main() {
           }),
         ],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: PagePreviewScreen(
             uri: Uri.parse(url),
             resolveOpenTarget: () => _testOpenTarget,
@@ -83,7 +86,8 @@ void main() {
 
     expect(find.text('Heading'), findsOneWidget);
     expect(find.text('Body copy'), findsOneWidget);
-    expect(find.text('Fabian'), findsOneWidget);
+    // The metadata row is one Text.rich, so the author is a span inside it.
+    expect(find.textContaining('Fabian', findRichText: true), findsOneWidget);
 
     await tester.tap(find.byTooltip('Open in browser'));
     await tester.pump();
