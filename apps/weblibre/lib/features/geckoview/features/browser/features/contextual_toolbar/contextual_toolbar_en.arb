@@ -67,14 +67,6 @@
     "description": "Item in the long-press menu of the toolbar duplicate-tab button: copy the current tab into a new isolated tab (with its own separate cookies and site data)."
   },
 
-  "contextualToolbar_bookmarkAdded": "Bookmark added",
-  "@contextualToolbar_bookmarkAdded": {
-    "description": "Confirmation after the current page was bookmarked from the toolbar."
-  },
-  "contextualToolbar_bookmarkRemoved": "Bookmark removed",
-  "@contextualToolbar_bookmarkRemoved": {
-    "description": "Confirmation after the current page's bookmark was removed from the toolbar."
-  },
   "contextualToolbar_fontSizeAutoAdjustmentHint": "Disable automatic font size in settings to adjust manually",
   "@contextualToolbar_fontSizeAutoAdjustmentHint": {
     "description": "Message when a text size toolbar button is tapped while automatic font size is on: it must be turned off in settings first."

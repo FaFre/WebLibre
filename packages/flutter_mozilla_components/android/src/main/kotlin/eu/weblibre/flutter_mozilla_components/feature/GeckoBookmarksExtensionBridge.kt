@@ -220,6 +220,8 @@ object GeckoBookmarksExtensionBridge : BundleEventListener {
             TYPE_SEPARATOR -> store.addSeparator(parentGuid, position)
             else -> store.addItem(parentGuid, url ?: "", title, position)
         }.getOrThrow()
+        // Before the read-back: the write happened even if reading it fails.
+        BookmarkChangeSignal.instance.onWrite()
 
         val node = store.getBookmark(newGuid).getOrNull()
         if (node == null) {
@@ -260,6 +262,7 @@ object GeckoBookmarksExtensionBridge : BundleEventListener {
             guid,
             BookmarkInfo(parentGuid = parentGuid, position = position, title = null, url = null),
         ).getOrThrow()
+        BookmarkChangeSignal.instance.onWrite()
 
         val node = store.getBookmark(guid).getOrNull()
         if (node == null) {
@@ -293,6 +296,7 @@ object GeckoBookmarksExtensionBridge : BundleEventListener {
             guid,
             BookmarkInfo(parentGuid = null, position = null, title = title, url = url),
         ).getOrThrow()
+        BookmarkChangeSignal.instance.onWrite()
 
         val node = store.getBookmark(guid).getOrNull()
         if (node == null) {
@@ -326,6 +330,9 @@ object GeckoBookmarksExtensionBridge : BundleEventListener {
             }
         }
         val deleted = store.deleteNode(guid).getOrThrow()
+        if (deleted) {
+            BookmarkChangeSignal.instance.onWrite()
+        }
         if (!deleted) {
             callback.sendError("Bookmark not found: $guid")
             return

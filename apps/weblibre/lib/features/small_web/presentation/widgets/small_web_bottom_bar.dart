@@ -21,12 +21,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmarks.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/page_bookmark.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/page_bookmark_actions.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 // What words does the wanderer whisper?
 const _incantations = [
@@ -151,7 +150,9 @@ final _random = Random();
 
 class SmallWebBottomBar extends HookConsumerWidget {
   final bool isLoading;
-  final Uri? currentTabUrl;
+
+  /// The tab Small Web shows, whose page the bookmark button saves.
+  final String? currentTabId;
   final String? currentTabTitle;
   final VoidCallback onDiscover;
   final VoidCallback onMenuTap;
@@ -160,7 +161,7 @@ class SmallWebBottomBar extends HookConsumerWidget {
   const SmallWebBottomBar({
     super.key,
     required this.isLoading,
-    required this.currentTabUrl,
+    required this.currentTabId,
     required this.currentTabTitle,
     required this.onDiscover,
     required this.onMenuTap,
@@ -172,19 +173,20 @@ class SmallWebBottomBar extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final label = useState(_incantations.first);
 
-    final tabUrl = currentTabUrl;
-    final bookmarkable = tabUrl != null;
-    // Answered by a storage lookup keyed on the URL, so this does not depend on
-    // the whole bookmark tree being resident in memory.
-    final bookmarkLookup = ref.watch(
-      bookmarkGuidsForUrlProvider(bookmarkable ? tabUrl : null),
-    );
-    final existingGuids = bookmarkLookup.value ?? const <String>[];
+    final tabUrl = ref.watch(pageBookmarkUrlProvider(currentTabId));
+    final bookmarked = ref.watch(pageBookmarkedProvider(currentTabId));
+    final isBookmarked = bookmarked ?? false;
 
-    // Until the lookup settles an existing bookmark is indistinguishable from
-    // none, and assuming none would let a quick tap add a second copy.
-    final canToggleBookmark = bookmarkable && bookmarkLookup.hasValue;
-    final isBookmarked = existingGuids.isNotEmpty;
+    // Not before the lookup settles ([pageBookmarked]).
+    final canToggleBookmark = tabUrl != null && bookmarked != null;
+
+    Future<void> toggleBookmark(Uri url) => togglePageBookmark(
+      ref.read,
+      rootNavigatorHost(context),
+      url: url,
+      title: currentTabTitle ?? url.host,
+      shownBookmarked: isBookmarked,
+    );
 
     return SizedBox(
       height: 56,
@@ -225,37 +227,7 @@ class SmallWebBottomBar extends HookConsumerWidget {
             tooltip: isBookmarked
                 ? l10n.smallWeb_removeBookmarkTooltip
                 : l10n.smallWeb_addBookmarkTooltip,
-            onPressed: !canToggleBookmark
-                ? null
-                : () async {
-                    if (isBookmarked) {
-                      for (final guid in existingGuids) {
-                        await ref
-                            .read(bookmarksRepositoryProvider.notifier)
-                            .delete(guid);
-                      }
-                      if (context.mounted) {
-                        ui_helper.showInfoMessage(
-                          context,
-                          l10n.smallWeb_bookmarkRemovedMessage,
-                        );
-                      }
-                    } else {
-                      await ref
-                          .read(bookmarksRepositoryProvider.notifier)
-                          .addBookmark(
-                            parentGuid: BookmarkRoot.mobile.id,
-                            url: tabUrl,
-                            title: currentTabTitle ?? tabUrl.host,
-                          );
-                      if (context.mounted) {
-                        ui_helper.showInfoMessage(
-                          context,
-                          l10n.smallWeb_bookmarkAddedMessage,
-                        );
-                      }
-                    }
-                  },
+            onPressed: !canToggleBookmark ? null : () => toggleBookmark(tabUrl),
           ),
           IconButton(
             icon: const Icon(Icons.close),

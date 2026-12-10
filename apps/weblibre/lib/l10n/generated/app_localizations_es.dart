@@ -2216,12 +2216,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Añadir o quitar un marcador de la página actual en un solo paso';
 
   @override
-  String get browserActions_bookmarkAddedMessage => 'Marcador añadido';
-
-  @override
-  String get browserActions_bookmarkRemovedMessage => 'Marcador quitado';
-
-  @override
   String get browserActions_gesturesEnabledMessage => 'Gestos activados';
 
   @override
@@ -2810,12 +2804,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bookmarks_tooltipEntryActions => 'Más acciones';
 
   @override
-  String get bookmarks_menuAddBookmarkHere => 'Añadir marcador aquí';
-
-  @override
-  String get bookmarks_menuAddSubfolderHere => 'Añadir subcarpeta aquí';
-
-  @override
   String get bookmarks_menuCollapseAll => 'Contraer todo';
 
   @override
@@ -2859,9 +2847,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bookmarks_actionMove => 'Mover';
-
-  @override
-  String get bookmarks_actionFlatten => 'Aplanar';
 
   @override
   String get bookmarks_actionAddSubfolder => 'Añadir subcarpeta';
@@ -2963,31 +2948,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bookmarks_sortDateAddedAsc => 'Más antiguos primero';
 
   @override
-  String get bookmarks_deleteBookmarkTitle => 'Eliminar marcador';
-
-  @override
-  String get bookmarks_deleteBookmarkContent =>
-      '¿Seguro que quieres eliminar este marcador?';
-
-  @override
   String get bookmarks_deleteFolderTitle => 'Eliminar carpeta';
-
-  @override
-  String get bookmarks_deleteFolderConfirmUnknown =>
-      '¿Seguro que quieres eliminar esta carpeta, con todos sus marcadores?';
-
-  @override
-  String bookmarks_deleteFolderConfirmCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          '¿Seguro que quieres eliminar esta carpeta y sus $count marcadores?',
-      one: '¿Seguro que quieres eliminar esta carpeta y su único marcador?',
-      zero: '¿Seguro que quieres eliminar esta carpeta?',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get bookmarks_importDialogTitle => 'Importar marcadores';
@@ -3022,9 +2983,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guardando marcadores…';
 
   @override
-  String get bookmarks_moveToFolderTitle => 'Mover a carpeta';
-
-  @override
   String get bookmarks_editBookmarkTitle => 'Editar marcador';
 
   @override
@@ -3046,7 +3004,458 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bookmarks_addToTop => 'Añadir al principio';
 
   @override
-  String get browser_actionSelect => 'Seleccionar';
+  String get bookmarks_rootMobile => 'Mobile Bookmarks';
+
+  @override
+  String get bookmarks_rootToolbar => 'Bookmarks Toolbar';
+
+  @override
+  String get bookmarks_rootMenu => 'Bookmarks Menu';
+
+  @override
+  String get bookmarks_rootOther => 'Other Bookmarks';
+
+  @override
+  String bookmarks_pickerTitleMove(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Move $count Items',
+      one: 'Move $count Item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_pickerConfirmMove => 'Move Here';
+
+  @override
+  String get bookmarks_pickerTitleSelect => 'Choose Folder';
+
+  @override
+  String get bookmarks_pickerConfirmSelect => 'Select';
+
+  @override
+  String get bookmarks_pickerTitleBookmarkAll => 'Save Tabs To';
+
+  @override
+  String get bookmarks_pickerConfirmBookmarkAll => 'Save Here';
+
+  @override
+  String get bookmarks_pickerTitleShowInModule => 'Folder to Show';
+
+  @override
+  String get bookmarks_pickerConfirmShowInModule => 'Show This Folder';
+
+  @override
+  String get bookmarks_pickerUp => 'Up one level';
+
+  @override
+  String get bookmarks_pickerNoSubfolders => 'No folders in here';
+
+  @override
+  String get bookmarks_pickerRootHint =>
+      'Open one of these folders to choose it. Nothing can be saved at the top level.';
+
+  @override
+  String get bookmarks_pickerFolderGone =>
+      'The folder you were in no longer exists. This is the nearest one left.';
+
+  @override
+  String get bookmarks_newFolderTitle => 'New Folder';
+
+  @override
+  String get bookmarks_newFolderCreatedImmediately =>
+      'The folder is created right away and stays even if you cancel.';
+
+  @override
+  String get bookmarks_newFolderCreate => 'Create';
+
+  @override
+  String get bookmarks_newFolderFailed => 'Couldn\'t create the folder';
+
+  @override
+  String get bookmarks_destinationMissing => 'That folder no longer exists';
+
+  @override
+  String get bookmarks_destinationRoot =>
+      'Nothing can be saved at the top level. Choose a folder.';
+
+  @override
+  String get bookmarks_destinationInsideMoved =>
+      'A folder can\'t be moved into itself';
+
+  @override
+  String get bookmarks_moveFailed => 'Couldn\'t move the bookmarks';
+
+  @override
+  String bookmarks_movedPartialCount(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Moved $done of $total items',
+      one: 'Moved $done of $total item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_deletedPartialCount(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Deleted $done of $total items',
+      one: 'Deleted $done of $total item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_addedItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved $count bookmarks',
+      one: 'Saved $count bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_addedPartialCount(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Saved $done of $total bookmarks',
+      one: 'Saved $done of $total bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_copiesRemoveTitle => 'Remove Which Bookmark?';
+
+  @override
+  String get bookmarks_copiesEditTitle => 'Edit Which Bookmark?';
+
+  @override
+  String get bookmarks_copyFolderUnknown => 'Folder unknown';
+
+  @override
+  String get bookmarks_chosenCopyGone =>
+      'The bookmark you chose was changed or removed in the meantime';
+
+  @override
+  String get bookmarks_pageAlreadyBookmarked =>
+      'This page is already bookmarked';
+
+  @override
+  String get bookmarks_pageNoLongerBookmarked =>
+      'This page is no longer bookmarked';
+
+  @override
+  String bookmarks_copiesSavedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This page is saved $count times.',
+      one: 'This page is saved $count time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_copiesRemoveAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Remove All $count',
+      one: 'Remove All $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_copiesRemoveAllTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Remove all $count bookmarks?',
+      one: 'Remove $count bookmark?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_copiesRemoveAllContent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'All $count bookmarks of this page are removed, from every folder they are in. You can undo this.',
+      one: '$count bookmark of this page is removed. You can undo this.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_removedPageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Removed $count bookmarks',
+      one: 'Removed $count bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_savedInFolder(String folder) {
+    return 'Saved in $folder';
+  }
+
+  @override
+  String bookmarks_deletedBookmarksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookmarks deleted',
+      one: '$count bookmark deleted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_deleteFailed => 'Couldn\'t delete';
+
+  @override
+  String bookmarks_restoredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookmarks restored',
+      one: '$count bookmark restored',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_restoredPartialCount(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Restored $done of $total bookmarks',
+      one: 'Restored $done of $total bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_restoredSomeToMobile(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Restored. $count bookmarks went to Mobile Bookmarks because their folders are gone.',
+      one:
+          'Restored. $count bookmark went to Mobile Bookmarks because the original folder is gone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_deleteItemsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count Items?',
+      one: 'Delete $count Item?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_deleteFolderContent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The folder and everything in it are deleted. It holds $count bookmarks right now. This can\'t be undone.',
+      one:
+          'The folder and everything in it are deleted. It holds $count bookmark right now. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_deleteItemsContent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The selected items and everything in the folders among them are deleted. That is $count bookmarks right now. This can\'t be undone.',
+      one:
+          'The selected items and everything in the folders among them are deleted. That is $count bookmark right now. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_deleteFolderContentNoCount =>
+      'The folder and everything in it are deleted. This can\'t be undone.';
+
+  @override
+  String get bookmarks_deleteItemsContentNoCount =>
+      'The selected items and everything in the folders among them are deleted. This can\'t be undone.';
+
+  @override
+  String get bookmarks_actionMoveContentsUp => 'Move Contents Up';
+
+  @override
+  String bookmarks_movedUpCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Moved $count items up',
+      one: 'Moved $count item up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_movedUpNothing => 'The folder was already empty';
+
+  @override
+  String bookmarks_movedUpPartialCount(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Moved $done of $total items up',
+      one: 'Moved $done of $total item up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_actionDeleteFolder => 'Delete Folder';
+
+  @override
+  String get bookmarks_folderDeleted => 'Folder deleted';
+
+  @override
+  String get bookmarks_tooltipSelectAll => 'Select all';
+
+  @override
+  String get bookmarks_actionOpenInPrivateTab => 'Open in Private Tab';
+
+  @override
+  String get bookmarks_actionOpenInPrivateTabs => 'Open in Private Tabs';
+
+  @override
+  String bookmarks_openedPrivateTabsInBackground(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Opened $count private tabs in background',
+      one: 'Opened $count private tab in background',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_actionCopyLink => 'Copy Link';
+
+  @override
+  String get bookmarks_actionCopyLinks => 'Copy Links';
+
+  @override
+  String get bookmarks_actionOpenAll => 'Open All';
+
+  @override
+  String bookmarks_openAllConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Open $count tabs?',
+      one: 'Open $count tab?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_openAllConfirmContent =>
+      'Every bookmark in this folder and its subfolders opens in a new tab in the background.';
+
+  @override
+  String get bookmarks_openSelectedConfirmContent =>
+      'Every selected bookmark opens in a new tab in the background.';
+
+  @override
+  String get bookmarks_openSelectedPrivateConfirmContent =>
+      'Every selected bookmark opens in a new private tab in the background.';
+
+  @override
+  String get bookmarks_folderHasNoBookmarks =>
+      'There are no bookmarks in this folder';
+
+  @override
+  String get bookmarks_addBookmark => 'Bookmark';
+
+  @override
+  String get bookmarks_addFolder => 'Folder';
+
+  @override
+  String get bookmarks_moduleEmptyFolder => 'This folder is empty';
+
+  @override
+  String get bookmarks_moduleFolderGone =>
+      'The folder shown here no longer exists';
+
+  @override
+  String get bookmarks_moduleChooseFolder => 'Choose Folder';
+
+  @override
+  String bookmarks_moduleUp(String folder) {
+    return 'Back to $folder';
+  }
+
+  @override
+  String get bookmarks_alreadyInFolder => 'Already in that folder';
+
+  @override
+  String get bookmarks_saveFailed => 'Couldn\'t save the bookmark';
+
+  @override
+  String get bookmarks_saveFolderFailed => 'Couldn\'t save the folder';
+
+  @override
+  String bookmarks_savedInBuiltInFolder(String folder) {
+    String _temp0 = intl.Intl.selectLogic(folder, {
+      'mobile': 'Saved in Mobile Bookmarks',
+      'toolbar': 'Saved in Bookmarks Toolbar',
+      'menu': 'Saved in Bookmarks Menu',
+      'unfiled': 'Saved in Other Bookmarks',
+      'unnamed': 'Saved in an unnamed folder',
+      'other': 'Saved',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String bookmarks_moduleUpBuiltInFolder(String folder) {
+    String _temp0 = intl.Intl.selectLogic(folder, {
+      'mobile': 'Back to Mobile Bookmarks',
+      'toolbar': 'Back to Bookmarks Toolbar',
+      'menu': 'Back to Bookmarks Menu',
+      'unfiled': 'Back to Other Bookmarks',
+      'unnamed': 'Back to the unnamed folder',
+      'other': 'Back',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get bookmarks_addTargetsMobile => 'Adds to Mobile Bookmarks';
 
   @override
   String get browser_actionInstall => 'Instalar';
@@ -3068,6 +3477,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get browser_bookmarkAllDetailedSubtitle =>
       'Revisar y editar cada marcador por separado';
+
+  @override
+  String get browser_bookmarkAllFailed => 'Couldn\'t bookmark the tabs';
 
   @override
   String get browser_clearSiteDataTitle => 'Borrar datos del sitio';
@@ -3139,9 +3551,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get browser_qrCodeTitle => 'Compartir código QR';
-
-  @override
-  String get browser_selectFolderTitle => 'Seleccionar carpeta';
 
   @override
   String get browser_tabTreeCurrentTabNotInTree =>
@@ -3349,17 +3758,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get browser_menuDeleteContainer => 'Eliminar contenedor';
-
-  @override
-  String browser_bookmarksAddedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Se añadieron $count marcadores',
-      one: 'Se añadió 1 marcador',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get browser_containerDataClearedSuccess =>
@@ -4609,6 +5007,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get browser_tabKeptAwakeLabel => 'Mantenida activa';
 
   @override
+  String get browser_menuEditBookmark => 'Edit Bookmark';
+
+  @override
   String get contextualToolbar_tooltipHome => 'Inicio';
 
   @override
@@ -4658,12 +5059,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get contextualToolbar_actionCloneAsIsolated => 'Clonar como aislada';
-
-  @override
-  String get contextualToolbar_bookmarkAdded => 'Marcador añadido';
-
-  @override
-  String get contextualToolbar_bookmarkRemoved => 'Marcador quitado';
 
   @override
   String get contextualToolbar_fontSizeAutoAdjustmentHint =>
@@ -5251,6 +5646,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get menu_itemSplitView => 'Dividir';
+
+  @override
+  String get menu_itemEditBookmark => 'Edit Bookmark';
 
   @override
   String get contextmenu_openInNewTab => 'Abrir en una pestaña nueva';
@@ -6360,6 +6758,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String search_deletedFromHistory(String site) {
     return 'Se eliminó $site del historial';
   }
+
+  @override
+  String get search_moduleLabelBookmarkFolder => 'Bookmark Folder';
 
   @override
   String get splitView_title => 'Vista dividida';
@@ -13597,12 +13998,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get smallWeb_addBookmarkTooltip => 'Añadir marcador';
-
-  @override
-  String get smallWeb_bookmarkRemovedMessage => 'Marcador quitado';
-
-  @override
-  String get smallWeb_bookmarkAddedMessage => 'Marcador añadido';
 
   @override
   String get smallWeb_exitTooltip => 'Salir de Small Web';

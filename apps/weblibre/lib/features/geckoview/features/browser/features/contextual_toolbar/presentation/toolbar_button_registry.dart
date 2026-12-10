@@ -35,8 +35,10 @@ import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.da
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/web_extensions_state.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmarks.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/page_bookmark.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/page_bookmark_actions.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/remove_page_bookmark.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/font_size_constants.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/contextual_toolbar/data/providers/toolbar_button_configs.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/contextual_toolbar/domain/entities/toolbar_button_id.dart';
@@ -908,20 +910,15 @@ class _BookmarkToolbarButton extends HookConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final menuController = useMemoized(MenuController.new);
 
-    final tabUrl = scope.tabState?.url;
-    final bookmarkable = tabUrl != null && !scope.isPreview;
+    final tabId = scope.isPreview ? null : scope.selectedTabId;
+    final pageUrl = ref.watch(pageBookmarkUrlProvider(tabId));
+    final bookmarked = ref.watch(pageBookmarkedProvider(tabId));
+    final isBookmarked = bookmarked ?? false;
 
-    // Answered by a storage lookup keyed on the URL, so this does not depend on
-    // the whole bookmark tree being resident in memory.
-    final bookmarkLookup = ref.watch(
-      bookmarkGuidsForUrlProvider(bookmarkable ? tabUrl : null),
-    );
-    final existingGuids = bookmarkLookup.value ?? const <String>[];
-
-    // Until the lookup settles an existing bookmark is indistinguishable from
-    // none, and assuming none would let a quick tap add a second copy.
-    final canToggleBookmark = bookmarkable && bookmarkLookup.hasValue;
-    final isBookmarked = existingGuids.isNotEmpty;
+    // Not before the lookup settles ([pageBookmarked]). The new bookmark is
+    // named after the tab, so its state has to be there too.
+    final canToggleBookmark =
+        pageUrl != null && bookmarked != null && scope.tabState != null;
 
     return MenuAnchor(
       controller: menuController,
@@ -930,19 +927,11 @@ class _BookmarkToolbarButton extends HookConsumerWidget {
         if (isBookmarked)
           MenuItemButton(
             leadingIcon: const Icon(MdiIcons.bookmarkRemove),
-            onPressed: () async {
-              for (final guid in existingGuids) {
-                await ref
-                    .read(bookmarksRepositoryProvider.notifier)
-                    .delete(guid);
-              }
-              if (context.mounted) {
-                ui_helper.showInfoMessage(
-                  context,
-                  l10n.contextualToolbar_bookmarkRemoved,
-                );
-              }
-            },
+            onPressed: () => removePageBookmark(
+              ref.read,
+              rootNavigatorHost(context),
+              pageUrl!,
+            ),
             child: Text(l10n.contextualToolbar_actionRemoveBookmark),
           )
         else
@@ -950,22 +939,12 @@ class _BookmarkToolbarButton extends HookConsumerWidget {
             leadingIcon: const Icon(MdiIcons.bookmarkPlus),
             onPressed: !canToggleBookmark
                 ? null
-                : () async {
-                    await ref
-                        .read(bookmarksRepositoryProvider.notifier)
-                        .addBookmark(
-                          parentGuid: BookmarkRoot.mobile.id,
-                          url: tabUrl,
-                          title: scope.tabState!.titleOrAuthority,
-                        );
-
-                    if (context.mounted) {
-                      ui_helper.showInfoMessage(
-                        context,
-                        l10n.contextualToolbar_bookmarkAdded,
-                      );
-                    }
-                  },
+                : () => quickAddPageBookmark(
+                    ref.read,
+                    rootNavigatorHost(context),
+                    url: pageUrl,
+                    title: scope.tabState!.titleOrAuthority,
+                  ),
             child: Text(l10n.contextualToolbar_actionAddBookmark),
           ),
       ],
@@ -992,7 +971,7 @@ class _BookmarkToolbarButton extends HookConsumerWidget {
   }
 }
 
-class _BookmarkToggleToolbarButton extends ConsumerWidget {
+class _BookmarkToggleToolbarButton extends HookConsumerWidget {
   final ContextualToolbarScope scope;
 
   const _BookmarkToggleToolbarButton({required this.scope});
@@ -1000,19 +979,15 @@ class _BookmarkToggleToolbarButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final tabUrl = scope.tabState?.url;
-    final bookmarkable = tabUrl != null && !scope.isPreview;
-    // Answered by a storage lookup keyed on the URL, so this does not depend on
-    // the whole bookmark tree being resident in memory.
-    final bookmarkLookup = ref.watch(
-      bookmarkGuidsForUrlProvider(bookmarkable ? tabUrl : null),
-    );
-    final existingGuids = bookmarkLookup.value ?? const <String>[];
+    final tabId = scope.isPreview ? null : scope.selectedTabId;
+    final pageUrl = ref.watch(pageBookmarkUrlProvider(tabId));
+    final bookmarked = ref.watch(pageBookmarkedProvider(tabId));
+    final isBookmarked = bookmarked ?? false;
 
-    // Until the lookup settles an existing bookmark is indistinguishable from
-    // none, and assuming none would let a quick tap add a second copy.
-    final canToggleBookmark = bookmarkable && bookmarkLookup.hasValue;
-    final isBookmarked = existingGuids.isNotEmpty;
+    // Not before the lookup settles ([pageBookmarked]). The new bookmark is
+    // named after the tab, so its state has to be there too.
+    final canToggleBookmark =
+        pageUrl != null && bookmarked != null && scope.tabState != null;
 
     return IconButton(
       tooltip: isBookmarked
@@ -1022,39 +997,13 @@ class _BookmarkToggleToolbarButton extends ConsumerWidget {
           ? () {}
           : !canToggleBookmark
           ? null
-          : () async {
-              if (isBookmarked) {
-                for (final guid in existingGuids) {
-                  await ref
-                      .read(bookmarksRepositoryProvider.notifier)
-                      .delete(guid);
-                }
-
-                if (context.mounted) {
-                  ui_helper.showInfoMessage(
-                    context,
-                    l10n.contextualToolbar_bookmarkRemoved,
-                  );
-                }
-
-                return;
-              }
-
-              await ref
-                  .read(bookmarksRepositoryProvider.notifier)
-                  .addBookmark(
-                    parentGuid: BookmarkRoot.mobile.id,
-                    url: tabUrl,
-                    title: scope.tabState!.titleOrAuthority,
-                  );
-
-              if (context.mounted) {
-                ui_helper.showInfoMessage(
-                  context,
-                  l10n.contextualToolbar_bookmarkAdded,
-                );
-              }
-            },
+          : () => togglePageBookmark(
+              ref.read,
+              rootNavigatorHost(context),
+              url: pageUrl,
+              title: scope.tabState!.titleOrAuthority,
+              shownBookmarked: isBookmarked,
+            ),
       onLongPress: scope.isPreview
           ? null
           : () async {

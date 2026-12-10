@@ -203,7 +203,7 @@ class _$BookmarkFolderCWProxyImpl implements _$BookmarkFolderCWProxy {
     Object? dateAdded = const $CopyWithPlaceholder(),
     Object? children = const $CopyWithPlaceholder(),
   }) {
-    return BookmarkFolder._(
+    return BookmarkFolder(
       guid: guid == const $CopyWithPlaceholder() || guid == null
           ? _value.guid
           // ignore: cast_nullable_to_non_nullable

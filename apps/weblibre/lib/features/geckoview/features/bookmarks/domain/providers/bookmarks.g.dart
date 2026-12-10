@@ -8,58 +8,124 @@ part of 'bookmarks.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Saved pages matching [query], at most [limit], in storage's ranking.
+///
+/// One provider per query, so each screen searching bookmarks keeps its own
+/// and nothing is shared between them. A search that finishes after the user
+/// typed on lands in a provider nobody watches any more, so a slow early
+/// query can never overwrite the results of a later one. Reruns whenever
+/// bookmarks change, sync and extension writes included.
 
-@ProviderFor(BookmarkSearchResults)
-final bookmarkSearchResultsProvider = BookmarkSearchResultsProvider._();
+@ProviderFor(bookmarkSearch)
+final bookmarkSearchProvider = BookmarkSearchFamily._();
 
-final class BookmarkSearchResultsProvider
-    extends $NotifierProvider<BookmarkSearchResults, List<BookmarkEntry>> {
-  BookmarkSearchResultsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'bookmarkSearchResultsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+/// Saved pages matching [query], at most [limit], in storage's ranking.
+///
+/// One provider per query, so each screen searching bookmarks keeps its own
+/// and nothing is shared between them. A search that finishes after the user
+/// typed on lands in a provider nobody watches any more, so a slow early
+/// query can never overwrite the results of a later one. Reruns whenever
+/// bookmarks change, sync and extension writes included.
+
+final class BookmarkSearchProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<BookmarkEntry>>,
+          List<BookmarkEntry>,
+          FutureOr<List<BookmarkEntry>>
+        >
+    with
+        $FutureModifier<List<BookmarkEntry>>,
+        $FutureProvider<List<BookmarkEntry>> {
+  /// Saved pages matching [query], at most [limit], in storage's ranking.
+  ///
+  /// One provider per query, so each screen searching bookmarks keeps its own
+  /// and nothing is shared between them. A search that finishes after the user
+  /// typed on lands in a provider nobody watches any more, so a slow early
+  /// query can never overwrite the results of a later one. Reruns whenever
+  /// bookmarks change, sync and extension writes included.
+  BookmarkSearchProvider._({
+    required BookmarkSearchFamily super.from,
+    required (String, {int limit}) super.argument,
+  }) : super(
+         retry: _retryInterruptedSearch,
+         name: r'bookmarkSearchProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
-  String debugGetCreateSourceHash() => _$bookmarkSearchResultsHash();
+  String debugGetCreateSourceHash() => _$bookmarkSearchHash();
+
+  @override
+  String toString() {
+    return r'bookmarkSearchProvider'
+        ''
+        '$argument';
+  }
 
   @$internal
   @override
-  BookmarkSearchResults create() => BookmarkSearchResults();
+  $FutureProviderElement<List<BookmarkEntry>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(List<BookmarkEntry> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<List<BookmarkEntry>>(value),
-    );
+  @override
+  FutureOr<List<BookmarkEntry>> create(Ref ref) {
+    final argument = this.argument as (String, {int limit});
+    return bookmarkSearch(ref, argument.$1, limit: argument.limit);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookmarkSearchProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
-String _$bookmarkSearchResultsHash() =>
-    r'f70bc4375730fc3ef9dce81b1af1da769338aaae';
+String _$bookmarkSearchHash() => r'f3fc6cdee30a2423de3d5f728c167dc1e2b29473';
 
-abstract class _$BookmarkSearchResults extends $Notifier<List<BookmarkEntry>> {
-  List<BookmarkEntry> build();
-  @$mustCallSuper
+/// Saved pages matching [query], at most [limit], in storage's ranking.
+///
+/// One provider per query, so each screen searching bookmarks keeps its own
+/// and nothing is shared between them. A search that finishes after the user
+/// typed on lands in a provider nobody watches any more, so a slow early
+/// query can never overwrite the results of a later one. Reruns whenever
+/// bookmarks change, sync and extension writes included.
+
+final class BookmarkSearchFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<BookmarkEntry>>,
+          (String, {int limit})
+        > {
+  BookmarkSearchFamily._()
+    : super(
+        retry: _retryInterruptedSearch,
+        name: r'bookmarkSearchProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Saved pages matching [query], at most [limit], in storage's ranking.
+  ///
+  /// One provider per query, so each screen searching bookmarks keeps its own
+  /// and nothing is shared between them. A search that finishes after the user
+  /// typed on lands in a provider nobody watches any more, so a slow early
+  /// query can never overwrite the results of a later one. Reruns whenever
+  /// bookmarks change, sync and extension writes included.
+
+  BookmarkSearchProvider call(String query, {int limit = 10}) =>
+      BookmarkSearchProvider._(argument: (query, limit: limit), from: this);
+
   @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<List<BookmarkEntry>, List<BookmarkEntry>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<List<BookmarkEntry>, List<BookmarkEntry>>,
-              List<BookmarkEntry>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
+  String toString() => r'bookmarkSearchProvider';
 }
 
 /// A single folder with its direct children.
@@ -164,6 +230,113 @@ final class BookmarkFolderFamily extends $Family
 
   @override
   String toString() => r'bookmarkFolderProvider';
+}
+
+/// The folders from the invisible root down to [guid], [guid] included, or
+/// null once [guid] or an ancestor no longer exists.
+///
+/// For breadcrumbs and paths: one lookup per level, no children. Reloads with
+/// every change, so a folder that sync moves or deletes shows up here.
+
+@ProviderFor(bookmarkFolderPath)
+final bookmarkFolderPathProvider = BookmarkFolderPathFamily._();
+
+/// The folders from the invisible root down to [guid], [guid] included, or
+/// null once [guid] or an ancestor no longer exists.
+///
+/// For breadcrumbs and paths: one lookup per level, no children. Reloads with
+/// every change, so a folder that sync moves or deletes shows up here.
+
+final class BookmarkFolderPathProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<BookmarkFolder>?>,
+          List<BookmarkFolder>?,
+          FutureOr<List<BookmarkFolder>?>
+        >
+    with
+        $FutureModifier<List<BookmarkFolder>?>,
+        $FutureProvider<List<BookmarkFolder>?> {
+  /// The folders from the invisible root down to [guid], [guid] included, or
+  /// null once [guid] or an ancestor no longer exists.
+  ///
+  /// For breadcrumbs and paths: one lookup per level, no children. Reloads with
+  /// every change, so a folder that sync moves or deletes shows up here.
+  BookmarkFolderPathProvider._({
+    required BookmarkFolderPathFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'bookmarkFolderPathProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$bookmarkFolderPathHash();
+
+  @override
+  String toString() {
+    return r'bookmarkFolderPathProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<BookmarkFolder>?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<BookmarkFolder>?> create(Ref ref) {
+    final argument = this.argument as String;
+    return bookmarkFolderPath(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BookmarkFolderPathProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$bookmarkFolderPathHash() =>
+    r'f4c02c14431717afe4ed4a2da6d2d91dcdab0173';
+
+/// The folders from the invisible root down to [guid], [guid] included, or
+/// null once [guid] or an ancestor no longer exists.
+///
+/// For breadcrumbs and paths: one lookup per level, no children. Reloads with
+/// every change, so a folder that sync moves or deletes shows up here.
+
+final class BookmarkFolderPathFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<BookmarkFolder>?>, String> {
+  BookmarkFolderPathFamily._()
+    : super(
+        retry: null,
+        name: r'bookmarkFolderPathProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The folders from the invisible root down to [guid], [guid] included, or
+  /// null once [guid] or an ancestor no longer exists.
+  ///
+  /// For breadcrumbs and paths: one lookup per level, no children. Reloads with
+  /// every change, so a folder that sync moves or deletes shows up here.
+
+  BookmarkFolderPathProvider call(String guid) =>
+      BookmarkFolderPathProvider._(argument: guid, from: this);
+
+  @override
+  String toString() => r'bookmarkFolderPathProvider';
 }
 
 /// The folder shown by the bookmark list, with the roots the user asked to

@@ -1,6 +1,5 @@
 {
   "@@locale": "id",
-  "browser_actionSelect": "Pilih",
   "browser_actionInstall": "Pasang",
   "browser_bookmarkAllTitle": "Markahi Semua Tab",
   "browser_bookmarkAllFastTitle": "Cepat",
@@ -26,7 +25,6 @@
   "browser_keepTabTitle": "Pertahankan tab?",
   "browser_keepTabContent": "Pertahankan atau buang tab ini?",
   "browser_qrCodeTitle": "Bagikan Kode QR",
-  "browser_selectFolderTitle": "Pilih folder",
   "browser_tabTreeCurrentTabNotInTree": "Tab saat ini bukan bagian dari pohon ini",
   "browser_menuManageExtensions": "Kelola ekstensi",
   "browser_menuAddRegularTab": "Tambah Tab Biasa",
@@ -88,7 +86,6 @@
   "browser_menuClearContainerData": "Hapus Data Kontainer",
   "browser_menuEditContainer": "Edit Kontainer…",
   "browser_menuDeleteContainer": "Hapus Kontainer",
-  "browser_bookmarksAddedCount": "{count, plural, =1{1 markah ditambahkan} other{{count} markah ditambahkan}}",
   "browser_containerDataClearedSuccess": "Data kontainer berhasil dihapus",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, =1{Data kontainer dihapus. 1 tab ditutup.} other{Data kontainer dihapus. {count} tab ditutup.}}",
   "browser_errorClearingData": "Galat saat menghapus data: {error}",

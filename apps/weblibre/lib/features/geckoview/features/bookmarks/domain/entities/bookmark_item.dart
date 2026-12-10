@@ -119,7 +119,7 @@ class BookmarkEntry extends BookmarkItem with FastEquatable {
   ];
 }
 
-@CopyWith(constructor: '_')
+@CopyWith()
 @JsonSerializable()
 class BookmarkFolder extends BookmarkItem with FastEquatable {
   @override
@@ -135,16 +135,9 @@ class BookmarkFolder extends BookmarkItem with FastEquatable {
 
   final List<BookmarkItem>? children;
 
+  /// [title] is the stored one. A built-in root's name is translated where it
+  /// is shown (`BookmarkFolderL10n.displayTitle`), never written in here.
   BookmarkFolder({
-    required this.guid,
-    required this.parentGuid,
-    required String title,
-    required this.position,
-    required this.dateAdded,
-    required this.children,
-  }) : title = bookmarkRootDisplayNames[guid] ?? title;
-
-  BookmarkFolder._({
     required this.guid,
     required this.parentGuid,
     required this.title,

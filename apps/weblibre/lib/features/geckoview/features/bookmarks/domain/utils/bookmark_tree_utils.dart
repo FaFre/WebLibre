@@ -25,16 +25,22 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/b
 ///
 /// Only the level being displayed is sorted; descendants are not loaded, so
 /// there is nothing deeper to order. Root-level built-in folders are kept
-/// pinned in their canonical order ahead of everything else.
+/// pinned in their canonical order ahead of everything else. [titleOf] gives
+/// the title each item is shown with, which titles sort by.
 List<BookmarkItem> sortBookmarkChildren(
   List<BookmarkItem> children,
   BookmarkSortType sortType, {
   bool isRoot = false,
+  BookmarkTitleOf? titleOf,
 }) {
   if (sortType == BookmarkSortType.manual) return children;
 
+  int compare(BookmarkItem a, BookmarkItem b) => titleOf == null
+      ? compareBookmarkItems(a, b, sortType)
+      : compareBookmarkItems(a, b, sortType, titleOf: titleOf);
+
   if (!isRoot) {
-    return [...children]..sort((a, b) => compareBookmarkItems(a, b, sortType));
+    return [...children]..sort(compare);
   }
 
   final rootFolders = <BookmarkItem>[];
@@ -46,7 +52,7 @@ List<BookmarkItem> sortBookmarkChildren(
       rest.add(child);
     }
   }
-  rest.sort((a, b) => compareBookmarkItems(a, b, sortType));
+  rest.sort(compare);
 
   return [...rootFolders, ...rest];
 }
@@ -111,11 +117,12 @@ Set<String> normalizeSelection(List<BookmarkRow> rows, Set<String> selected) {
   return result;
 }
 
-/// Whether a folder can be flattened (non-root and has a parent).
+/// Whether a folder's contents can be moved up into its parent: it is not a
+/// built-in folder and has a parent.
 ///
 /// Whether it actually holds anything is left to the repository, which reads
 /// the folder's children at the moment of the operation rather than relying on
 /// what the list happens to have loaded.
-bool canFlattenFolder(BookmarkFolder folder) {
+bool canMoveContentsUp(BookmarkFolder folder) {
   return folder.parentGuid != null && !bookmarkRootIds.contains(folder.guid);
 }

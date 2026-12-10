@@ -42,7 +42,8 @@ import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.da
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/page_bookmark.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/page_bookmark_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/font_size_constants.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/sheet.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/tab_list_scope.dart';
@@ -944,71 +945,45 @@ class BrowserActionDispatcher extends _$BrowserActionDispatcher {
   }
 
   /// Opens the bookmark editor for the page, so the user picks the name and
-  /// folder: the page's existing bookmark when it has one, otherwise a new one
-  /// filled in like the menu's "Add bookmark". Repeating it never removes or
-  /// duplicates anything.
+  /// folder: the page's existing bookmark when it has one (the one picked when
+  /// it has several), otherwise a new one filled in like the menu's "Add
+  /// bookmark". Repeating it never removes or duplicates anything.
   Future<void> _openBookmarkEditor(String tabId) async {
     // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     final tabState = ref.read(tabStateProvider(tabId));
+    // Before the page's address: for a tab that is gone, that would open the
+    // tab database for nothing (`sandboxSourceUriForTab`).
     if (tabState == null) return;
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
+    final url = ref.read(pageBookmarkUrlProvider(tabId));
+    if (url == null) return;
 
-    final bookmarkUrl =
-        // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
-        ref.read(sandboxSourceUriForTabProvider(tabId: tabId)) ?? tabState.url;
-
-    final existing = await ref
-        .read(bookmarksRepositoryProvider.notifier)
-        .firstBookmarkForUrl(bookmarkUrl);
-    if (!ref.mounted) return;
-
-    await _pushLocation(
-      existing != null
-          ? BookmarkEntryEditRoute(
-              bookmarkEntry: jsonEncode(existing.toJson()),
-            ).location
-          : BookmarkEntryAddRoute(
-              bookmarkInfo: jsonEncode(
-                BookmarkInfo(
-                  title: tabState.titleOrAuthority,
-                  url: bookmarkUrl.toString(),
-                ).encode(),
-              ),
-            ).location,
+    await openPageBookmarkEditor(
+      ref.read,
+      _navigatorContext,
+      url: url,
+      title: tabState.titleOrAuthority,
     );
   }
 
   /// Adds the current page to bookmarks, or removes it if already bookmarked,
-  /// mirroring the contextual toolbar's bookmark toggle button.
+  /// as the contextual toolbar's bookmark toggle button does
+  /// ([togglePageBookmark]).
   Future<void> _toggleBookmark(String tabId) async {
     // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
     final tabState = ref.read(tabStateProvider(tabId));
+    // Before the page's address: for a tab that is gone, that would open the
+    // tab database for nothing (`sandboxSourceUriForTab`).
     if (tabState == null) return;
+    // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
+    final url = ref.read(pageBookmarkUrlProvider(tabId));
+    if (url == null) return;
 
-    final bookmarkUrl =
-        // ignore: riverpod_lint/only_use_keep_alive_inside_keep_alive
-        ref.read(sandboxSourceUriForTabProvider(tabId: tabId)) ?? tabState.url;
-
-    final repository = ref.read(bookmarksRepositoryProvider.notifier);
-    final existingGuids = await repository.bookmarkGuidsForUrl(bookmarkUrl);
-    final added = existingGuids.isEmpty;
-    if (added) {
-      await repository.addBookmark(
-        parentGuid: BookmarkRoot.mobile.id,
-        url: bookmarkUrl,
-        title: tabState.titleOrAuthority,
-      );
-    } else {
-      for (final guid in existingGuids) {
-        await repository.delete(guid);
-      }
-    }
-
-    // A gesture or key press leaves nothing on screen to show the change, so
-    // say what happened, as the toolbar button does.
-    await _showFeedback(
-      added
-          ? BrowserActionFeedback.bookmarkAdded
-          : BrowserActionFeedback.bookmarkRemoved,
+    await togglePageBookmark(
+      ref.read,
+      _navigatorContext,
+      url: url,
+      title: tabState.titleOrAuthority,
     );
   }
 

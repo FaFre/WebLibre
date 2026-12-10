@@ -30,11 +30,14 @@ import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_write_result.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/last_filed_folder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/select_bookmark_folder_dialog.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_write_result_l10n.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/bookmark_all_dialog.dart';
-import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/select_folder_dialog.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/close_tab_helper.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/container_freeze_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_close_confirmation.dart';
@@ -613,25 +616,44 @@ Future<void> _bookmarkAllTabs(
 
   if (choice == BookmarkAllChoice.fast) {
     if (!context.mounted) return;
-    final folderGuid = await showSelectFolderDialog(context);
-    if (folderGuid == null) return;
-
     final repository = ref.read(bookmarksRepositoryProvider.notifier);
-    for (final tab in tabData) {
-      if (tab.url != null) {
-        await repository.addBookmark(
-          parentGuid: folderGuid,
-          url: tab.url!,
-          title: tab.title ?? tab.url.toString(),
+    final lastFiled = ref.read(lastFiledBookmarkFolderProvider.notifier);
+    final entries = [
+      for (final tab in tabData)
+        if (tab.url case final url?)
+          (url: url, title: tab.title ?? url.toString()),
+    ];
+
+    final ({String folderGuid, BookmarkBatchResult result})? picked;
+    try {
+      picked = await pickBookmarkFolderAndWrite(
+        context,
+        purpose: BookmarkFolderPickerPurpose.bookmarkAll,
+        write: (folderGuid) =>
+            repository.addBookmarks(parentGuid: folderGuid, entries: entries),
+      );
+    } catch (e, s) {
+      // The destination check itself failed (a refusal is said by the
+      // picker); a bookmark that failed to save is counted in the result.
+      logger.e('Bookmarking all tabs failed', error: e, stackTrace: s);
+      if (context.mounted) {
+        ui_helper.showErrorMessage(
+          context,
+          AppLocalizations.of(context).browser_bookmarkAllFailed,
         );
       }
+      return;
     }
+    if (picked == null) return;
+    final (:folderGuid, :result) = picked;
+    if (result.done > 0) lastFiled.remember(folderGuid);
 
     if (context.mounted) {
-      final l10n = AppLocalizations.of(context);
-      ui_helper.showInfoMessage(
+      final outcome = result.describeAdd(AppLocalizations.of(context));
+      ui_helper.showOutcomeMessage(
         context,
-        l10n.browser_bookmarksAddedCount(tabData.length),
+        outcome.text,
+        failed: outcome.failed,
       );
     }
   } else {

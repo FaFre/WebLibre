@@ -52,6 +52,12 @@ class UriBreadcrumb extends StatelessWidget {
 
   final void Function()? onTooltipTriggered;
 
+  /// What shows the full-address tooltip on touch; null keeps [Tooltip]'s
+  /// default, a long press. A row whose own long press does something passes
+  /// [TooltipTriggerMode.manual], or the tooltip wins the long press over it.
+  /// Hovering a mouse shows it either way.
+  final TooltipTriggerMode? tooltipTriggerMode;
+
   const UriBreadcrumb({
     super.key,
     required this.uri,
@@ -62,6 +68,7 @@ class UriBreadcrumb extends StatelessWidget {
     this.wrap = false,
     this.maxLines,
     this.onTooltipTriggered,
+    this.tooltipTriggerMode,
   });
 
   static const _bold = TextStyle(fontWeight: FontWeight.bold);
@@ -124,6 +131,7 @@ class UriBreadcrumb extends StatelessWidget {
     return Tooltip(
       message: uri.displayString,
       onTriggered: onTooltipTriggered,
+      triggerMode: tooltipTriggerMode,
       child: DefaultTextStyle(
         style: effectiveStyle,
         child: wrap

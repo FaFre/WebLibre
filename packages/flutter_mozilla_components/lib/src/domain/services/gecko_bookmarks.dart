@@ -1,4 +1,6 @@
+import 'package:flutter_mozilla_components/src/extensions/subject.dart';
 import 'package:flutter_mozilla_components/src/pigeons/gecko.g.dart';
+import 'package:rxdart/rxdart.dart';
 
 /// Enumeration of the ids of the roots of the bookmarks tree.
 ///
@@ -7,27 +9,56 @@ import 'package:flutter_mozilla_components/src/pigeons/gecko.g.dart';
 /// actual root as their parent).
 ///
 /// You cannot delete or move any of these items.
+///
+/// Their names are for the app to translate; storage holds no usable title for
+/// them.
 enum BookmarkRoot {
-  root("root________", "Default"),
-  menu("menu________", "Menu"),
-  toolbar("toolbar_____", "Toolbar"),
-  unfiled("unfiled_____", "Unified"),
-  mobile("mobile______", "WebLibre");
+  root("root________"),
+  menu("menu________"),
+  toolbar("toolbar_____"),
+  unfiled("unfiled_____"),
+  mobile("mobile______");
 
   final String id;
-  final String displayName;
 
-  const BookmarkRoot(this.id, this.displayName);
+  const BookmarkRoot(this.id);
+
+  /// The root with [id], or null when [id] is an ordinary folder.
+  static BookmarkRoot? fromId(String id) =>
+      values.where((root) => root.id == id).firstOrNull;
 }
 
 final bookmarkRootIds = BookmarkRoot.values.map((e) => e.id).toSet();
-final bookmarkRootDisplayNames = Map.fromEntries(
-  BookmarkRoot.values.map((e) => MapEntry(e.id, e.displayName)),
-);
 
 final _api = GeckoBookmarksApi();
 
+/// Receives [GeckoBookmarksChangeEvents]. Set up once, on first use, whatever
+/// the number of [GeckoBookmarksService]s: this is the API's only receiver,
+/// and nothing else may call its `setUp`.
+final class _BookmarkChangeReceiver extends GeckoBookmarksChangeEvents {
+  final changes = PublishSubject<void>();
+
+  _BookmarkChangeReceiver() {
+    GeckoBookmarksChangeEvents.setUp(this);
+  }
+
+  @override
+  Future<void> onExternalBookmarksChanged(int sequence) async {
+    changes.addWhenMoreRecent(sequence, null, null);
+  }
+}
+
+final _changeReceiver = _BookmarkChangeReceiver();
+
 class GeckoBookmarksService {
+  /// Fires when bookmarks changed without the app writing them: a WebExtension
+  /// (Floccus and the like) wrote through `browser.bookmarks`. Throttled
+  /// natively, and the last write of a burst is always followed by an event.
+  ///
+  /// The app's own writes through this service do not fire it; whoever wrote
+  /// already knows. Sync completion has its own event in `GeckoSyncStateService`.
+  Stream<void> get externalChanges => _changeReceiver.changes.stream;
+
   /// Produces a bookmarks tree for the given guid string.
   ///
   /// @param guid The bookmark guid to obtain.
@@ -96,6 +127,18 @@ class GeckoBookmarksService {
     int? position,
   ) {
     return _api.addItem(parentGuid, url.toString(), title, position);
+  }
+
+  /// [addItem] for an address kept exactly as storage returned it, such as a
+  /// deleted bookmark being put back. Going through [Uri] would re-encode it:
+  /// `[` and `|` in a query come back as `%5B` and `%7C`.
+  Future<String> addItemWithUrlString(
+    String parentGuid,
+    String url,
+    String title,
+    int? position,
+  ) {
+    return _api.addItem(parentGuid, url, title, position);
   }
 
   /// Adds a new bookmark folder to a given node.

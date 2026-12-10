@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_module_order.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
+import 'package:weblibre/features/geckoview/features/search/presentation/widgets/empty_state/bookmark_folder_section.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/empty_state/containers_section.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/empty_state/frequent_bangs_section.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/empty_state/history_highlights_section.dart';
@@ -47,6 +48,11 @@ import 'package:weblibre/l10n/generated/app_localizations.dart';
 /// lets both share one set of section widgets.
 class ModuleSurfaceCallbacks {
   final void Function(Uri uri) onUriSelected;
+
+  /// How a bookmark from the Bookmarks module opens: as Bookmark Open
+  /// Behavior says, with the host's own way of opening an address for what
+  /// the setting leaves to it.
+  final void Function(Uri uri) onBookmarkSelected;
   final void Function(String tabId) onTabSelected;
   final void Function(FeedArticleSummary article) onArticleSelected;
   final void Function(ContainerDataWithCount container) onContainerSelected;
@@ -74,6 +80,7 @@ class ModuleSurfaceCallbacks {
 
   const ModuleSurfaceCallbacks({
     required this.onUriSelected,
+    required this.onBookmarkSelected,
     required this.onTabSelected,
     required this.onArticleSelected,
     required this.onContainerSelected,
@@ -120,6 +127,8 @@ Map<SearchModuleType, Widget Function()> buildSurfaceModuleBuilders({
     SearchModuleType.containers: () =>
         ContainersSection(onContainerSelected: callbacks.onContainerSelected),
     SearchModuleType.quote: () => const QuoteSection(),
+    SearchModuleType.bookmarkFolder: () =>
+        BookmarkFolderSection(onUriSelected: callbacks.onBookmarkSelected),
     if (callbacks.onActionItemSelected != null)
       SearchModuleType.actions: () => ActionSearch(
         // No query yet: the section lists every action it can offer.

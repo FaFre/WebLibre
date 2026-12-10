@@ -12,6 +12,7 @@ import eu.weblibre.flutter_mozilla_components.api.GeckoProfileApiImpl
 import eu.weblibre.flutter_mozilla_components.api.GeckoTabLifecycleApiImpl
 import eu.weblibre.flutter_mozilla_components.api.GeckoTabLockApiImpl
 import eu.weblibre.flutter_mozilla_components.lifecycle.TabLifecycleRegistry
+import eu.weblibre.flutter_mozilla_components.feature.BookmarkChangeSignal
 import eu.weblibre.flutter_mozilla_components.feature.ContainerProxyFeature
 import eu.weblibre.flutter_mozilla_components.feature.SandboxCaptureFeature
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoBrowserApi
@@ -170,6 +171,10 @@ class FlutterMozillaComponentsPlugin: FlutterPlugin, ActivityAware {
     // the old messenger across an engine restart. Progress is advisory, so
     // dropping the sink only costs the percentage, never the import itself.
     GlobalComponents.bookmarksEvents = null
+    // A trailing change event would go to the detached messenger; the next
+    // engine loads bookmarks afresh anyway.
+    GlobalComponents.bookmarkChangeEvents = null
+    BookmarkChangeSignal.instance.cancel()
     // Native log lines go back to logcat rather than to this engine's messenger.
     ProcessLogSink.detach(browserApi)
     // The split pair lives in the detaching engine's memory. Kept here it

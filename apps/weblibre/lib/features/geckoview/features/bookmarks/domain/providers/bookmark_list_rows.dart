@@ -39,6 +39,11 @@ part 'bookmark_list_rows.g.dart';
 /// While [enabled] is false (the list shows search hits instead) nothing is
 /// loaded or watched, so expanded folders are released until the tree comes
 /// back.
+///
+/// [unnamedFolderTitle] is the name a folder without one is shown with, which
+/// titles sort it by. The built-in folders, whose stored titles are not the
+/// names they are shown with, never sort: they are children of the root
+/// only, where they stay pinned.
 @Riverpod()
 List<BookmarkRow> bookmarkListRows(
   Ref ref,
@@ -46,6 +51,7 @@ List<BookmarkRow> bookmarkListRows(
   required bool hideEmptyRoots,
   required EquatableValue<Set<String>> expandedGuids,
   required bool enabled,
+  required String unnamedFolderTitle,
 }) {
   if (!enabled) return const [];
 
@@ -61,6 +67,11 @@ List<BookmarkRow> bookmarkListRows(
   final sortType = ref.watch(
     bookmarkListUiStateProvider.select((state) => state.sortType),
   );
+  // Folders sort by the names they are shown with.
+  String displayTitle(BookmarkItem item) =>
+      item is BookmarkFolder && item.title.isEmpty
+      ? unnamedFolderTitle
+      : item.title;
 
   /// The children of [folder] in display order, with the folders-only
   /// filter applied.
@@ -80,6 +91,7 @@ List<BookmarkRow> bookmarkListRows(
       // Only the entry level can be the tree root, and only there do the
       // built-in folders need pinning.
       isRoot: depth == 0 && entryGuid == BookmarkRoot.root.id,
+      titleOf: displayTitle,
     );
   }
 

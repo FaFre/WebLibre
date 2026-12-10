@@ -100,8 +100,6 @@
   "browserActions_toggleBookmarkDescription": "Guardar la página actual en la carpeta que elijas o editar su marcador",
   "browserActions_quickToggleBookmarkTitle": "Marcador rápido",
   "browserActions_quickToggleBookmarkDescription": "Añadir o quitar un marcador de la página actual en un solo paso",
-  "browserActions_bookmarkAddedMessage": "Marcador añadido",
-  "browserActions_bookmarkRemovedMessage": "Marcador quitado",
   "browserActions_gesturesEnabledMessage": "Gestos activados",
   "browserActions_gesturesDisabledMessage": "Gestos desactivados",
   "browserActions_fontSizeAutomaticMessage": "Desactiva el tamaño de letra automático en los ajustes para ajustarlo manualmente",

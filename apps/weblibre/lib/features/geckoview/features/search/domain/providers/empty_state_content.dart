@@ -21,6 +21,8 @@ import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmark_module_folder.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmarks.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/history/domain/repositories/history.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_module_order.dart';
@@ -139,6 +141,13 @@ bool moduleSurfaceSettled(Ref ref, ModuleSurface surface) {
       ),
       SearchModuleType.recentArticles => _isPending(
         ref.watch(searchEmptyRecentFeedArticlesProvider()),
+      ),
+      // The pinned folder, as the module first shows it. Once the user opens
+      // a subfolder the page has long settled.
+      SearchModuleType.bookmarkFolder => ref.watch(
+        bookmarkFolderProvider(
+          ref.watch(bookmarkModuleFolderProvider(surface)),
+        ).select(_isPending),
       ),
       // [fifoTabStatesProvider] is synchronous but lists nothing until the
       // tab database stream behind it first emits.

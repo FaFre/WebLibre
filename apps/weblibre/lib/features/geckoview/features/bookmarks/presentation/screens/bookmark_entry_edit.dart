@@ -21,23 +21,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
-import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_write_result.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/last_filed_folder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/delete_bookmark_dialog.dart';
-import 'package:weblibre/features/geckoview/features/bookmarks/presentation/widgets/folder_tree_picker.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/select_bookmark_folder_dialog.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/widgets/bookmark_folder_field.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/utils/form_validators.dart';
+import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 import 'package:weblibre/utils/uri_input_parser.dart';
 
 class BookmarkEntryEditScreen extends HookConsumerWidget {
   final BookmarkInfo? initialInfo;
-  final BookmarkEntry? exisitingEntry;
+  final BookmarkEntry? existingEntry;
 
   const BookmarkEntryEditScreen({
     super.key,
-    required this.exisitingEntry,
+    required this.existingEntry,
     required this.initialInfo,
   });
 
@@ -45,78 +49,103 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final formKey = useMemoized(() => GlobalKey<FormState>());
+    final repository = ref.read(bookmarksRepositoryProvider.notifier);
 
     final nameTextController = useTextEditingController(
-      text: initialInfo?.title ?? exisitingEntry?.title,
+      text: initialInfo?.title ?? existingEntry?.title,
     );
     final urlTextController = useTextEditingController(
-      text: initialInfo?.url ?? exisitingEntry?.url.toString(),
+      text: initialInfo?.url ?? existingEntry?.url.toString(),
     );
 
-    final parentGuid = useState(
-      initialInfo?.parentGuid ??
-          exisitingEntry?.parentGuid ??
-          BookmarkRoot.mobile.id,
+    final parentGuid = useFilingFolder(
+      preferred: initialInfo?.parentGuid ?? existingEntry?.parentGuid,
+      lastFiled: useMemoized(() => ref.read(lastFiledBookmarkFolderProvider)),
+      check: repository.checkDestination,
     );
 
     final addToTop = useState(false);
 
+    // While a save or delete runs, nothing else may start: the folder picker
+    // opened meanwhile would be what the finished save closes, and a second
+    // save would add a second copy.
+    final busy = useState(false);
+
+    // This editor's own route, and only while it is on top: popping whatever
+    // is on top could close a sheet instead and leave the editor open over a
+    // write that went through.
+    void close(ModalRoute<Object?>? route) {
+      if (route != null && route.isCurrent) route.navigator?.pop();
+    }
+
+    Future<void> save() async {
+      if (!(formKey.currentState?.validate() ?? false)) return;
+
+      final parsedUrl = parseValidatedUrl(
+        urlTextController.text,
+        eagerParsing: true,
+        onlyHttpProtocol: true,
+      );
+      if (parsedUrl == null) return;
+      final newUrl = redactUriCredentials(parsedUrl);
+
+      final entry = existingEntry;
+      final folder = parentGuid.value;
+      final route = ModalRoute.of(context);
+      // Read before the writes: the screen may be gone once they finish.
+      final lastFiled = ref.read(lastFiledBookmarkFolderProvider.notifier);
+      busy.value = true;
+      try {
+        if (entry != null) {
+          final moved = folder != entry.parentGuid;
+          await repository.editBookmark(
+            guid: entry.guid,
+            title: (nameTextController.text != entry.title)
+                ? nameTextController.text
+                : null,
+            parentGuid: moved ? folder : null,
+            url: (newUrl != entry.url) ? newUrl : null,
+          );
+          if (moved) {
+            lastFiled.remember(folder);
+          }
+        } else {
+          await repository.addBookmark(
+            parentGuid: folder,
+            title: nameTextController.text,
+            url: newUrl,
+            position: addToTop.value ? 0 : null,
+          );
+          lastFiled.remember(folder);
+        }
+      } on BookmarkDestinationException catch (refusal) {
+        if (context.mounted) {
+          await repickAfterRefusedDestination(context, refusal, parentGuid);
+        }
+        return;
+      } catch (e, s) {
+        // The editor stays open with what was typed, to try again.
+        logger.e('Saving a bookmark failed', error: e, stackTrace: s);
+        if (context.mounted) {
+          ui_helper.showErrorMessage(context, l10n.bookmarks_saveFailed);
+        }
+        return;
+      } finally {
+        if (context.mounted) busy.value = false;
+      }
+
+      close(route);
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: (exisitingEntry != null)
+        title: (existingEntry != null)
             ? Text(l10n.bookmarks_editBookmarkTitle)
             : Text(l10n.bookmarks_createBookmarkTitle),
         actions: [
           IconButton(
-            onPressed: () async {
-              if (formKey.currentState?.validate() ?? false) {
-                var newUrl = parseValidatedUrl(
-                  urlTextController.text,
-                  eagerParsing: true,
-                  onlyHttpProtocol: true,
-                );
-
-                if (newUrl == null) {
-                  return;
-                }
-
-                newUrl = redactUriCredentials(newUrl);
-
-                if (exisitingEntry != null) {
-                  await ref
-                      .read(bookmarksRepositoryProvider.notifier)
-                      .editBookmark(
-                        guid: exisitingEntry!.guid,
-                        title:
-                            (nameTextController.text != exisitingEntry!.title)
-                            ? nameTextController.text
-                            : null,
-                        parentGuid:
-                            (parentGuid.value != exisitingEntry!.parentGuid)
-                            ? parentGuid.value
-                            : null,
-                        url: (newUrl != exisitingEntry!.url) ? newUrl : null,
-                      );
-
-                  if (context.mounted) {
-                    context.pop();
-                  }
-                } else {
-                  await ref
-                      .read(bookmarksRepositoryProvider.notifier)
-                      .addBookmark(
-                        parentGuid: parentGuid.value,
-                        title: nameTextController.text,
-                        url: newUrl,
-                        position: addToTop.value ? 0 : null,
-                      );
-
-                  if (context.mounted) {
-                    context.pop();
-                  }
-                }
-              }
-            },
+            tooltip: l10n.common_save,
+            onPressed: busy.value ? null : save,
             icon: const Icon(Icons.check),
           ),
         ],
@@ -159,11 +188,11 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
                   },
                 ),
                 const SizedBox(height: 16),
-                FolderTreePicker(
-                  selectedFolderGuid: parentGuid,
-                  entryGuid: BookmarkRoot.root.id,
+                BookmarkFolderField(
+                  folderGuid: parentGuid,
+                  enabled: !busy.value,
                 ),
-                if (exisitingEntry == null) ...[
+                if (existingEntry == null) ...[
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -173,7 +202,7 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 16),
-                if (exisitingEntry != null)
+                if (existingEntry case final entry?)
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -186,19 +215,33 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
                       ),
                       label: Text(l10n.common_delete),
                       icon: const Icon(MdiIcons.bookmarkRemove),
-                      onPressed: () async {
-                        final result = await showDeleteBookmarkDialog(context);
-
-                        if (result == true) {
-                          await ref
-                              .read(bookmarksRepositoryProvider.notifier)
-                              .delete(exisitingEntry!.guid);
-
-                          if (context.mounted) {
-                            context.pop();
-                          }
-                        }
-                      },
+                      // No confirmation: the delete can be undone from the
+                      // snackbar, which outlives this screen.
+                      onPressed: busy.value
+                          ? null
+                          : () async {
+                              final route = ModalRoute.of(context);
+                              busy.value = true;
+                              final BookmarkEntryRestorePoint? point;
+                              try {
+                                point = await deleteBookmarkEntriesWithUndo(
+                                  repository,
+                                  rootNavigatorHost(context),
+                                  [entry.guid],
+                                  message: (l10n, count) => l10n
+                                      .bookmarks_deletedBookmarksCount(count),
+                                );
+                              } finally {
+                                if (context.mounted) busy.value = false;
+                              }
+                              // A failed delete keeps the editor open, so
+                              // nothing typed into it is lost. A bookmark that
+                              // was already gone closes it: there is nothing
+                              // left to edit.
+                              if (point != null && point.failed == 0) {
+                                close(route);
+                              }
+                            },
                     ),
                   ),
               ],

@@ -46,6 +46,8 @@ import 'package:weblibre/features/user/domain/repositories/general_settings.dart
 import 'package:weblibre/features/user/domain/repositories/onboarding.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
+import '../../presentation/widgets/app_messenger_builder.dart';
+
 class _FakeGeneralSettingsRepository extends GeneralSettingsRepository {
   GeneralSettings settings = GeneralSettings.withDefaults();
 
@@ -223,6 +225,7 @@ void main() {
           child: const MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            builder: appMessengerBuilder,
             home: FeatureControlSettingsScreen(),
           ),
         ),

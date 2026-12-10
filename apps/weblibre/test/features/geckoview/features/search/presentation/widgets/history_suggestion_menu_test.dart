@@ -25,6 +25,8 @@ import 'package:weblibre/features/geckoview/features/search/domain/providers/hid
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/search_modules/history_suggestion_menu.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
+import '../../../../../../presentation/widgets/app_messenger_builder.dart';
+
 const _url = 'https://www.example.com/page';
 
 /// Records deletions instead of reaching Places.
@@ -53,6 +55,7 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: appMessengerBuilder,
           home: Scaffold(
             body: Consumer(
               builder: (context, ref, _) {

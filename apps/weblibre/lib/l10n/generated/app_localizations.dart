@@ -3718,18 +3718,6 @@ abstract class AppLocalizations {
   /// **'Bookmark or unbookmark the current page in one step'**
   String get browserActions_quickToggleBookmarkDescription;
 
-  /// Confirmation shown after a gesture, keyboard shortcut or swipe bookmarked the page.
-  ///
-  /// In en, this message translates to:
-  /// **'Bookmark added'**
-  String get browserActions_bookmarkAddedMessage;
-
-  /// Confirmation shown after a gesture, keyboard shortcut or swipe removed the page's bookmark.
-  ///
-  /// In en, this message translates to:
-  /// **'Bookmark removed'**
-  String get browserActions_bookmarkRemovedMessage;
-
   /// Confirmation shown after a gesture, keyboard shortcut or toolbar long-press turned drawn gestures on.
   ///
   /// In en, this message translates to:
@@ -4696,18 +4684,6 @@ abstract class AppLocalizations {
   /// **'More actions'**
   String get bookmarks_tooltipEntryActions;
 
-  /// Item in the bookmarks screen menu that creates a new bookmark in the folder currently shown.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Bookmark Here'**
-  String get bookmarks_menuAddBookmarkHere;
-
-  /// Item in the bookmarks screen menu that creates a new folder inside the folder currently shown.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Subfolder Here'**
-  String get bookmarks_menuAddSubfolderHere;
-
   /// Item in the bookmarks screen menu that collapses all expanded folders.
   ///
   /// In en, this message translates to:
@@ -4797,12 +4773,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move'**
   String get bookmarks_actionMove;
-
-  /// Menu item of a bookmark folder: remove the folder but keep its contents by moving them up one level.
-  ///
-  /// In en, this message translates to:
-  /// **'Flatten'**
-  String get bookmarks_actionFlatten;
 
   /// Menu item of a bookmark folder: create a new folder inside it.
   ///
@@ -4930,35 +4900,11 @@ abstract class AppLocalizations {
   /// **'Oldest First'**
   String get bookmarks_sortDateAddedAsc;
 
-  /// Title of the confirmation dialog before deleting a bookmark.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Bookmark'**
-  String get bookmarks_deleteBookmarkTitle;
-
-  /// Body of the confirmation dialog before deleting a bookmark.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete this bookmark?'**
-  String get bookmarks_deleteBookmarkContent;
-
   /// Title of the confirmation dialog before deleting a bookmark folder.
   ///
   /// In en, this message translates to:
   /// **'Delete Folder'**
   String get bookmarks_deleteFolderTitle;
-
-  /// Body of the confirmation dialog before deleting a bookmark folder, used when the number of bookmarks inside is not known.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete this folder, including all its bookmarks?'**
-  String get bookmarks_deleteFolderConfirmUnknown;
-
-  /// Body of the confirmation dialog before deleting a bookmark folder. count is the number of bookmarks inside it, which are deleted too.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{Are you sure you want to delete this folder?} =1{Are you sure you want to delete this folder and its one bookmark?} other{Are you sure you want to delete this folder and its {count} bookmarks?}}'**
-  String bookmarks_deleteFolderConfirmCount(int count);
 
   /// Title of the dialog asking whether imported bookmarks replace or add to the existing ones.
   ///
@@ -5002,12 +4948,6 @@ abstract class AppLocalizations {
   /// **'Saving bookmarks…'**
   String get bookmarks_importPhaseInsertingIndeterminate;
 
-  /// Title of the dialog for choosing the folder to move bookmarks to.
-  ///
-  /// In en, this message translates to:
-  /// **'Move to Folder'**
-  String get bookmarks_moveToFolderTitle;
-
   /// Title of the screen for editing an existing bookmark.
   ///
   /// In en, this message translates to:
@@ -5050,11 +4990,485 @@ abstract class AppLocalizations {
   /// **'Add to top'**
   String get bookmarks_addToTop;
 
-  /// Confirm button of the bookmark folder picker dialog.
+  /// Name of the built-in bookmark folder this browser saves into by default. Same folder as "Mobile Bookmarks" in Firefox for Android; use that translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile Bookmarks'**
+  String get bookmarks_rootMobile;
+
+  /// Name of the built-in bookmark folder synced with the bookmarks toolbar of Firefox on the desktop; use Firefox's translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks Toolbar'**
+  String get bookmarks_rootToolbar;
+
+  /// Name of the built-in bookmark folder synced with the bookmarks menu of Firefox on the desktop; use Firefox's translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks Menu'**
+  String get bookmarks_rootMenu;
+
+  /// Name of the built-in bookmark folder synced with "Other Bookmarks" of Firefox on the desktop; use Firefox's translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Bookmarks'**
+  String get bookmarks_rootOther;
+
+  /// Title of the folder picker when moving bookmarks or folders. count is how many are moved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Move {count} Item} other{Move {count} Items}}'**
+  String bookmarks_pickerTitleMove(int count);
+
+  /// Confirm button of the folder picker when moving: move the items into the folder shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Here'**
+  String get bookmarks_pickerConfirmMove;
+
+  /// Title of the folder picker opened from the bookmark and folder editors.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Folder'**
+  String get bookmarks_pickerTitleSelect;
+
+  /// Confirm button of the folder picker opened from an editor: use the folder shown.
   ///
   /// In en, this message translates to:
   /// **'Select'**
-  String get browser_actionSelect;
+  String get bookmarks_pickerConfirmSelect;
+
+  /// Title of the folder picker when bookmarking all tabs of a container at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Tabs To'**
+  String get bookmarks_pickerTitleBookmarkAll;
+
+  /// Confirm button of the folder picker when bookmarking all tabs: save them into the folder shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Here'**
+  String get bookmarks_pickerConfirmBookmarkAll;
+
+  /// Title of the folder picker for the Bookmarks section of the home and new-tab pages: which folder the section lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder to Show'**
+  String get bookmarks_pickerTitleShowInModule;
+
+  /// Confirm button of the folder picker for the Bookmarks section of the home and new-tab pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Show This Folder'**
+  String get bookmarks_pickerConfirmShowInModule;
+
+  /// Tooltip and accessibility label of the button in the folder picker that goes to the parent folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Up one level'**
+  String get bookmarks_pickerUp;
+
+  /// Shown in the folder picker for a folder that holds no folders. The folder itself can still be chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders in here'**
+  String get bookmarks_pickerNoSubfolders;
+
+  /// Hint in the folder picker on its top level, which lists the built-in folders and cannot be chosen itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Open one of these folders to choose it. Nothing can be saved at the top level.'**
+  String get bookmarks_pickerRootHint;
+
+  /// Shown in the folder picker after the folder it showed was deleted, for example by sync, and the picker moved to its parent.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder you were in no longer exists. This is the nearest one left.'**
+  String get bookmarks_pickerFolderGone;
+
+  /// Button in the folder picker, and title of the dialog it opens, that creates a folder inside the folder shown.
+  ///
+  /// In en, this message translates to:
+  /// **'New Folder'**
+  String get bookmarks_newFolderTitle;
+
+  /// Helper text under the name field of the "New Folder" dialog of the folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder is created right away and stays even if you cancel.'**
+  String get bookmarks_newFolderCreatedImmediately;
+
+  /// Confirm button of the "New Folder" dialog of the folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get bookmarks_newFolderCreate;
+
+  /// Error in the folder picker when creating a folder failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the folder'**
+  String get bookmarks_newFolderFailed;
+
+  /// Shown when the folder chosen for a bookmark was deleted in the meantime, for example by sync. Also the folder field of the editors when its folder is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder no longer exists'**
+  String get bookmarks_destinationMissing;
+
+  /// Shown when a bookmark or folder would be saved at the top level of the bookmarks, which only holds the built-in folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing can be saved at the top level. Choose a folder.'**
+  String get bookmarks_destinationRoot;
+
+  /// Shown when a folder would be moved into itself or into one of its own subfolders.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder can\'t be moved into itself'**
+  String get bookmarks_destinationInsideMoved;
+
+  /// Error when moving bookmarks or folders failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move the bookmarks'**
+  String get bookmarks_moveFailed;
+
+  /// Shown when only some of the selected bookmarks and folders could be moved. done is how many moved; total is how many were selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Moved {done} of {total} item} other{Moved {done} of {total} items}}'**
+  String bookmarks_movedPartialCount(int done, int total);
+
+  /// Shown when only some of the selected bookmarks and folders could be deleted. done is how many were deleted; total is how many were selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Deleted {done} of {total} item} other{Deleted {done} of {total} items}}'**
+  String bookmarks_deletedPartialCount(int done, int total);
+
+  /// Confirmation after bookmarking all tabs of a container into one folder. count is how many were saved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved {count} bookmark} other{Saved {count} bookmarks}}'**
+  String bookmarks_addedItemsCount(int count);
+
+  /// Shown when only some tabs could be bookmarked. done is how many were saved; total is how many there were.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Saved {done} of {total} bookmark} other{Saved {done} of {total} bookmarks}}'**
+  String bookmarks_addedPartialCount(int done, int total);
+
+  /// Title of the sheet listing the bookmarks of the current page, one per folder it is saved in, to remove one of them.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Which Bookmark?'**
+  String get bookmarks_copiesRemoveTitle;
+
+  /// Title of the sheet listing the bookmarks of the current page, one per folder it is saved in, to edit one of them.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Which Bookmark?'**
+  String get bookmarks_copiesEditTitle;
+
+  /// In the list of a page's bookmarks to remove or edit, in place of the folder a bookmark is in, when that folder could not be read or no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder unknown'**
+  String get bookmarks_copyFolderUnknown;
+
+  /// Shown when the copy of the current page's bookmark that the user just picked in the sheet listing the page's bookmarks (to edit or to remove) was deleted, or moved to another address, by sync while the sheet was open. Nothing is opened or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'The bookmark you chose was changed or removed in the meantime'**
+  String get bookmarks_chosenCopyGone;
+
+  /// Shown after a tap on an "Add bookmark" button (toolbar, Small Web bar) when the page got a bookmark in the meantime, from sync for example, before the button showed it. Nothing is added or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is already bookmarked'**
+  String get bookmarks_pageAlreadyBookmarked;
+
+  /// Shown after a tap on a "Remove bookmark" button (toolbar, Small Web bar) when the page's last bookmark was removed in the meantime, by sync for example, before the button showed it. Nothing is added or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is no longer bookmarked'**
+  String get bookmarks_pageNoLongerBookmarked;
+
+  /// Line under the title of the sheet that lists the bookmarks of the current page. count is how many bookmarks it has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This page is saved {count} time.} other{This page is saved {count} times.}}'**
+  String bookmarks_copiesSavedCount(int count);
+
+  /// Button of the sheet listing the bookmarks of the current page: remove every one of them. count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Remove All {count}} other{Remove All {count}}}'**
+  String bookmarks_copiesRemoveAll(int count);
+
+  /// Title of the confirmation before removing every bookmark of the current page. count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Remove {count} bookmark?} other{Remove all {count} bookmarks?}}'**
+  String bookmarks_copiesRemoveAllTitle(int count);
+
+  /// Body of the confirmation before removing every bookmark of the current page. count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} bookmark of this page is removed. You can undo this.} other{All {count} bookmarks of this page are removed, from every folder they are in. You can undo this.}}'**
+  String bookmarks_copiesRemoveAllContent(int count);
+
+  /// Shown after removing the current page from bookmarks, with an Undo button. count is how many of its bookmarks were removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Removed {count} bookmark} other{Removed {count} bookmarks}}'**
+  String bookmarks_removedPageCount(int count);
+
+  /// Shown after bookmarking the current page in one tap, with an Edit button. folder is the name of the folder it was saved in.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in {folder}'**
+  String bookmarks_savedInFolder(String folder);
+
+  /// Shown after deleting bookmarks, with an Undo button. count is how many were deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} bookmark deleted} other{{count} bookmarks deleted}}'**
+  String bookmarks_deletedBookmarksCount(int count);
+
+  /// Error when deleting bookmarks or a folder failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete'**
+  String get bookmarks_deleteFailed;
+
+  /// Shown after Undo brought deleted bookmarks back. count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} bookmark restored} other{{count} bookmarks restored}}'**
+  String bookmarks_restoredCount(int count);
+
+  /// Error after Undo brought back only some deleted bookmarks, with a Retry button. done is how many came back; total is how many were deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Restored {done} of {total} bookmark} other{Restored {done} of {total} bookmarks}}'**
+  String bookmarks_restoredPartialCount(int done, int total);
+
+  /// Shown after Undo brought deleted bookmarks back, when some of their folders had been deleted meanwhile. count is how many went to the default folder. "Mobile Bookmarks" is the name of that folder and must match its translation.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restored. {count} bookmark went to Mobile Bookmarks because the original folder is gone.} other{Restored. {count} bookmarks went to Mobile Bookmarks because their folders are gone.}}'**
+  String bookmarks_restoredSomeToMobile(int count);
+
+  /// Title of the confirmation before deleting a selection that holds at least one folder. count is how many items are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete {count} Item?} other{Delete {count} Items?}}'**
+  String bookmarks_deleteItemsTitle(int count);
+
+  /// Body of the confirmation before deleting a bookmark folder. count is how many bookmarks are inside it, those in subfolders included, counted when the dialog opened; never zero (bookmarks_deleteFolderContentNoCount says it then).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The folder and everything in it are deleted. It holds {count} bookmark right now. This can\'t be undone.} other{The folder and everything in it are deleted. It holds {count} bookmarks right now. This can\'t be undone.}}'**
+  String bookmarks_deleteFolderContent(int count);
+
+  /// Body of the confirmation before deleting a selection that holds at least one folder. count is how many bookmarks go, those inside the folders included, counted when the dialog opened; never zero (bookmarks_deleteItemsContentNoCount says it then).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The selected items and everything in the folders among them are deleted. That is {count} bookmark right now. This can\'t be undone.} other{The selected items and everything in the folders among them are deleted. That is {count} bookmarks right now. This can\'t be undone.}}'**
+  String bookmarks_deleteItemsContent(int count);
+
+  /// Body of the confirmation before deleting a bookmark folder, when it holds no bookmarks or they could not be counted. It can still hold subfolders and separators, which are deleted too.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder and everything in it are deleted. This can\'t be undone.'**
+  String get bookmarks_deleteFolderContentNoCount;
+
+  /// Body of the confirmation before deleting a selection that holds at least one folder, when no bookmark goes with it or they could not be counted. The folders can still hold subfolders and separators, which are deleted too.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected items and everything in the folders among them are deleted. This can\'t be undone.'**
+  String get bookmarks_deleteItemsContentNoCount;
+
+  /// Menu item of a bookmark folder: move everything inside it into the folder above. The folder itself stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Contents Up'**
+  String get bookmarks_actionMoveContentsUp;
+
+  /// Shown after "Move Contents Up", with a "Delete Folder" button. count is how many items moved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Moved {count} item up} other{Moved {count} items up}}'**
+  String bookmarks_movedUpCount(int count);
+
+  /// Shown after "Move Contents Up" on a folder that held nothing, with a "Delete Folder" button.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder was already empty'**
+  String get bookmarks_movedUpNothing;
+
+  /// Shown when "Move Contents Up" could move only some items. done is how many moved; total is how many there were.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Moved {done} of {total} item up} other{Moved {done} of {total} items up}}'**
+  String bookmarks_movedUpPartialCount(int done, int total);
+
+  /// Button on the message shown after "Move Contents Up": delete the folder that was emptied.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Folder'**
+  String get bookmarks_actionDeleteFolder;
+
+  /// Shown after deleting a single folder: from its menu, from its editor, or the one emptied by "Move Contents Up".
+  ///
+  /// In en, this message translates to:
+  /// **'Folder deleted'**
+  String get bookmarks_folderDeleted;
+
+  /// Tooltip of the button that selects every bookmark and folder shown while selecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get bookmarks_tooltipSelectAll;
+
+  /// Menu item of a bookmark: open it in a new private tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Private Tab'**
+  String get bookmarks_actionOpenInPrivateTab;
+
+  /// Menu item while bookmarks are selected: open each of them in a new private tab in the background.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Private Tabs'**
+  String get bookmarks_actionOpenInPrivateTabs;
+
+  /// Confirmation after opening selected bookmarks in private background tabs. count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Opened {count} private tab in background} other{Opened {count} private tabs in background}}'**
+  String bookmarks_openedPrivateTabsInBackground(int count);
+
+  /// Menu item of a bookmark: copy its address.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Link'**
+  String get bookmarks_actionCopyLink;
+
+  /// Menu item while bookmarks are selected: copy their addresses, one per line.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Links'**
+  String get bookmarks_actionCopyLinks;
+
+  /// Menu item of a bookmark folder: open every bookmark in it and its subfolders in new background tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Open All'**
+  String get bookmarks_actionOpenAll;
+
+  /// Title of the confirmation before "Open All" opens many tabs at once. count is how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Open {count} tab?} other{Open {count} tabs?}}'**
+  String bookmarks_openAllConfirmTitle(int count);
+
+  /// Body of the confirmation before "Open All" opens many tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Every bookmark in this folder and its subfolders opens in a new tab in the background.'**
+  String get bookmarks_openAllConfirmContent;
+
+  /// Body of the confirmation before "Open in background" opens many selected bookmarks as tabs at once. Shown under bookmarks_openAllConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every selected bookmark opens in a new tab in the background.'**
+  String get bookmarks_openSelectedConfirmContent;
+
+  /// Body of the confirmation before "Open in Private Tabs" opens many selected bookmarks as private tabs at once. Shown under bookmarks_openAllConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every selected bookmark opens in a new private tab in the background.'**
+  String get bookmarks_openSelectedPrivateConfirmContent;
+
+  /// Shown when "Open All" is used on a folder with no bookmarks in it or its subfolders.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no bookmarks in this folder'**
+  String get bookmarks_folderHasNoBookmarks;
+
+  /// Item of the menu of the add button on the bookmarks screen: create a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get bookmarks_addBookmark;
+
+  /// Item of the menu of the add button on the bookmarks screen: create a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get bookmarks_addFolder;
+
+  /// Shown in the Bookmarks section of the home and new-tab pages when the folder it lists holds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty'**
+  String get bookmarks_moduleEmptyFolder;
+
+  /// Shown in the Bookmarks section of the home and new-tab pages when the folder chosen for it was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder shown here no longer exists'**
+  String get bookmarks_moduleFolderGone;
+
+  /// Row and tooltip in the Bookmarks section of the home and new-tab pages: pick the folder the section lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Folder'**
+  String get bookmarks_moduleChooseFolder;
+
+  /// Row at the top of the Bookmarks section of the home and new-tab pages after opening a subfolder: go back to the folder above. folder is its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {folder}'**
+  String bookmarks_moduleUp(String folder);
+
+  /// Shown after a move into the folder the selected bookmarks and folders were already in, so nothing moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in that folder'**
+  String get bookmarks_alreadyInFolder;
+
+  /// Error when bookmarking the current page in one tap failed, or when saving in the bookmark editor failed (the editor stays open).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the bookmark'**
+  String get bookmarks_saveFailed;
+
+  /// Error when saving in the bookmark folder editor failed. The editor stays open with what was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the folder'**
+  String get bookmarks_saveFolderFailed;
+
+  /// Shown after bookmarking the current page in one tap, with an Edit button, when it went into one of the built-in folders or a folder without a name, or plain "Saved" (other) when the folder's name could not be read. folder only selects the sentence and is never shown; the folder names must match their translations (bookmarks_rootMobile and the others).
+  ///
+  /// In en, this message translates to:
+  /// **'{folder, select, mobile{Saved in Mobile Bookmarks} toolbar{Saved in Bookmarks Toolbar} menu{Saved in Bookmarks Menu} unfiled{Saved in Other Bookmarks} unnamed{Saved in an unnamed folder} other{Saved}}'**
+  String bookmarks_savedInBuiltInFolder(String folder);
+
+  /// Row at the top of the Bookmarks section of the home and new-tab pages after opening a subfolder, when the folder above is a built-in one or has no name ("Back" alone while its name loads). folder only selects the sentence and is never shown; the folder names must match their translations.
+  ///
+  /// In en, this message translates to:
+  /// **'{folder, select, mobile{Back to Mobile Bookmarks} toolbar{Back to Bookmarks Toolbar} menu{Back to Bookmarks Menu} unfiled{Back to Other Bookmarks} unnamed{Back to the unnamed folder} other{Back}}'**
+  String bookmarks_moduleUpBuiltInFolder(String folder);
+
+  /// Line at the top of the add button's menu on the top level of the bookmarks screen, which holds no items itself, so new items go into Mobile Bookmarks. Must match the translation of that folder's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds to Mobile Bookmarks'**
+  String get bookmarks_addTargetsMobile;
 
   /// Button that installs the chosen extension file.
   ///
@@ -5091,6 +5505,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review and edit each bookmark individually'**
   String get browser_bookmarkAllDetailedSubtitle;
+
+  /// Error when "Bookmark All Tabs" (Fast) could not save the tabs as bookmarks in the chosen folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t bookmark the tabs'**
+  String get browser_bookmarkAllFailed;
 
   /// Title of the dialog, and row in the site info sheet, for deleting data stored by the current website.
   ///
@@ -5205,12 +5625,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share QR Code'**
   String get browser_qrCodeTitle;
-
-  /// Title of the bookmark folder picker dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'Select folder'**
-  String get browser_selectFolderTitle;
 
   /// Message in the tab tree view (tabs shown with the tabs they were opened from) when the current tab is in a different tree.
   ///
@@ -5577,12 +5991,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete Container'**
   String get browser_menuDeleteContainer;
-
-  /// Confirmation after bookmarking all tabs. count is the number of bookmarks.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 bookmark added} other{{count} bookmarks added}}'**
-  String browser_bookmarksAddedCount(int count);
 
   /// Confirmation after clearing a container's data (its tabs were reopened).
   ///
@@ -7480,6 +7888,12 @@ abstract class AppLocalizations {
   /// **'Kept awake'**
   String get browser_tabKeptAwakeLabel;
 
+  /// Item of the tab menu, in place of "Add Bookmark" when the page is bookmarked: edit its bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Bookmark'**
+  String get browser_menuEditBookmark;
+
   /// Tooltip of the toolbar button that opens the home page.
   ///
   /// In en, this message translates to:
@@ -7575,18 +7989,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clone as Isolated'**
   String get contextualToolbar_actionCloneAsIsolated;
-
-  /// Confirmation after the current page was bookmarked from the toolbar.
-  ///
-  /// In en, this message translates to:
-  /// **'Bookmark added'**
-  String get contextualToolbar_bookmarkAdded;
-
-  /// Confirmation after the current page's bookmark was removed from the toolbar.
-  ///
-  /// In en, this message translates to:
-  /// **'Bookmark removed'**
-  String get contextualToolbar_bookmarkRemoved;
 
   /// Message when a text size toolbar button is tapped while automatic font size is on: it must be turned off in settings first.
   ///
@@ -8643,6 +9045,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split'**
   String get menu_itemSplitView;
+
+  /// Browser menu row, in place of "Add Bookmark" when the current page is bookmarked: edit its bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Bookmark'**
+  String get menu_itemEditBookmark;
 
   /// Item in the menu shown when long-pressing a link on a web page; opens the link in a new tab of the current kind.
   ///
@@ -10467,6 +10875,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted {site} from history'**
   String search_deletedFromHistory(String site);
+
+  /// Name of the home and new-tab section that lists one bookmark folder, when reordering sections and turning them on or off. The section itself is headed by the folder's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark Folder'**
+  String get search_moduleLabelBookmarkFolder;
 
   /// Name of the split view feature, which shows two tabs at once side by side or one above the other. Title of the split view controls sheet.
   ///
@@ -21953,18 +22367,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add bookmark'**
   String get smallWeb_addBookmarkTooltip;
-
-  /// Confirmation after removing the current small web page's bookmark.
-  ///
-  /// In en, this message translates to:
-  /// **'Bookmark removed'**
-  String get smallWeb_bookmarkRemovedMessage;
-
-  /// Confirmation after bookmarking the current small web page.
-  ///
-  /// In en, this message translates to:
-  /// **'Bookmark added'**
-  String get smallWeb_bookmarkAddedMessage;
 
   /// Tooltip of the button that leaves Small Web browsing and returns to the normal browser.
   ///

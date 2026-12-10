@@ -16,8 +16,6 @@
   "contextualToolbar_actionCloneAsRegular": "复制为普通标签页",
   "contextualToolbar_actionCloneAsPrivate": "复制为隐私标签页",
   "contextualToolbar_actionCloneAsIsolated": "复制为隔离标签页",
-  "contextualToolbar_bookmarkAdded": "已添加书签",
-  "contextualToolbar_bookmarkRemoved": "已移除书签",
   "contextualToolbar_fontSizeAutoAdjustmentHint": "请先在设置中关闭自动字号，才能手动调整",
   "contextualToolbar_buttonLabelExtensionShortcut": "扩展",
   "contextualToolbar_longPressBackHistoryMenu": "历史菜单（之前的页面）",

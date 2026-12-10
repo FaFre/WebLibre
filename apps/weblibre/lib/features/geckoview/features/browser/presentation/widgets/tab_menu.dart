@@ -25,7 +25,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
-import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:nullability/nullability.dart';
 import 'package:weblibre/core/design/app_colors.dart';
@@ -39,6 +38,9 @@ import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/page_bookmark.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/page_bookmark_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/clone_tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/close_tab_helper.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_lock_actions.dart';
@@ -65,7 +67,6 @@ import 'package:weblibre/features/geckoview/features/tabs/presentation/widgets/c
 import 'package:weblibre/features/geckoview/features/tabs/utils/background_tab_open.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
-import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
 import 'package:weblibre/presentation/widgets/website_feed_menu_button.dart';
@@ -244,25 +245,20 @@ class TabMenu extends HookConsumerWidget {
             child: WebsiteFeedMenuButton(selectedTabId),
           ),
         if (enableAddBookmark)
-          MenuItemButton(
-            leadingIcon: const Icon(MdiIcons.bookmarkPlus),
-            child: Text(l10n.browser_menuAddBookmark),
-            onPressed: () async {
-              final tabState = ref.read(tabStateProvider(selectedTabId))!;
-              final bookmarkUrl =
-                  ref.read(
-                    sandboxSourceUriForTabProvider(tabId: tabState.id),
-                  ) ??
-                  tabState.url;
-
-              await BookmarkEntryAddRoute(
-                bookmarkInfo: jsonEncode(
-                  BookmarkInfo(
-                    title: tabState.titleOrAuthority,
-                    url: bookmarkUrl.toString(),
-                  ).encode(),
-                ),
-              ).push(context);
+          _BookmarkMenuItem(
+            selectedTabId: selectedTabId,
+            // This menu's ref and context: the item is gone by the time its
+            // onPressed runs, which is after the menu closed.
+            onSelected: (pageBookmarkUrl) async {
+              final tabState = ref.read(tabStateProvider(selectedTabId));
+              final url = pageBookmarkUrl ?? tabState?.url;
+              if (tabState == null || url == null) return;
+              await openPageBookmarkEditor(
+                ref.read,
+                rootNavigatorHost(context),
+                url: url,
+                title: tabState.titleOrAuthority,
+              );
             },
           ),
         if (enableAddToHomeScreen) const _AddToHomeScreenMenuItem(),
@@ -727,6 +723,43 @@ class _DesktopModeMenuItem extends ConsumerWidget {
         },
       ),
       child: Text(AppLocalizations.of(context).browser_menuDesktopMode),
+    );
+  }
+}
+
+/// "Add Bookmark", or "Edit Bookmark" once the page has one. Its own widget so
+/// the bookmark lookup runs only while the menu is open, not for every tab
+/// that can show this menu.
+///
+/// A menu item runs its action after the menu has closed and the item is
+/// disposed, so the action is the menu's ([onSelected]), never this widget's
+/// ref or context. It gets the address the item looked up.
+class _BookmarkMenuItem extends ConsumerWidget {
+  final String selectedTabId;
+  final Future<void> Function(Uri? pageBookmarkUrl) onSelected;
+
+  const _BookmarkMenuItem({
+    required this.selectedTabId,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final pageBookmarkUrl = ref.watch(pageBookmarkUrlProvider(selectedTabId));
+    final isBookmarked =
+        ref.watch(pageBookmarkedProvider(selectedTabId)) ?? false;
+
+    return MenuItemButton(
+      leadingIcon: Icon(
+        isBookmarked ? MdiIcons.bookmark : MdiIcons.bookmarkPlus,
+      ),
+      child: Text(
+        isBookmarked
+            ? l10n.browser_menuEditBookmark
+            : l10n.browser_menuAddBookmark,
+      ),
+      onPressed: () => onSelected(pageBookmarkUrl),
     );
   }
 }

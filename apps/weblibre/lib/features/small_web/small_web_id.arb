@@ -42,8 +42,6 @@
   "smallWeb_menuTooltip": "Menu",
   "smallWeb_removeBookmarkTooltip": "Hapus markah",
   "smallWeb_addBookmarkTooltip": "Tambah markah",
-  "smallWeb_bookmarkRemovedMessage": "Markah dihapus",
-  "smallWeb_bookmarkAddedMessage": "Markah ditambahkan",
   "smallWeb_exitTooltip": "Keluar dari Small Web",
   "smallWeb_selectConsoleTitle": "Pilih Konsol",
   "smallWeb_randomButtonLabel": "Acak",

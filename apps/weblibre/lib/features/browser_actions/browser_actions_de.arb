@@ -114,8 +114,6 @@
   "browserActions_toggleBookmarkDescription": "Aktuelle Seite in einem frei wählbaren Ordner speichern oder ihr Lesezeichen bearbeiten",
   "browserActions_quickToggleBookmarkTitle": "Schnell-Lesezeichen",
   "browserActions_quickToggleBookmarkDescription": "Lesezeichen für die aktuelle Seite in einem Schritt setzen oder entfernen",
-  "browserActions_bookmarkAddedMessage": "Lesezeichen hinzugefügt",
-  "browserActions_bookmarkRemovedMessage": "Lesezeichen entfernt",
   "browserActions_gesturesEnabledMessage": "Gesten aktiviert",
   "browserActions_gesturesDisabledMessage": "Gesten deaktiviert",
   "browserActions_fontSizeAutomaticMessage": "Zum manuellen Anpassen die automatische Schriftgröße in den Einstellungen deaktivieren",

@@ -461,14 +461,6 @@
   "@browserActions_quickToggleBookmarkDescription": {
     "description": "Explanation under that browser action's name in the action lists: it bookmarks the current page, or removes its bookmark, without asking for a name or folder."
   },
-  "browserActions_bookmarkAddedMessage": "Bookmark added",
-  "@browserActions_bookmarkAddedMessage": {
-    "description": "Confirmation shown after a gesture, keyboard shortcut or swipe bookmarked the page."
-  },
-  "browserActions_bookmarkRemovedMessage": "Bookmark removed",
-  "@browserActions_bookmarkRemovedMessage": {
-    "description": "Confirmation shown after a gesture, keyboard shortcut or swipe removed the page's bookmark."
-  },
   "browserActions_gesturesEnabledMessage": "Gestures on",
   "@browserActions_gesturesEnabledMessage": {
     "description": "Confirmation shown after a gesture, keyboard shortcut or toolbar long-press turned drawn gestures on."

@@ -17,6 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nullability/nullability.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -24,6 +26,7 @@ import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/providers/provider_read.dart';
 import 'package:weblibre/domain/entities/remembered_prompt.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_scaffold_messenger.dart';
 import 'package:weblibre/presentation/widgets/remembered_prompt.dart';
 import 'package:weblibre/utils/clipboard.dart';
 
@@ -93,6 +96,29 @@ void Function(String message) errorMessengerFor(
 }) {
   final messenger = ScaffoldMessenger.of(context);
   final colorScheme = Theme.of(context).colorScheme;
+
+  return (message) {
+    if (!messenger.mounted) return;
+    messenger.showSnackBar(
+      _errorSnackBar(
+        colorScheme,
+        message,
+        action: action,
+        duration: duration,
+        persist: persist,
+      ),
+    );
+  };
+}
+
+SnackBar _errorSnackBar(
+  ColorScheme colorScheme,
+  String message, {
+  SnackBarAction? action,
+  required Duration duration,
+  required bool persist,
+  Widget Function(Widget content) wrapContent = _unwrapped,
+}) {
   // The default action color is meant for the inverse surface of an info
   // snackbar and is hard to read on the error snackbar's background.
   final themedAction = action == null || action.textColor != null
@@ -103,23 +129,81 @@ void Function(String message) errorMessengerFor(
           textColor: colorScheme.error,
         );
 
+  return _createFloatingSnackBar(
+    content: wrapContent(
+      Text(
+        _truncateForSnackBar(message),
+        maxLines: _kSnackBarMaxLines,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: colorScheme.error),
+      ),
+    ),
+    backgroundColor: colorScheme.onError,
+    action: themedAction,
+    duration: duration,
+    persist: persist,
+  );
+}
+
+Widget _unwrapped(Widget content) => content;
+
+/// Shows a failure with a Retry button, like [showErrorMessage]. Completes
+/// with whether Retry was tapped before the snackbar went away, for whatever
+/// reason it went, as [showUndoMessage] does for Undo.
+Future<bool> showRetryErrorMessage(BuildContext context, String message) =>
+    retryErrorMessengerFor(context)(message);
+
+/// [showRetryErrorMessage] for failures known only after an await, like
+/// [errorMessengerFor]: resolves the messenger, colors and label from
+/// [context] now. Each call shows its message, and completes false at once
+/// when the messenger is gone. With [persist], the snackbar stays until
+/// Retry is tapped or it is dismissed: for a failure Retry is the only way
+/// back from.
+Future<bool> Function(String message) retryErrorMessengerFor(
+  BuildContext context, {
+  Duration duration = const Duration(seconds: 4),
+  bool persist = false,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final colorScheme = Theme.of(context).colorScheme;
+  final messenger = ScaffoldMessenger.of(context);
+
   return (message) {
-    if (!messenger.mounted) return;
-    messenger.showSnackBar(
-      _createFloatingSnackBar(
-        content: Text(
-          _truncateForSnackBar(message),
-          maxLines: _kSnackBarMaxLines,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: colorScheme.error),
-        ),
-        backgroundColor: colorScheme.onError,
-        action: themedAction,
+    if (!messenger.mounted) return Future.value(false);
+    return _showActionSnackBar(
+      messenger,
+      actionLabel: l10n.common_retry,
+      (action, wrap) => _errorSnackBar(
+        colorScheme,
+        message,
+        action: action,
         duration: duration,
         persist: persist,
+        wrapContent: wrap,
       ),
     );
   };
+}
+
+/// Shows an Undo or Retry snackbar on [messenger], which has to be the app's
+/// ([AppScaffoldMessenger]): only that one keeps it through a clear and
+/// answers it in every case. Any other is a mistake in how the app is put
+/// together, and is told "not tapped" at once, with nothing shown, rather than
+/// waiting on a `closed` that a clear may never complete.
+Future<bool> _showActionSnackBar(
+  ScaffoldMessengerState messenger,
+  ActionSnackBarBuilder build, {
+  required String actionLabel,
+}) {
+  if (messenger is AppScaffoldMessengerState) {
+    return messenger.showActionSnackBar(build, actionLabel: actionLabel);
+  }
+  logger.e(
+    'An Undo or Retry snackbar was shown outside AppScaffoldMessenger; it is '
+    'answered "not tapped" without being shown',
+    stackTrace: StackTrace.current,
+  );
+  return Future.value(false);
 }
 
 void showInfoMessage(
@@ -170,34 +254,38 @@ void showOutcomeMessage(
   BuildContext context,
   String message, {
   required bool failed,
+  SnackBarAction? action,
 }) => failed
-    ? showErrorMessage(context, message)
-    : showInfoMessage(context, message);
+    ? showErrorMessage(context, message, action: action)
+    : showInfoMessage(context, message, action: action);
 
 /// Shows [message] with an Undo button. Completes with whether Undo was
-/// tapped before the snackbar went away, for whatever reason it went.
+/// tapped before the snackbar went for good: a clear does not end it, it
+/// comes back after the message that replaced it
+/// ([AppScaffoldMessengerState.clearSnackBars]).
 Future<bool> showUndoMessage(
   BuildContext context,
   String message, {
   Duration duration = const Duration(seconds: 4),
-}) async {
+}) {
   final l10n = AppLocalizations.of(context);
 
-  final controller = ScaffoldMessenger.of(context).showSnackBar(
-    _createFloatingSnackBar(
-      content: Text(
-        _truncateForSnackBar(message),
-        maxLines: _kSnackBarMaxLines,
-        overflow: TextOverflow.ellipsis,
+  return _showActionSnackBar(
+    ScaffoldMessenger.of(context),
+    actionLabel: l10n.common_undo,
+    (action, wrap) => _createFloatingSnackBar(
+      content: wrap(
+        Text(
+          _truncateForSnackBar(message),
+          maxLines: _kSnackBarMaxLines,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
-      // Tapping it closes the snackbar, which reports the action.
-      action: SnackBarAction(label: l10n.common_undo, onPressed: () {}),
+      action: action,
       duration: duration,
       persist: false,
     ),
   );
-
-  return await controller.closed == SnackBarClosedReason.action;
 }
 
 void showFindInPageSuggestion(

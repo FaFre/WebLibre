@@ -77,6 +77,10 @@ enum SearchModuleType {
   /// Tapping a row runs it; submitting the query never does.
   actions,
 
+  /// One bookmark folder, chosen per surface (`BookmarkModuleFolder`), with
+  /// its subfolders opening in place. Home and new tab only.
+  bookmarkFolder,
+
   /// New tab / View tabs / Resume last tab. These act on the browser shell
   /// around the surface, so they are only offered on [ModuleSurface.home] —
   /// on the new-tab page "New tab" is the page you are already looking at.
@@ -132,6 +136,8 @@ enum ModuleSurface {
       (type: SearchModuleType.historyHighlights, visible: false),
       (type: SearchModuleType.recentArticles, visible: false),
       (type: SearchModuleType.containers, visible: false),
+      // Off until the user picks a folder to show.
+      (type: SearchModuleType.bookmarkFolder, visible: false),
     ],
   ),
 
@@ -157,6 +163,7 @@ enum ModuleSurface {
       (type: SearchModuleType.containers, visible: true),
       // Offered but off, so adding it leaves existing new-tab pages untouched.
       (type: SearchModuleType.quote, visible: false),
+      (type: SearchModuleType.bookmarkFolder, visible: false),
     ],
   ),
 

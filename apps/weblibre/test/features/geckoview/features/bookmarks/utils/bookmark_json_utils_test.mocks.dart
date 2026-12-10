@@ -44,6 +44,14 @@ class MockGeckoBookmarksService extends _i1.Mock
   }
 
   @override
+  _i4.Stream<void> get externalChanges =>
+      (super.noSuchMethod(
+            Invocation.getter(#externalChanges),
+            returnValue: _i4.Stream<void>.empty(),
+          )
+          as _i4.Stream<void>);
+
+  @override
   _i4.Future<_i2.BookmarkNode?> getTree(
     String? guid, {
     bool? recursive = false,
@@ -116,6 +124,34 @@ class MockGeckoBookmarksService extends _i1.Mock
               _i5.dummyValue<String>(
                 this,
                 Invocation.method(#addItem, [parentGuid, url, title, position]),
+              ),
+            ),
+          )
+          as _i4.Future<String>);
+
+  @override
+  _i4.Future<String> addItemWithUrlString(
+    String? parentGuid,
+    String? url,
+    String? title,
+    int? position,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#addItemWithUrlString, [
+              parentGuid,
+              url,
+              title,
+              position,
+            ]),
+            returnValue: _i4.Future<String>.value(
+              _i5.dummyValue<String>(
+                this,
+                Invocation.method(#addItemWithUrlString, [
+                  parentGuid,
+                  url,
+                  title,
+                  position,
+                ]),
               ),
             ),
           )

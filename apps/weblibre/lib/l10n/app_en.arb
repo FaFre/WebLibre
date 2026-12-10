@@ -2729,14 +2729,6 @@
   "@browserActions_quickToggleBookmarkDescription": {
     "description": "Explanation under that browser action's name in the action lists: it bookmarks the current page, or removes its bookmark, without asking for a name or folder."
   },
-  "browserActions_bookmarkAddedMessage": "Bookmark added",
-  "@browserActions_bookmarkAddedMessage": {
-    "description": "Confirmation shown after a gesture, keyboard shortcut or swipe bookmarked the page."
-  },
-  "browserActions_bookmarkRemovedMessage": "Bookmark removed",
-  "@browserActions_bookmarkRemovedMessage": {
-    "description": "Confirmation shown after a gesture, keyboard shortcut or swipe removed the page's bookmark."
-  },
   "browserActions_gesturesEnabledMessage": "Gestures on",
   "@browserActions_gesturesEnabledMessage": {
     "description": "Confirmation shown after a gesture, keyboard shortcut or toolbar long-press turned drawn gestures on."
@@ -3391,14 +3383,6 @@
   "@bookmarks_tooltipEntryActions": {
     "description": "Tooltip and accessibility label of the ⋮ button on each bookmark or folder row; it opens that row's menu (open, edit, move, delete and the like)."
   },
-  "bookmarks_menuAddBookmarkHere": "Add Bookmark Here",
-  "@bookmarks_menuAddBookmarkHere": {
-    "description": "Item in the bookmarks screen menu that creates a new bookmark in the folder currently shown."
-  },
-  "bookmarks_menuAddSubfolderHere": "Add Subfolder Here",
-  "@bookmarks_menuAddSubfolderHere": {
-    "description": "Item in the bookmarks screen menu that creates a new folder inside the folder currently shown."
-  },
   "bookmarks_menuCollapseAll": "Collapse All",
   "@bookmarks_menuCollapseAll": {
     "description": "Item in the bookmarks screen menu that collapses all expanded folders."
@@ -3458,10 +3442,6 @@
   "bookmarks_actionMove": "Move",
   "@bookmarks_actionMove": {
     "description": "Menu item of a bookmark or folder: move it to another folder."
-  },
-  "bookmarks_actionFlatten": "Flatten",
-  "@bookmarks_actionFlatten": {
-    "description": "Menu item of a bookmark folder: remove the folder but keep its contents by moving them up one level."
   },
   "bookmarks_actionAddSubfolder": "Add Subfolder",
   "@bookmarks_actionAddSubfolder": {
@@ -3577,30 +3557,9 @@
   "@bookmarks_sortDateAddedAsc": {
     "description": "Sort order option for bookmarks: earliest added first."
   },
-  "bookmarks_deleteBookmarkTitle": "Delete Bookmark",
-  "@bookmarks_deleteBookmarkTitle": {
-    "description": "Title of the confirmation dialog before deleting a bookmark."
-  },
-  "bookmarks_deleteBookmarkContent": "Are you sure you want to delete this bookmark?",
-  "@bookmarks_deleteBookmarkContent": {
-    "description": "Body of the confirmation dialog before deleting a bookmark."
-  },
   "bookmarks_deleteFolderTitle": "Delete Folder",
   "@bookmarks_deleteFolderTitle": {
     "description": "Title of the confirmation dialog before deleting a bookmark folder."
-  },
-  "bookmarks_deleteFolderConfirmUnknown": "Are you sure you want to delete this folder, including all its bookmarks?",
-  "@bookmarks_deleteFolderConfirmUnknown": {
-    "description": "Body of the confirmation dialog before deleting a bookmark folder, used when the number of bookmarks inside is not known."
-  },
-  "bookmarks_deleteFolderConfirmCount": "{count, plural, =0{Are you sure you want to delete this folder?} =1{Are you sure you want to delete this folder and its one bookmark?} other{Are you sure you want to delete this folder and its {count} bookmarks?}}",
-  "@bookmarks_deleteFolderConfirmCount": {
-    "description": "Body of the confirmation dialog before deleting a bookmark folder. count is the number of bookmarks inside it, which are deleted too.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "bookmarks_importDialogTitle": "Import Bookmarks",
   "@bookmarks_importDialogTitle": {
@@ -3638,10 +3597,6 @@
   "@bookmarks_importPhaseInsertingIndeterminate": {
     "description": "Progress step while imported bookmarks are saved, when the total is not known."
   },
-  "bookmarks_moveToFolderTitle": "Move to Folder",
-  "@bookmarks_moveToFolderTitle": {
-    "description": "Title of the dialog for choosing the folder to move bookmarks to."
-  },
   "bookmarks_editBookmarkTitle": "Edit Bookmark",
   "@bookmarks_editBookmarkTitle": {
     "description": "Title of the screen for editing an existing bookmark."
@@ -3670,9 +3625,465 @@
   "@bookmarks_addToTop": {
     "description": "Switch in the bookmark and folder editors: place the new item first in its folder instead of last."
   },
-  "browser_actionSelect": "Select",
-  "@browser_actionSelect": {
-    "description": "Confirm button of the bookmark folder picker dialog."
+  "bookmarks_rootMobile": "Mobile Bookmarks",
+  "@bookmarks_rootMobile": {
+    "description": "Name of the built-in bookmark folder this browser saves into by default. Same folder as \"Mobile Bookmarks\" in Firefox for Android; use that translation."
+  },
+  "bookmarks_rootToolbar": "Bookmarks Toolbar",
+  "@bookmarks_rootToolbar": {
+    "description": "Name of the built-in bookmark folder synced with the bookmarks toolbar of Firefox on the desktop; use Firefox's translation."
+  },
+  "bookmarks_rootMenu": "Bookmarks Menu",
+  "@bookmarks_rootMenu": {
+    "description": "Name of the built-in bookmark folder synced with the bookmarks menu of Firefox on the desktop; use Firefox's translation."
+  },
+  "bookmarks_rootOther": "Other Bookmarks",
+  "@bookmarks_rootOther": {
+    "description": "Name of the built-in bookmark folder synced with \"Other Bookmarks\" of Firefox on the desktop; use Firefox's translation."
+  },
+  "bookmarks_pickerTitleMove": "{count, plural, =1{Move {count} Item} other{Move {count} Items}}",
+  "@bookmarks_pickerTitleMove": {
+    "description": "Title of the folder picker when moving bookmarks or folders. count is how many are moved.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_pickerConfirmMove": "Move Here",
+  "@bookmarks_pickerConfirmMove": {
+    "description": "Confirm button of the folder picker when moving: move the items into the folder shown."
+  },
+  "bookmarks_pickerTitleSelect": "Choose Folder",
+  "@bookmarks_pickerTitleSelect": {
+    "description": "Title of the folder picker opened from the bookmark and folder editors."
+  },
+  "bookmarks_pickerConfirmSelect": "Select",
+  "@bookmarks_pickerConfirmSelect": {
+    "description": "Confirm button of the folder picker opened from an editor: use the folder shown."
+  },
+  "bookmarks_pickerTitleBookmarkAll": "Save Tabs To",
+  "@bookmarks_pickerTitleBookmarkAll": {
+    "description": "Title of the folder picker when bookmarking all tabs of a container at once."
+  },
+  "bookmarks_pickerConfirmBookmarkAll": "Save Here",
+  "@bookmarks_pickerConfirmBookmarkAll": {
+    "description": "Confirm button of the folder picker when bookmarking all tabs: save them into the folder shown."
+  },
+  "bookmarks_pickerTitleShowInModule": "Folder to Show",
+  "@bookmarks_pickerTitleShowInModule": {
+    "description": "Title of the folder picker for the Bookmarks section of the home and new-tab pages: which folder the section lists."
+  },
+  "bookmarks_pickerConfirmShowInModule": "Show This Folder",
+  "@bookmarks_pickerConfirmShowInModule": {
+    "description": "Confirm button of the folder picker for the Bookmarks section of the home and new-tab pages."
+  },
+  "bookmarks_pickerUp": "Up one level",
+  "@bookmarks_pickerUp": {
+    "description": "Tooltip and accessibility label of the button in the folder picker that goes to the parent folder."
+  },
+  "bookmarks_pickerNoSubfolders": "No folders in here",
+  "@bookmarks_pickerNoSubfolders": {
+    "description": "Shown in the folder picker for a folder that holds no folders. The folder itself can still be chosen."
+  },
+  "bookmarks_pickerRootHint": "Open one of these folders to choose it. Nothing can be saved at the top level.",
+  "@bookmarks_pickerRootHint": {
+    "description": "Hint in the folder picker on its top level, which lists the built-in folders and cannot be chosen itself."
+  },
+  "bookmarks_pickerFolderGone": "The folder you were in no longer exists. This is the nearest one left.",
+  "@bookmarks_pickerFolderGone": {
+    "description": "Shown in the folder picker after the folder it showed was deleted, for example by sync, and the picker moved to its parent."
+  },
+  "bookmarks_newFolderTitle": "New Folder",
+  "@bookmarks_newFolderTitle": {
+    "description": "Button in the folder picker, and title of the dialog it opens, that creates a folder inside the folder shown."
+  },
+  "bookmarks_newFolderCreatedImmediately": "The folder is created right away and stays even if you cancel.",
+  "@bookmarks_newFolderCreatedImmediately": {
+    "description": "Helper text under the name field of the \"New Folder\" dialog of the folder picker."
+  },
+  "bookmarks_newFolderCreate": "Create",
+  "@bookmarks_newFolderCreate": {
+    "description": "Confirm button of the \"New Folder\" dialog of the folder picker."
+  },
+  "bookmarks_newFolderFailed": "Couldn't create the folder",
+  "@bookmarks_newFolderFailed": {
+    "description": "Error in the folder picker when creating a folder failed."
+  },
+  "bookmarks_destinationMissing": "That folder no longer exists",
+  "@bookmarks_destinationMissing": {
+    "description": "Shown when the folder chosen for a bookmark was deleted in the meantime, for example by sync. Also the folder field of the editors when its folder is gone."
+  },
+  "bookmarks_destinationRoot": "Nothing can be saved at the top level. Choose a folder.",
+  "@bookmarks_destinationRoot": {
+    "description": "Shown when a bookmark or folder would be saved at the top level of the bookmarks, which only holds the built-in folders."
+  },
+  "bookmarks_destinationInsideMoved": "A folder can't be moved into itself",
+  "@bookmarks_destinationInsideMoved": {
+    "description": "Shown when a folder would be moved into itself or into one of its own subfolders."
+  },
+  "bookmarks_moveFailed": "Couldn't move the bookmarks",
+  "@bookmarks_moveFailed": {
+    "description": "Error when moving bookmarks or folders failed."
+  },
+  "bookmarks_movedPartialCount": "{total, plural, =1{Moved {done} of {total} item} other{Moved {done} of {total} items}}",
+  "@bookmarks_movedPartialCount": {
+    "description": "Shown when only some of the selected bookmarks and folders could be moved. done is how many moved; total is how many were selected.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_deletedPartialCount": "{total, plural, =1{Deleted {done} of {total} item} other{Deleted {done} of {total} items}}",
+  "@bookmarks_deletedPartialCount": {
+    "description": "Shown when only some of the selected bookmarks and folders could be deleted. done is how many were deleted; total is how many were selected.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_addedItemsCount": "{count, plural, =1{Saved {count} bookmark} other{Saved {count} bookmarks}}",
+  "@bookmarks_addedItemsCount": {
+    "description": "Confirmation after bookmarking all tabs of a container into one folder. count is how many were saved.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_addedPartialCount": "{total, plural, =1{Saved {done} of {total} bookmark} other{Saved {done} of {total} bookmarks}}",
+  "@bookmarks_addedPartialCount": {
+    "description": "Shown when only some tabs could be bookmarked. done is how many were saved; total is how many there were.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_copiesRemoveTitle": "Remove Which Bookmark?",
+  "@bookmarks_copiesRemoveTitle": {
+    "description": "Title of the sheet listing the bookmarks of the current page, one per folder it is saved in, to remove one of them."
+  },
+  "bookmarks_copiesEditTitle": "Edit Which Bookmark?",
+  "@bookmarks_copiesEditTitle": {
+    "description": "Title of the sheet listing the bookmarks of the current page, one per folder it is saved in, to edit one of them."
+  },
+  "bookmarks_copyFolderUnknown": "Folder unknown",
+  "@bookmarks_copyFolderUnknown": {
+    "description": "In the list of a page's bookmarks to remove or edit, in place of the folder a bookmark is in, when that folder could not be read or no longer exists."
+  },
+  "bookmarks_chosenCopyGone": "The bookmark you chose was changed or removed in the meantime",
+  "@bookmarks_chosenCopyGone": {
+    "description": "Shown when the copy of the current page's bookmark that the user just picked in the sheet listing the page's bookmarks (to edit or to remove) was deleted, or moved to another address, by sync while the sheet was open. Nothing is opened or removed."
+  },
+  "bookmarks_pageAlreadyBookmarked": "This page is already bookmarked",
+  "@bookmarks_pageAlreadyBookmarked": {
+    "description": "Shown after a tap on an \"Add bookmark\" button (toolbar, Small Web bar) when the page got a bookmark in the meantime, from sync for example, before the button showed it. Nothing is added or removed."
+  },
+  "bookmarks_pageNoLongerBookmarked": "This page is no longer bookmarked",
+  "@bookmarks_pageNoLongerBookmarked": {
+    "description": "Shown after a tap on a \"Remove bookmark\" button (toolbar, Small Web bar) when the page's last bookmark was removed in the meantime, by sync for example, before the button showed it. Nothing is added or removed."
+  },
+  "bookmarks_copiesSavedCount": "{count, plural, =1{This page is saved {count} time.} other{This page is saved {count} times.}}",
+  "@bookmarks_copiesSavedCount": {
+    "description": "Line under the title of the sheet that lists the bookmarks of the current page. count is how many bookmarks it has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_copiesRemoveAll": "{count, plural, =1{Remove All {count}} other{Remove All {count}}}",
+  "@bookmarks_copiesRemoveAll": {
+    "description": "Button of the sheet listing the bookmarks of the current page: remove every one of them. count is how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_copiesRemoveAllTitle": "{count, plural, =1{Remove {count} bookmark?} other{Remove all {count} bookmarks?}}",
+  "@bookmarks_copiesRemoveAllTitle": {
+    "description": "Title of the confirmation before removing every bookmark of the current page. count is how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_copiesRemoveAllContent": "{count, plural, =1{{count} bookmark of this page is removed. You can undo this.} other{All {count} bookmarks of this page are removed, from every folder they are in. You can undo this.}}",
+  "@bookmarks_copiesRemoveAllContent": {
+    "description": "Body of the confirmation before removing every bookmark of the current page. count is how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_removedPageCount": "{count, plural, =1{Removed {count} bookmark} other{Removed {count} bookmarks}}",
+  "@bookmarks_removedPageCount": {
+    "description": "Shown after removing the current page from bookmarks, with an Undo button. count is how many of its bookmarks were removed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_savedInFolder": "Saved in {folder}",
+  "@bookmarks_savedInFolder": {
+    "description": "Shown after bookmarking the current page in one tap, with an Edit button. folder is the name of the folder it was saved in.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarks_deletedBookmarksCount": "{count, plural, =1{{count} bookmark deleted} other{{count} bookmarks deleted}}",
+  "@bookmarks_deletedBookmarksCount": {
+    "description": "Shown after deleting bookmarks, with an Undo button. count is how many were deleted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_deleteFailed": "Couldn't delete",
+  "@bookmarks_deleteFailed": {
+    "description": "Error when deleting bookmarks or a folder failed."
+  },
+  "bookmarks_restoredCount": "{count, plural, =1{{count} bookmark restored} other{{count} bookmarks restored}}",
+  "@bookmarks_restoredCount": {
+    "description": "Shown after Undo brought deleted bookmarks back. count is how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_restoredPartialCount": "{total, plural, =1{Restored {done} of {total} bookmark} other{Restored {done} of {total} bookmarks}}",
+  "@bookmarks_restoredPartialCount": {
+    "description": "Error after Undo brought back only some deleted bookmarks, with a Retry button. done is how many came back; total is how many were deleted.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_restoredSomeToMobile": "{count, plural, =1{Restored. {count} bookmark went to Mobile Bookmarks because the original folder is gone.} other{Restored. {count} bookmarks went to Mobile Bookmarks because their folders are gone.}}",
+  "@bookmarks_restoredSomeToMobile": {
+    "description": "Shown after Undo brought deleted bookmarks back, when some of their folders had been deleted meanwhile. count is how many went to the default folder. \"Mobile Bookmarks\" is the name of that folder and must match its translation.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_deleteItemsTitle": "{count, plural, =1{Delete {count} Item?} other{Delete {count} Items?}}",
+  "@bookmarks_deleteItemsTitle": {
+    "description": "Title of the confirmation before deleting a selection that holds at least one folder. count is how many items are selected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_deleteFolderContent": "{count, plural, =1{The folder and everything in it are deleted. It holds {count} bookmark right now. This can't be undone.} other{The folder and everything in it are deleted. It holds {count} bookmarks right now. This can't be undone.}}",
+  "@bookmarks_deleteFolderContent": {
+    "description": "Body of the confirmation before deleting a bookmark folder. count is how many bookmarks are inside it, those in subfolders included, counted when the dialog opened; never zero (bookmarks_deleteFolderContentNoCount says it then).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_deleteItemsContent": "{count, plural, =1{The selected items and everything in the folders among them are deleted. That is {count} bookmark right now. This can't be undone.} other{The selected items and everything in the folders among them are deleted. That is {count} bookmarks right now. This can't be undone.}}",
+  "@bookmarks_deleteItemsContent": {
+    "description": "Body of the confirmation before deleting a selection that holds at least one folder. count is how many bookmarks go, those inside the folders included, counted when the dialog opened; never zero (bookmarks_deleteItemsContentNoCount says it then).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_deleteFolderContentNoCount": "The folder and everything in it are deleted. This can't be undone.",
+  "@bookmarks_deleteFolderContentNoCount": {
+    "description": "Body of the confirmation before deleting a bookmark folder, when it holds no bookmarks or they could not be counted. It can still hold subfolders and separators, which are deleted too."
+  },
+  "bookmarks_deleteItemsContentNoCount": "The selected items and everything in the folders among them are deleted. This can't be undone.",
+  "@bookmarks_deleteItemsContentNoCount": {
+    "description": "Body of the confirmation before deleting a selection that holds at least one folder, when no bookmark goes with it or they could not be counted. The folders can still hold subfolders and separators, which are deleted too."
+  },
+  "bookmarks_actionMoveContentsUp": "Move Contents Up",
+  "@bookmarks_actionMoveContentsUp": {
+    "description": "Menu item of a bookmark folder: move everything inside it into the folder above. The folder itself stays."
+  },
+  "bookmarks_movedUpCount": "{count, plural, =1{Moved {count} item up} other{Moved {count} items up}}",
+  "@bookmarks_movedUpCount": {
+    "description": "Shown after \"Move Contents Up\", with a \"Delete Folder\" button. count is how many items moved.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_movedUpNothing": "The folder was already empty",
+  "@bookmarks_movedUpNothing": {
+    "description": "Shown after \"Move Contents Up\" on a folder that held nothing, with a \"Delete Folder\" button."
+  },
+  "bookmarks_movedUpPartialCount": "{total, plural, =1{Moved {done} of {total} item up} other{Moved {done} of {total} items up}}",
+  "@bookmarks_movedUpPartialCount": {
+    "description": "Shown when \"Move Contents Up\" could move only some items. done is how many moved; total is how many there were.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_actionDeleteFolder": "Delete Folder",
+  "@bookmarks_actionDeleteFolder": {
+    "description": "Button on the message shown after \"Move Contents Up\": delete the folder that was emptied."
+  },
+  "bookmarks_folderDeleted": "Folder deleted",
+  "@bookmarks_folderDeleted": {
+    "description": "Shown after deleting a single folder: from its menu, from its editor, or the one emptied by \"Move Contents Up\"."
+  },
+  "bookmarks_tooltipSelectAll": "Select all",
+  "@bookmarks_tooltipSelectAll": {
+    "description": "Tooltip of the button that selects every bookmark and folder shown while selecting."
+  },
+  "bookmarks_actionOpenInPrivateTab": "Open in Private Tab",
+  "@bookmarks_actionOpenInPrivateTab": {
+    "description": "Menu item of a bookmark: open it in a new private tab."
+  },
+  "bookmarks_actionOpenInPrivateTabs": "Open in Private Tabs",
+  "@bookmarks_actionOpenInPrivateTabs": {
+    "description": "Menu item while bookmarks are selected: open each of them in a new private tab in the background."
+  },
+  "bookmarks_openedPrivateTabsInBackground": "{count, plural, =1{Opened {count} private tab in background} other{Opened {count} private tabs in background}}",
+  "@bookmarks_openedPrivateTabsInBackground": {
+    "description": "Confirmation after opening selected bookmarks in private background tabs. count is how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_actionCopyLink": "Copy Link",
+  "@bookmarks_actionCopyLink": {
+    "description": "Menu item of a bookmark: copy its address."
+  },
+  "bookmarks_actionCopyLinks": "Copy Links",
+  "@bookmarks_actionCopyLinks": {
+    "description": "Menu item while bookmarks are selected: copy their addresses, one per line."
+  },
+  "bookmarks_actionOpenAll": "Open All",
+  "@bookmarks_actionOpenAll": {
+    "description": "Menu item of a bookmark folder: open every bookmark in it and its subfolders in new background tabs."
+  },
+  "bookmarks_openAllConfirmTitle": "{count, plural, =1{Open {count} tab?} other{Open {count} tabs?}}",
+  "@bookmarks_openAllConfirmTitle": {
+    "description": "Title of the confirmation before \"Open All\" opens many tabs at once. count is how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookmarks_openAllConfirmContent": "Every bookmark in this folder and its subfolders opens in a new tab in the background.",
+  "@bookmarks_openAllConfirmContent": {
+    "description": "Body of the confirmation before \"Open All\" opens many tabs."
+  },
+  "bookmarks_openSelectedConfirmContent": "Every selected bookmark opens in a new tab in the background.",
+  "@bookmarks_openSelectedConfirmContent": {
+    "description": "Body of the confirmation before \"Open in background\" opens many selected bookmarks as tabs at once. Shown under bookmarks_openAllConfirmTitle."
+  },
+  "bookmarks_openSelectedPrivateConfirmContent": "Every selected bookmark opens in a new private tab in the background.",
+  "@bookmarks_openSelectedPrivateConfirmContent": {
+    "description": "Body of the confirmation before \"Open in Private Tabs\" opens many selected bookmarks as private tabs at once. Shown under bookmarks_openAllConfirmTitle."
+  },
+  "bookmarks_folderHasNoBookmarks": "There are no bookmarks in this folder",
+  "@bookmarks_folderHasNoBookmarks": {
+    "description": "Shown when \"Open All\" is used on a folder with no bookmarks in it or its subfolders."
+  },
+  "bookmarks_addBookmark": "Bookmark",
+  "@bookmarks_addBookmark": {
+    "description": "Item of the menu of the add button on the bookmarks screen: create a bookmark."
+  },
+  "bookmarks_addFolder": "Folder",
+  "@bookmarks_addFolder": {
+    "description": "Item of the menu of the add button on the bookmarks screen: create a folder."
+  },
+  "bookmarks_moduleEmptyFolder": "This folder is empty",
+  "@bookmarks_moduleEmptyFolder": {
+    "description": "Shown in the Bookmarks section of the home and new-tab pages when the folder it lists holds nothing."
+  },
+  "bookmarks_moduleFolderGone": "The folder shown here no longer exists",
+  "@bookmarks_moduleFolderGone": {
+    "description": "Shown in the Bookmarks section of the home and new-tab pages when the folder chosen for it was deleted."
+  },
+  "bookmarks_moduleChooseFolder": "Choose Folder",
+  "@bookmarks_moduleChooseFolder": {
+    "description": "Row and tooltip in the Bookmarks section of the home and new-tab pages: pick the folder the section lists."
+  },
+  "bookmarks_moduleUp": "Back to {folder}",
+  "@bookmarks_moduleUp": {
+    "description": "Row at the top of the Bookmarks section of the home and new-tab pages after opening a subfolder: go back to the folder above. folder is its name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarks_alreadyInFolder": "Already in that folder",
+  "@bookmarks_alreadyInFolder": {
+    "description": "Shown after a move into the folder the selected bookmarks and folders were already in, so nothing moved."
+  },
+  "bookmarks_saveFailed": "Couldn't save the bookmark",
+  "@bookmarks_saveFailed": {
+    "description": "Error when bookmarking the current page in one tap failed, or when saving in the bookmark editor failed (the editor stays open)."
+  },
+  "bookmarks_saveFolderFailed": "Couldn't save the folder",
+  "@bookmarks_saveFolderFailed": {
+    "description": "Error when saving in the bookmark folder editor failed. The editor stays open with what was typed."
+  },
+  "bookmarks_savedInBuiltInFolder": "{folder, select, mobile{Saved in Mobile Bookmarks} toolbar{Saved in Bookmarks Toolbar} menu{Saved in Bookmarks Menu} unfiled{Saved in Other Bookmarks} unnamed{Saved in an unnamed folder} other{Saved}}",
+  "@bookmarks_savedInBuiltInFolder": {
+    "description": "Shown after bookmarking the current page in one tap, with an Edit button, when it went into one of the built-in folders or a folder without a name, or plain \"Saved\" (other) when the folder's name could not be read. folder only selects the sentence and is never shown; the folder names must match their translations (bookmarks_rootMobile and the others).",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarks_moduleUpBuiltInFolder": "{folder, select, mobile{Back to Mobile Bookmarks} toolbar{Back to Bookmarks Toolbar} menu{Back to Bookmarks Menu} unfiled{Back to Other Bookmarks} unnamed{Back to the unnamed folder} other{Back}}",
+  "@bookmarks_moduleUpBuiltInFolder": {
+    "description": "Row at the top of the Bookmarks section of the home and new-tab pages after opening a subfolder, when the folder above is a built-in one or has no name (\"Back\" alone while its name loads). folder only selects the sentence and is never shown; the folder names must match their translations.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarks_addTargetsMobile": "Adds to Mobile Bookmarks",
+  "@bookmarks_addTargetsMobile": {
+    "description": "Line at the top of the add button's menu on the top level of the bookmarks screen, which holds no items itself, so new items go into Mobile Bookmarks. Must match the translation of that folder's name."
   },
   "browser_actionInstall": "Install",
   "@browser_actionInstall": {
@@ -3697,6 +4108,10 @@
   "browser_bookmarkAllDetailedSubtitle": "Review and edit each bookmark individually",
   "@browser_bookmarkAllDetailedSubtitle": {
     "description": "Explanation under \"Detailed\"."
+  },
+  "browser_bookmarkAllFailed": "Couldn't bookmark the tabs",
+  "@browser_bookmarkAllFailed": {
+    "description": "Error when \"Bookmark All Tabs\" (Fast) could not save the tabs as bookmarks in the chosen folder."
   },
   "browser_clearSiteDataTitle": "Clear Site Data",
   "@browser_clearSiteDataTitle": {
@@ -3791,10 +4206,6 @@
   "browser_qrCodeTitle": "Share QR Code",
   "@browser_qrCodeTitle": {
     "description": "Title of the dialog showing the page address as a QR code for another device to scan."
-  },
-  "browser_selectFolderTitle": "Select folder",
-  "@browser_selectFolderTitle": {
-    "description": "Title of the bookmark folder picker dialog."
   },
   "browser_tabTreeCurrentTabNotInTree": "The current tab is not part of this tree",
   "@browser_tabTreeCurrentTabNotInTree": {
@@ -4059,15 +4470,6 @@
   "browser_menuDeleteContainer": "Delete Container",
   "@browser_menuDeleteContainer": {
     "description": "Item in a container's menu: delete the container."
-  },
-  "browser_bookmarksAddedCount": "{count, plural, =1{1 bookmark added} other{{count} bookmarks added}}",
-  "@browser_bookmarksAddedCount": {
-    "description": "Confirmation after bookmarking all tabs. count is the number of bookmarks.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "browser_containerDataClearedSuccess": "Container data cleared successfully",
   "@browser_containerDataClearedSuccess": {
@@ -5522,6 +5924,10 @@
   "@browser_tabKeptAwakeLabel": {
     "description": "Accessibility label of the small indicator on a tab set to 'Keep awake'."
   },
+  "browser_menuEditBookmark": "Edit Bookmark",
+  "@browser_menuEditBookmark": {
+    "description": "Item of the tab menu, in place of \"Add Bookmark\" when the page is bookmarked: edit its bookmark."
+  },
   "contextualToolbar_tooltipHome": "Home",
   "@contextualToolbar_tooltipHome": {
     "description": "Tooltip of the toolbar button that opens the home page."
@@ -5585,14 +5991,6 @@
   "contextualToolbar_actionCloneAsIsolated": "Clone as Isolated",
   "@contextualToolbar_actionCloneAsIsolated": {
     "description": "Item in the long-press menu of the toolbar duplicate-tab button: copy the current tab into a new isolated tab (with its own separate cookies and site data)."
-  },
-  "contextualToolbar_bookmarkAdded": "Bookmark added",
-  "@contextualToolbar_bookmarkAdded": {
-    "description": "Confirmation after the current page was bookmarked from the toolbar."
-  },
-  "contextualToolbar_bookmarkRemoved": "Bookmark removed",
-  "@contextualToolbar_bookmarkRemoved": {
-    "description": "Confirmation after the current page's bookmark was removed from the toolbar."
   },
   "contextualToolbar_fontSizeAutoAdjustmentHint": "Disable automatic font size in settings to adjust manually",
   "@contextualToolbar_fontSizeAutoAdjustmentHint": {
@@ -6353,6 +6751,10 @@
   "menu_itemSplitView": "Split",
   "@menu_itemSplitView": {
     "description": "Browser menu toggle and its name in menu customization: show the current tab and the previously used one side by side (split view), or end that. Keep it short (shown under an icon, beside Desktop and Reader)."
+  },
+  "menu_itemEditBookmark": "Edit Bookmark",
+  "@menu_itemEditBookmark": {
+    "description": "Browser menu row, in place of \"Add Bookmark\" when the current page is bookmarked: edit its bookmark."
   },
   "contextmenu_openInNewTab": "Open in new tab",
   "@contextmenu_openInNewTab": {
@@ -7780,6 +8182,10 @@
         "type": "String"
       }
     }
+  },
+  "search_moduleLabelBookmarkFolder": "Bookmark Folder",
+  "@search_moduleLabelBookmarkFolder": {
+    "description": "Name of the home and new-tab section that lists one bookmark folder, when reordering sections and turning them on or off. The section itself is headed by the folder's name."
   },
   "splitView_title": "Split view",
   "@splitView_title": {
@@ -16301,14 +16707,6 @@
   "smallWeb_addBookmarkTooltip": "Add bookmark",
   "@smallWeb_addBookmarkTooltip": {
     "description": "Tooltip of the bookmark button in the Small Web bottom bar when the current page is not bookmarked."
-  },
-  "smallWeb_bookmarkRemovedMessage": "Bookmark removed",
-  "@smallWeb_bookmarkRemovedMessage": {
-    "description": "Confirmation after removing the current small web page's bookmark."
-  },
-  "smallWeb_bookmarkAddedMessage": "Bookmark added",
-  "@smallWeb_bookmarkAddedMessage": {
-    "description": "Confirmation after bookmarking the current small web page."
   },
   "smallWeb_exitTooltip": "Exit Small Web",
   "@smallWeb_exitTooltip": {

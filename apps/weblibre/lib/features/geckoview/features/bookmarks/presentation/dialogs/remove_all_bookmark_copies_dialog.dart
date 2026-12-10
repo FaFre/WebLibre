@@ -21,32 +21,32 @@ import 'package:flutter/material.dart';
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
-Future<bool?> showDeleteBookmarkDialog(BuildContext context) {
-  return showDialog<bool?>(
+/// Confirms removing every listed copy of a page, repeating how many.
+Future<bool> showRemoveAllBookmarkCopiesDialog(
+  BuildContext context, {
+  required int count,
+}) async {
+  final confirmed = await showDialog<bool>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
-    builder: (BuildContext context) {
+    builder: (context) {
       final l10n = AppLocalizations.of(context);
 
       return AlertDialog(
-        icon: const Icon(Icons.warning),
-        title: Text(l10n.bookmarks_deleteBookmarkTitle),
-        content: Text(l10n.bookmarks_deleteBookmarkContent),
-        actions: <Widget>[
+        title: Text(l10n.bookmarks_copiesRemoveAllTitle(count)),
+        content: Text(l10n.bookmarks_copiesRemoveAllContent(count)),
+        actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(context, false);
-            },
+            onPressed: () => Navigator.pop(context, false),
             child: Text(l10n.common_cancel),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(context, true);
-            },
-            child: Text(l10n.common_delete),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.common_remove),
           ),
         ],
       );
     },
   );
+  return confirmed ?? false;
 }

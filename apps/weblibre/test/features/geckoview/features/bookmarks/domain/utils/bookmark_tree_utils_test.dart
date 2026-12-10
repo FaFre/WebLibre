@@ -66,6 +66,22 @@ void main() {
       expect(sorted.map((c) => c.title), equals(['Alpha', 'Bravo', 'Charlie']));
     });
 
+    test('should sort folders by the title they are shown with', () {
+      final children = <BookmarkItem>[
+        folder('named', 'Mango'),
+        folder('unnamed', ''),
+        entry('a', 'Banana'),
+      ];
+
+      final sorted = sortBookmarkChildren(
+        children,
+        BookmarkSortType.titleAsc,
+        titleOf: (item) => item.title.isEmpty ? 'Unnamed folder' : item.title,
+      );
+
+      expect(sorted.map((c) => c.guid), equals(['a', 'named', 'unnamed']));
+    });
+
     test('should not mutate the list it was given', () {
       final children = [entry('c', 'Charlie'), entry('a', 'Alpha')];
 
@@ -215,15 +231,15 @@ void main() {
     });
   });
 
-  group('canFlattenFolder', () {
+  group('canMoveContentsUp', () {
     test('should reject built-in roots', () {
-      expect(canFlattenFolder(folder(BookmarkRoot.menu.id, 'Menu')), isFalse);
+      expect(canMoveContentsUp(folder(BookmarkRoot.menu.id, 'Menu')), isFalse);
     });
 
     test('should accept an ordinary folder even before its children load', () {
       // The list only loads one level, so a folder shown in it has no children
       // attached; emptiness is decided by the repository at operation time.
-      expect(canFlattenFolder(folder('normal______', 'Normal')), isTrue);
+      expect(canMoveContentsUp(folder('normal______', 'Normal')), isTrue);
     });
 
     test('should reject a folder without a parent', () {
@@ -236,7 +252,7 @@ void main() {
         children: null,
       );
 
-      expect(canFlattenFolder(orphan), isFalse);
+      expect(canMoveContentsUp(orphan), isFalse);
     });
   });
 }

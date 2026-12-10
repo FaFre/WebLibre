@@ -42,8 +42,6 @@
   "smallWeb_menuTooltip": "菜单",
   "smallWeb_removeBookmarkTooltip": "移除书签",
   "smallWeb_addBookmarkTooltip": "添加书签",
-  "smallWeb_bookmarkRemovedMessage": "已移除书签",
-  "smallWeb_bookmarkAddedMessage": "已添加书签",
   "smallWeb_exitTooltip": "退出小众网络",
   "smallWeb_selectConsoleTitle": "选择控制台",
   "smallWeb_randomButtonLabel": "随机",

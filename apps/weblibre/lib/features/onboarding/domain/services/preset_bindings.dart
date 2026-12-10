@@ -452,4 +452,5 @@ const calmNewTabLayout = <({SearchModuleType type, bool visible})>[
   (type: SearchModuleType.containers, visible: false),
   (type: SearchModuleType.actions, visible: false),
   (type: SearchModuleType.quote, visible: false),
+  (type: SearchModuleType.bookmarkFolder, visible: false),
 ];

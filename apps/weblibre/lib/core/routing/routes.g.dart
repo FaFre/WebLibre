@@ -1117,6 +1117,27 @@ mixin $OpenSharedContentRoute on GoRouteData {
         sharedUrl: state.uri.queryParameters['shared-url'] ?? 'about:blank',
         contextId: state.uri.queryParameters['context-id'],
         containerMode: state.uri.queryParameters['container-mode'],
+        back:
+            _$convertMapValue(
+              'back',
+              state.uri.queryParameters,
+              _$OpenedTabBackEnumMap._$fromName,
+            ) ??
+            OpenedTabBack.leaveApp,
+        bookmark:
+            _$convertMapValue(
+              'bookmark',
+              state.uri.queryParameters,
+              _$boolConverter,
+            ) ??
+            false,
+        keepSelectedContainer:
+            _$convertMapValue(
+              'keep-selected-container',
+              state.uri.queryParameters,
+              _$boolConverter,
+            ) ??
+            false,
       );
 
   OpenSharedContentRoute get _self => this as OpenSharedContentRoute;
@@ -1128,6 +1149,11 @@ mixin $OpenSharedContentRoute on GoRouteData {
       if (_self.sharedUrl != 'about:blank') 'shared-url': _self.sharedUrl,
       if (_self.contextId != null) 'context-id': _self.contextId,
       if (_self.containerMode != null) 'container-mode': _self.containerMode,
+      if (_self.back != OpenedTabBack.leaveApp)
+        'back': _$OpenedTabBackEnumMap[_self.back],
+      if (_self.bookmark != false) 'bookmark': _self.bookmark.toString(),
+      if (_self.keepSelectedContainer != false)
+        'keep-selected-container': _self.keepSelectedContainer.toString(),
     },
   );
 
@@ -1144,6 +1170,12 @@ mixin $OpenSharedContentRoute on GoRouteData {
   @override
   void replace(BuildContext context) => context.replace(location);
 }
+
+const _$OpenedTabBackEnumMap = {
+  OpenedTabBack.leaveApp: 'leave-app',
+  OpenedTabBack.browserHome: 'browser-home',
+  OpenedTabBack.tabDefault: 'tab-default',
+};
 
 mixin $SelectProfileRoute on GoRouteData {
   static SelectProfileRoute _fromState(GoRouterState state) =>

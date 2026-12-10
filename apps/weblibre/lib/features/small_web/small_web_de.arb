@@ -42,8 +42,6 @@
   "smallWeb_menuTooltip": "Menü",
   "smallWeb_removeBookmarkTooltip": "Lesezeichen entfernen",
   "smallWeb_addBookmarkTooltip": "Lesezeichen hinzufügen",
-  "smallWeb_bookmarkRemovedMessage": "Lesezeichen entfernt",
-  "smallWeb_bookmarkAddedMessage": "Lesezeichen hinzugefügt",
   "smallWeb_exitTooltip": "Small Web verlassen",
   "smallWeb_selectConsoleTitle": "Konsole auswählen",
   "smallWeb_randomButtonLabel": "Zufällig",

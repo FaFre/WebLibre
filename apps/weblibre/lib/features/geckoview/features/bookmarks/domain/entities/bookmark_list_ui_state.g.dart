@@ -7,13 +7,11 @@ part of 'bookmark_list_ui_state.dart';
 // **************************************************************************
 
 abstract class _$BookmarkListUiStateCWProxy {
-  BookmarkListUiState selectionMode(bool selectionMode);
-
-  BookmarkListUiState selectedGuids(Set<String> selectedGuids);
-
   BookmarkListUiState sortType(BookmarkSortType sortType);
 
   BookmarkListUiState foldersOnly(bool foldersOnly);
+
+  BookmarkListUiState hideEmptyRoots(bool hideEmptyRoots);
 
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
@@ -24,10 +22,9 @@ abstract class _$BookmarkListUiStateCWProxy {
   /// BookmarkListUiState(...).copyWith(id: 12, name: "My name")
   /// ```
   BookmarkListUiState call({
-    bool selectionMode,
-    Set<String> selectedGuids,
     BookmarkSortType sortType,
     bool foldersOnly,
+    bool hideEmptyRoots,
   });
 }
 
@@ -39,20 +36,16 @@ class _$BookmarkListUiStateCWProxyImpl implements _$BookmarkListUiStateCWProxy {
   final BookmarkListUiState _value;
 
   @override
-  BookmarkListUiState selectionMode(bool selectionMode) =>
-      call(selectionMode: selectionMode);
-
-  @override
-  BookmarkListUiState selectedGuids(Set<String> selectedGuids) =>
-      call(selectedGuids: selectedGuids);
-
-  @override
   BookmarkListUiState sortType(BookmarkSortType sortType) =>
       call(sortType: sortType);
 
   @override
   BookmarkListUiState foldersOnly(bool foldersOnly) =>
       call(foldersOnly: foldersOnly);
+
+  @override
+  BookmarkListUiState hideEmptyRoots(bool hideEmptyRoots) =>
+      call(hideEmptyRoots: hideEmptyRoots);
 
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
@@ -64,22 +57,11 @@ class _$BookmarkListUiStateCWProxyImpl implements _$BookmarkListUiStateCWProxy {
   /// ```
   @override
   BookmarkListUiState call({
-    Object? selectionMode = const $CopyWithPlaceholder(),
-    Object? selectedGuids = const $CopyWithPlaceholder(),
     Object? sortType = const $CopyWithPlaceholder(),
     Object? foldersOnly = const $CopyWithPlaceholder(),
+    Object? hideEmptyRoots = const $CopyWithPlaceholder(),
   }) {
     return BookmarkListUiState(
-      selectionMode:
-          selectionMode == const $CopyWithPlaceholder() || selectionMode == null
-          ? _value.selectionMode
-          // ignore: cast_nullable_to_non_nullable
-          : selectionMode as bool,
-      selectedGuids:
-          selectedGuids == const $CopyWithPlaceholder() || selectedGuids == null
-          ? _value.selectedGuids
-          // ignore: cast_nullable_to_non_nullable
-          : selectedGuids as Set<String>,
       sortType: sortType == const $CopyWithPlaceholder() || sortType == null
           ? _value.sortType
           // ignore: cast_nullable_to_non_nullable
@@ -89,6 +71,12 @@ class _$BookmarkListUiStateCWProxyImpl implements _$BookmarkListUiStateCWProxy {
           ? _value.foldersOnly
           // ignore: cast_nullable_to_non_nullable
           : foldersOnly as bool,
+      hideEmptyRoots:
+          hideEmptyRoots == const $CopyWithPlaceholder() ||
+              hideEmptyRoots == null
+          ? _value.hideEmptyRoots
+          // ignore: cast_nullable_to_non_nullable
+          : hideEmptyRoots as bool,
     );
   }
 }
@@ -111,6 +99,7 @@ BookmarkListUiState _$BookmarkListUiStateFromJson(Map<String, dynamic> json) =>
           $enumDecodeNullable(_$BookmarkSortTypeEnumMap, json['sortType']) ??
           BookmarkSortType.manual,
       foldersOnly: json['foldersOnly'] as bool? ?? false,
+      hideEmptyRoots: json['hideEmptyRoots'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$BookmarkListUiStateToJson(
@@ -118,6 +107,7 @@ Map<String, dynamic> _$BookmarkListUiStateToJson(
 ) => <String, dynamic>{
   'sortType': _$BookmarkSortTypeEnumMap[instance.sortType]!,
   'foldersOnly': instance.foldersOnly,
+  'hideEmptyRoots': instance.hideEmptyRoots,
 };
 
 const _$BookmarkSortTypeEnumMap = {

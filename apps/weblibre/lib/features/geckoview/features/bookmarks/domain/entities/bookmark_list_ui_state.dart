@@ -24,23 +24,28 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/b
 
 part 'bookmark_list_ui_state.g.dart';
 
+/// The bookmark list's view preferences, the same on every list screen and
+/// kept across visits.
+///
+/// What belongs to one screen (the selection, the search query) is that
+/// screen's own state, so two list screens on the back stack never share a
+/// selection.
 @JsonSerializable()
 @CopyWith()
 class BookmarkListUiState with FastEquatable {
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  final bool selectionMode;
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  final Set<String> selectedGuids;
   @JsonKey(defaultValue: BookmarkSortType.manual)
   final BookmarkSortType sortType;
   @JsonKey(defaultValue: false)
   final bool foldersOnly;
 
+  /// Whether the top level hides the built-in folders that hold nothing.
+  @JsonKey(defaultValue: true)
+  final bool hideEmptyRoots;
+
   BookmarkListUiState({
-    this.selectionMode = false,
-    this.selectedGuids = const {},
     this.sortType = BookmarkSortType.manual,
     this.foldersOnly = false,
+    this.hideEmptyRoots = true,
   });
 
   factory BookmarkListUiState.fromJson(Map<String, dynamic> json) =>
@@ -49,10 +54,5 @@ class BookmarkListUiState with FastEquatable {
   Map<String, dynamic> toJson() => _$BookmarkListUiStateToJson(this);
 
   @override
-  List<Object?> get hashParameters => [
-    selectionMode,
-    selectedGuids,
-    sortType,
-    foldersOnly,
-  ];
+  List<Object?> get hashParameters => [sortType, foldersOnly, hideEmptyRoots];
 }

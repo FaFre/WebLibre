@@ -32,6 +32,7 @@ import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/extensions/uri.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_catalog_service.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_unshortener_service.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/presentation/controllers/open_shared_content_unshorten_controller.dart';
@@ -61,6 +62,19 @@ class OpenSharedContent extends HookConsumerWidget {
   final String? contextId;
   final IntentContainerMode containerMode;
 
+  /// What back does in the tab it opens once the page history runs out.
+  final OpenedTabBack back;
+
+  /// Whether it asks about one of the user's bookmarks, which may be any
+  /// address the browser opens: the scheme decides whether it needs a host
+  /// (`about:memory` does not). A link another app sent needs one.
+  final bool bookmark;
+
+  /// Whether the selected container stays the first choice for a site
+  /// assigned to another container, until the user picks one: the search
+  /// screen it was asked from would have opened the page there.
+  final bool keepSelectedContainer;
+
   static final _appLinksService = GeckoAppLinksService();
 
   const OpenSharedContent({
@@ -68,6 +82,9 @@ class OpenSharedContent extends HookConsumerWidget {
     required this.sharedUrl,
     this.contextId,
     this.containerMode = IntentContainerMode.useSelected,
+    this.back = OpenedTabBack.leaveApp,
+    this.bookmark = false,
+    this.keepSelectedContainer = false,
   });
 
   @override
@@ -163,7 +180,7 @@ class OpenSharedContent extends HookConsumerWidget {
               contextId!,
             );
           } else {
-            if (selectionUrlKey != null) {
+            if (selectionUrlKey != null && !keepSelectedContainer) {
               final siteAssignedId = await containerRepo
                   .siteAssignedContainerId(Uri.parse(selectionUrlKey));
               if (siteAssignedId != null) {
@@ -191,7 +208,13 @@ class OpenSharedContent extends HookConsumerWidget {
       return () {
         cancelled = true;
       };
-    }, [containerMode, contextId, selectionUrlKey, globalSelectedContainer]);
+    }, [
+      containerMode,
+      contextId,
+      selectionUrlKey,
+      globalSelectedContainer,
+      keepSelectedContainer,
+    ]);
 
     final appLink = useCachedFuture(
       // ignore: discarded_futures useFuture
@@ -238,6 +261,13 @@ class OpenSharedContent extends HookConsumerWidget {
       }
     }
 
+    // Closes the sheet once what it opened is open, unless it was dismissed
+    // meanwhile: a dismissed sheet stays mounted through its exit animation,
+    // and popping then would close the screen under it.
+    void closeIfCurrent(ModalRoute<Object?>? route) {
+      if (context.mounted && (route?.isCurrent ?? false)) context.pop(true);
+    }
+
     Future<void> openTab(TabMode tabMode) async {
       if (formKey.currentState?.validate() == true) {
         final parsedUrl = parseValidatedUrl(
@@ -248,6 +278,7 @@ class OpenSharedContent extends HookConsumerWidget {
           return;
         }
 
+        final route = ModalRoute.of(context);
         final tabId = await openUnlessContainerRefuses(
           context,
           () => ref
@@ -258,14 +289,15 @@ class OpenSharedContent extends HookConsumerWidget {
                 containerSelection: selectedContainer.value == null
                     ? const TabContainerSelection.unassigned()
                     : TabContainerSelection.specific(selectedContainer.value!),
-                launchedFromIntent: true,
+                launchedFromIntent: back == OpenedTabBack.leaveApp,
+                onBackBehavior: back == OpenedTabBack.browserHome
+                    ? const ReturnToBrowserHomeTabBackBehavior()
+                    : null,
                 selectTab: true,
               ),
         );
 
-        if (tabId != null && context.mounted) {
-          context.pop(true);
-        }
+        if (tabId != null) closeIfCurrent(route);
       }
     }
 
@@ -282,6 +314,8 @@ class OpenSharedContent extends HookConsumerWidget {
         final contextId = tabMode is IsolatedTabMode
             ? tabMode.isolationContextId
             : selectedContainer.value?.metadata.contextualIdentity;
+        // Read before the await, which this sheet may not outlive.
+        final route = ModalRoute.of(context);
 
         await GeckoBrowserService().openInCustomTab(
           url: parsedUrl,
@@ -289,9 +323,7 @@ class OpenSharedContent extends HookConsumerWidget {
           contextId: contextId,
         );
 
-        if (context.mounted) {
-          context.pop(true);
-        }
+        closeIfCurrent(route);
       }
     }
 
@@ -300,11 +332,12 @@ class OpenSharedContent extends HookConsumerWidget {
         final uri = parseValidatedUrl(textController.text, eagerParsing: false);
         if (uri == null) return;
 
+        final route = ModalRoute.of(context);
         final success = await _appLinksService.launchAppLink(uri);
 
-        if (success && context.mounted) {
-          context.pop(true);
-        } else if (!success && context.mounted) {
+        if (success) {
+          closeIfCurrent(route);
+        } else if (context.mounted) {
           showErrorMessage(context, l10n.openLinkTools_couldNotOpenInApp);
         }
       }
@@ -335,7 +368,14 @@ class OpenSharedContent extends HookConsumerWidget {
                 minLines: 1,
                 maxLines: 10,
                 validator: (value) {
-                  return validateUrl(value, eagerParsing: false, l10n: l10n);
+                  return validateUrl(
+                    value,
+                    eagerParsing: false,
+                    l10n: l10n,
+                    // The parser's scheme policy still asks a host of the
+                    // schemes that need one.
+                    requireAuthority: !bookmark,
+                  );
                 },
               ),
               const SizedBox(height: 8),

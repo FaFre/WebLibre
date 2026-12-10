@@ -16,8 +16,6 @@
   "contextualToolbar_actionCloneAsRegular": "Als normalen Tab klonen",
   "contextualToolbar_actionCloneAsPrivate": "Als privaten Tab klonen",
   "contextualToolbar_actionCloneAsIsolated": "Als isolierten Tab klonen",
-  "contextualToolbar_bookmarkAdded": "Lesezeichen hinzugefügt",
-  "contextualToolbar_bookmarkRemoved": "Lesezeichen entfernt",
   "contextualToolbar_fontSizeAutoAdjustmentHint": "Zum manuellen Anpassen die automatische Schriftgröße in den Einstellungen deaktivieren",
   "contextualToolbar_buttonLabelExtensionShortcut": "Erweiterungen",
   "contextualToolbar_longPressBackHistoryMenu": "Verlaufsmenü (vorherige Seiten)",

@@ -100,8 +100,6 @@
   "browserActions_toggleBookmarkDescription": "Сохранить текущую страницу в выбранную папку или изменить её закладку",
   "browserActions_quickToggleBookmarkTitle": "Быстрая закладка",
   "browserActions_quickToggleBookmarkDescription": "Добавить текущую страницу в закладки или удалить из них в одно действие",
-  "browserActions_bookmarkAddedMessage": "Закладка добавлена",
-  "browserActions_bookmarkRemovedMessage": "Закладка удалена",
   "browserActions_gesturesEnabledMessage": "Жесты включены",
   "browserActions_gesturesDisabledMessage": "Жесты выключены",
   "browserActions_fontSizeAutomaticMessage": "Отключите автоматический размер шрифта в настройках, чтобы менять его вручную",

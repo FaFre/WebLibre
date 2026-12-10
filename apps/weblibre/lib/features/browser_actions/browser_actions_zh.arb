@@ -100,8 +100,6 @@
   "browserActions_toggleBookmarkDescription": "将当前页面保存到你选择的文件夹，或编辑其书签",
   "browserActions_quickToggleBookmarkTitle": "快速书签",
   "browserActions_quickToggleBookmarkDescription": "一步将当前页面加入书签或移除书签",
-  "browserActions_bookmarkAddedMessage": "已添加书签",
-  "browserActions_bookmarkRemovedMessage": "已移除书签",
   "browserActions_gesturesEnabledMessage": "已开启手势",
   "browserActions_gesturesDisabledMessage": "已关闭手势",
   "browserActions_fontSizeAutomaticMessage": "请先在设置中关闭自动字号，才能手动调整",

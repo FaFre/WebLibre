@@ -119,6 +119,10 @@ class SearchModuleOrder extends _$SearchModuleOrder {
   /// Display state included: it persists too, so resetting only the order and
   /// visibility would hand back a "default" home with a section still collapsed
   /// or still expanded from before.
+  ///
+  /// The folder the Bookmarks module shows (`BookmarkModuleFolder`) is kept on
+  /// purpose: the reset hides the module, and turning it back on should bring
+  /// back the folder the user chose rather than ask again.
   void resetToDefaults() {
     state = mergeModuleOrderWithDefaults(null, surface.defaultModules);
 

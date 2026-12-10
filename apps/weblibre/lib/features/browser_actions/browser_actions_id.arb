@@ -100,8 +100,6 @@
   "browserActions_toggleBookmarkDescription": "Simpan halaman saat ini ke folder pilihan Anda atau sunting markahnya",
   "browserActions_quickToggleBookmarkTitle": "Markah cepat",
   "browserActions_quickToggleBookmarkDescription": "Markahi atau hapus markah halaman saat ini dalam satu langkah",
-  "browserActions_bookmarkAddedMessage": "Markah ditambahkan",
-  "browserActions_bookmarkRemovedMessage": "Markah dihapus",
   "browserActions_gesturesEnabledMessage": "Gestur diaktifkan",
   "browserActions_gesturesDisabledMessage": "Gestur dinonaktifkan",
   "browserActions_fontSizeAutomaticMessage": "Nonaktifkan ukuran font otomatis di pengaturan untuk menyesuaikan secara manual",

@@ -25,8 +25,6 @@ import 'package:weblibre/features/browser_actions/data/models/browser_action.dar
 /// Gestures and keyboard shortcuts leave no button or menu behind to reflect
 /// the outcome, so the dispatcher reports it through one of these.
 enum BrowserActionFeedback {
-  bookmarkAdded,
-  bookmarkRemoved,
   gesturesEnabled,
   gesturesDisabled,
 
@@ -81,8 +79,6 @@ enum BrowserActionFeedback {
     tabUnlockFailed ||
     tabUnlockIncomplete ||
     tabMoveFailed => true,
-    bookmarkAdded ||
-    bookmarkRemoved ||
     gesturesEnabled ||
     gesturesDisabled ||
     fontSizeAutomatic ||

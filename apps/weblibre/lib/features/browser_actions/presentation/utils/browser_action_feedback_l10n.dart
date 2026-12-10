@@ -28,10 +28,6 @@ extension BrowserActionFeedbackL10n on BrowserActionFeedback {
     final l10n = AppLocalizations.of(context);
 
     return switch (this) {
-      BrowserActionFeedback.bookmarkAdded =>
-        l10n.browserActions_bookmarkAddedMessage,
-      BrowserActionFeedback.bookmarkRemoved =>
-        l10n.browserActions_bookmarkRemovedMessage,
       BrowserActionFeedback.gesturesEnabled =>
         l10n.browserActions_gesturesEnabledMessage,
       BrowserActionFeedback.gesturesDisabled =>

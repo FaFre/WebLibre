@@ -1,6 +1,5 @@
 {
   "@@locale": "es",
-  "browser_actionSelect": "Seleccionar",
   "browser_actionInstall": "Instalar",
   "browser_bookmarkAllTitle": "Añadir todas las pestañas a marcadores",
   "browser_bookmarkAllFastTitle": "Rápido",
@@ -26,7 +25,6 @@
   "browser_keepTabTitle": "¿Conservar la pestaña?",
   "browser_keepTabContent": "¿Quieres conservar esta pestaña o descartarla?",
   "browser_qrCodeTitle": "Compartir código QR",
-  "browser_selectFolderTitle": "Seleccionar carpeta",
   "browser_tabTreeCurrentTabNotInTree": "La pestaña actual no forma parte de este árbol",
   "browser_menuManageExtensions": "Gestionar extensiones",
   "browser_menuAddRegularTab": "Añadir pestaña normal",
@@ -88,7 +86,6 @@
   "browser_menuClearContainerData": "Borrar datos del contenedor",
   "browser_menuEditContainer": "Editar contenedor…",
   "browser_menuDeleteContainer": "Eliminar contenedor",
-  "browser_bookmarksAddedCount": "{count, plural, =1{Se añadió 1 marcador} other{Se añadieron {count} marcadores}}",
   "browser_containerDataClearedSuccess": "Datos del contenedor borrados correctamente",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, =1{Datos del contenedor borrados. Se cerró 1 pestaña.} other{Datos del contenedor borrados. Se cerraron {count} pestañas.}}",
   "browser_errorClearingData": "Error al borrar los datos: {error}",

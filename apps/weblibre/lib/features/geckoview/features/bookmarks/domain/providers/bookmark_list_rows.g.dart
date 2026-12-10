@@ -19,6 +19,11 @@ part of 'bookmark_list_rows.dart';
 /// While [enabled] is false (the list shows search hits instead) nothing is
 /// loaded or watched, so expanded folders are released until the tree comes
 /// back.
+///
+/// [unnamedFolderTitle] is the name a folder without one is shown with, which
+/// titles sort it by. The built-in folders, whose stored titles are not the
+/// names they are shown with, never sort: they are children of the root
+/// only, where they stay pinned.
 
 @ProviderFor(bookmarkListRows)
 final bookmarkListRowsProvider = BookmarkListRowsFamily._();
@@ -34,6 +39,11 @@ final bookmarkListRowsProvider = BookmarkListRowsFamily._();
 /// While [enabled] is false (the list shows search hits instead) nothing is
 /// loaded or watched, so expanded folders are released until the tree comes
 /// back.
+///
+/// [unnamedFolderTitle] is the name a folder without one is shown with, which
+/// titles sort it by. The built-in folders, whose stored titles are not the
+/// names they are shown with, never sort: they are children of the root
+/// only, where they stay pinned.
 
 final class BookmarkListRowsProvider
     extends
@@ -54,6 +64,11 @@ final class BookmarkListRowsProvider
   /// While [enabled] is false (the list shows search hits instead) nothing is
   /// loaded or watched, so expanded folders are released until the tree comes
   /// back.
+  ///
+  /// [unnamedFolderTitle] is the name a folder without one is shown with, which
+  /// titles sort it by. The built-in folders, whose stored titles are not the
+  /// names they are shown with, never sort: they are children of the root
+  /// only, where they stay pinned.
   BookmarkListRowsProvider._({
     required BookmarkListRowsFamily super.from,
     required (
@@ -61,6 +76,7 @@ final class BookmarkListRowsProvider
       bool hideEmptyRoots,
       EquatableValue<Set<String>> expandedGuids,
       bool enabled,
+      String unnamedFolderTitle,
     })
     super.argument,
   }) : super(
@@ -96,6 +112,7 @@ final class BookmarkListRowsProvider
               bool hideEmptyRoots,
               EquatableValue<Set<String>> expandedGuids,
               bool enabled,
+              String unnamedFolderTitle,
             });
     return bookmarkListRows(
       ref,
@@ -103,6 +120,7 @@ final class BookmarkListRowsProvider
       hideEmptyRoots: argument.hideEmptyRoots,
       expandedGuids: argument.expandedGuids,
       enabled: argument.enabled,
+      unnamedFolderTitle: argument.unnamedFolderTitle,
     );
   }
 
@@ -125,7 +143,7 @@ final class BookmarkListRowsProvider
   }
 }
 
-String _$bookmarkListRowsHash() => r'5e9a74ddfa56b8b8ab5796ee305f03bca82037b4';
+String _$bookmarkListRowsHash() => r'276c938b1ae6f85492dcfc0f6c96111acec3ade8';
 
 /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
 /// every folder of [expandedGuids] beneath it, in display order.
@@ -138,6 +156,11 @@ String _$bookmarkListRowsHash() => r'5e9a74ddfa56b8b8ab5796ee305f03bca82037b4';
 /// While [enabled] is false (the list shows search hits instead) nothing is
 /// loaded or watched, so expanded folders are released until the tree comes
 /// back.
+///
+/// [unnamedFolderTitle] is the name a folder without one is shown with, which
+/// titles sort it by. The built-in folders, whose stored titles are not the
+/// names they are shown with, never sort: they are children of the root
+/// only, where they stay pinned.
 
 final class BookmarkListRowsFamily extends $Family
     with
@@ -148,6 +171,7 @@ final class BookmarkListRowsFamily extends $Family
             bool hideEmptyRoots,
             EquatableValue<Set<String>> expandedGuids,
             bool enabled,
+            String unnamedFolderTitle,
           })
         > {
   BookmarkListRowsFamily._()
@@ -170,18 +194,25 @@ final class BookmarkListRowsFamily extends $Family
   /// While [enabled] is false (the list shows search hits instead) nothing is
   /// loaded or watched, so expanded folders are released until the tree comes
   /// back.
+  ///
+  /// [unnamedFolderTitle] is the name a folder without one is shown with, which
+  /// titles sort it by. The built-in folders, whose stored titles are not the
+  /// names they are shown with, never sort: they are children of the root
+  /// only, where they stay pinned.
 
   BookmarkListRowsProvider call(
     String entryGuid, {
     required bool hideEmptyRoots,
     required EquatableValue<Set<String>> expandedGuids,
     required bool enabled,
+    required String unnamedFolderTitle,
   }) => BookmarkListRowsProvider._(
     argument: (
       entryGuid,
       hideEmptyRoots: hideEmptyRoots,
       expandedGuids: expandedGuids,
       enabled: enabled,
+      unnamedFolderTitle: unnamedFolderTitle,
     ),
     from: this,
   );

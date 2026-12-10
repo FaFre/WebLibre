@@ -16,8 +16,6 @@
   "contextualToolbar_actionCloneAsRegular": "Clonar como normal",
   "contextualToolbar_actionCloneAsPrivate": "Clonar como privada",
   "contextualToolbar_actionCloneAsIsolated": "Clonar como aislada",
-  "contextualToolbar_bookmarkAdded": "Marcador añadido",
-  "contextualToolbar_bookmarkRemoved": "Marcador quitado",
   "contextualToolbar_fontSizeAutoAdjustmentHint": "Desactiva el tamaño de letra automático en los ajustes para ajustarlo manualmente",
   "contextualToolbar_buttonLabelExtensionShortcut": "Extensiones",
   "contextualToolbar_longPressBackHistoryMenu": "Menú del historial (páginas anteriores)",

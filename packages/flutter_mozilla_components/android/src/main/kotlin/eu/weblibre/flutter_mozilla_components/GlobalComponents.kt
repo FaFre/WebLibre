@@ -24,6 +24,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoAddonEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoEngineSettings
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoAppLinkEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoGestureEvents
+import eu.weblibre.flutter_mozilla_components.pigeons.GeckoBookmarksChangeEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoBookmarksEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoHistoryEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoPushEvents
@@ -351,6 +352,11 @@ object GlobalComponents {
     // import is in flight or Flutter is detached; progress is purely advisory,
     // so a missing sink only means the UI shows no percentage.
     var bookmarksEvents: GeckoBookmarksEvents? = null
+
+    // Native -> Dart signal that a WebExtension changed bookmarks. Owned by
+    // Dart's GeckoBookmarksService for the engine's whole life, unlike
+    // [bookmarksEvents], which the importer sets up and clears per import.
+    var bookmarkChangeEvents: GeckoBookmarksChangeEvents? = null
 
     // Native -> Dart UnifiedPush registration lifecycle. Null when push events
     // arrive with no Flutter engine attached (the UnifiedPushReceiver cold-start

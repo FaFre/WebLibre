@@ -99,7 +99,7 @@ class BookmarkEntryAddRoute extends GoRouteData with $BookmarkEntryAddRoute {
   Widget build(BuildContext context, GoRouterState state) {
     return BookmarkEntryEditScreen(
       initialInfo: BookmarkInfo.decode(jsonDecode(bookmarkInfo) as Object),
-      exisitingEntry: null,
+      existingEntry: null,
     );
   }
 }
@@ -113,7 +113,7 @@ class BookmarkEntryEditRoute extends GoRouteData with $BookmarkEntryEditRoute {
   Widget build(BuildContext context, GoRouterState state) {
     return BookmarkEntryEditScreen(
       initialInfo: null,
-      exisitingEntry: BookmarkEntry.fromJson(
+      existingEntry: BookmarkEntry.fromJson(
         jsonDecode(bookmarkEntry) as Map<String, dynamic>,
       ),
     );

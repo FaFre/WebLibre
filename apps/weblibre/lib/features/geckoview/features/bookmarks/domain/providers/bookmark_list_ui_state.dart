@@ -20,6 +20,7 @@
 import 'package:riverpod/experimental/persist.dart';
 import 'package:riverpod_annotation/experimental/json_persist.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/storage_options.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_list_ui_state.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_sort_type.dart';
 import 'package:weblibre/features/user/data/providers.dart';
@@ -34,46 +35,10 @@ class BookmarkListUiStateNotifier extends _$BookmarkListUiStateNotifier {
     persist(
       ref.watch(riverpodDatabaseStorageProvider),
       key: 'BookmarkListUiState',
-      options: const StorageOptions(cacheTime: StorageCacheTime.unsafe_forever),
+      options: foreverStorageOptions,
     );
 
     return stateOrNull ?? BookmarkListUiState();
-  }
-
-  void enterSelectionMode({String? initialGuid}) {
-    state = state.copyWith(
-      selectionMode: true,
-      selectedGuids: initialGuid != null ? {initialGuid} : {},
-    );
-  }
-
-  void exitSelectionMode() {
-    state = state.copyWith(selectionMode: false, selectedGuids: {});
-  }
-
-  void toggleSelection(String guid) {
-    final updated = Set<String>.from(state.selectedGuids);
-    if (updated.contains(guid)) {
-      updated.remove(guid);
-    } else {
-      updated.add(guid);
-    }
-    if (updated.isEmpty) {
-      exitSelectionMode();
-    } else {
-      state = state.copyWith(selectedGuids: updated);
-    }
-  }
-
-  void selectAll(Iterable<String> guids) {
-    state = state.copyWith(
-      selectionMode: true,
-      selectedGuids: Set<String>.from(guids),
-    );
-  }
-
-  void clearSelection() {
-    exitSelectionMode();
   }
 
   void setSortType(BookmarkSortType sortType) {
@@ -82,5 +47,9 @@ class BookmarkListUiStateNotifier extends _$BookmarkListUiStateNotifier {
 
   void toggleFoldersOnly() {
     state = state.copyWith(foldersOnly: !state.foldersOnly);
+  }
+
+  void toggleHideEmptyRoots() {
+    state = state.copyWith(hideEmptyRoots: !state.hideEmptyRoots);
   }
 }

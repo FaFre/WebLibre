@@ -16045,6 +16045,43 @@ class GeckoBookmarksEvents(private val binaryMessenger: BinaryMessenger, private
   }
 }
 /**
+ * Native -> Dart: bookmarks changed in storage without the app writing them,
+ * through a WebExtension's `browser.bookmarks` (Floccus and the like).
+ *
+ * Separate from [GeckoBookmarksEvents], which the importer sets up and clears
+ * around each import: clearing that one must not silence this. Dart's
+ * `GeckoBookmarksService` is the only owner. Throttled natively: at most one
+ * event per window, and the last write of a burst is always followed by one.
+ * The app's own writes do not signal; Dart refreshes after those itself.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class GeckoBookmarksChangeEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by GeckoBookmarksChangeEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      GeckoPigeonCodec()
+    }
+  }
+  fun onExternalBookmarksChanged(sequenceArg: Long, callback: (Result<Unit>) -> Unit)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    val channelName = "dev.flutter.pigeon.flutter_mozilla_components.GeckoBookmarksChangeEvents.onExternalBookmarksChanged$separatedMessageChannelSuffix"
+    val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+    channel.send(listOf(sequenceArg)) {
+      if (it is List<*>) {
+        if (it.size > 1) {
+          callback(Result.failure(FlutterError(it[0] as String, it[1] as String, it[2] as String?)))
+        } else {
+          callback(Result.success(Unit))
+        }
+      } else {
+        callback(Result.failure(GeckoPigeonUtils.createConnectionError(channelName)))
+      } 
+    }
+  }
+}
+/**
  * Controls GeckoView's viewport behavior for dynamic toolbar and keyboard handling.
  *
  * This API allows Flutter to control how GeckoView adjusts its internal viewport

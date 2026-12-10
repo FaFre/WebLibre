@@ -436,7 +436,7 @@ final class ModuleSurfaceSettledProvider
 }
 
 String _$moduleSurfaceSettledHash() =>
-    r'93dcf6195fe13ea80f9fee155fcb41894ef4a1ed';
+    r'2ccbf670deca201f0e2cdadce33aa3b19d10edf1';
 
 /// Whether every visible module on [surface] that loads its content
 /// asynchronously has received its first value.

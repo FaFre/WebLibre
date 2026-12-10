@@ -38,6 +38,7 @@ const _$SearchModuleTypeEnumMap = {
   SearchModuleType.frequentBangs: 'frequentBangs',
   SearchModuleType.quote: 'quote',
   SearchModuleType.actions: 'actions',
+  SearchModuleType.bookmarkFolder: 'bookmarkFolder',
   SearchModuleType.quickActions: 'quickActions',
 };
 

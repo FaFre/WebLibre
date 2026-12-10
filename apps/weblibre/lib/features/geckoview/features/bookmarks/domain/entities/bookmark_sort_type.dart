@@ -34,29 +34,33 @@ enum BookmarkSortType {
   const BookmarkSortType(this.sortField);
 }
 
+/// The title a bookmark item is sorted by: the one it is shown with, which
+/// for a built-in or unnamed folder is not its stored title.
+typedef BookmarkTitleOf = String Function(BookmarkItem item);
+
+String _storedTitle(BookmarkItem item) => item.title;
+
 int compareBookmarkItems(
   BookmarkItem a,
   BookmarkItem b,
-  BookmarkSortType sort,
-) {
+  BookmarkSortType sort, {
+  BookmarkTitleOf titleOf = _storedTitle,
+}) {
   final sortField = sort.sortField;
   if (sortField == null) {
     return 0;
   }
 
+  String titleKey(BookmarkItem item) => titleOf(item).toLowerCase();
+  String urlKey(BookmarkItem item) =>
+      item is BookmarkEntry ? item.url.toString() : titleKey(item);
+
   return switch (sortField) {
-    SortField.titleAsc => a.title.toLowerCase().compareTo(
-      b.title.toLowerCase(),
-    ),
-    SortField.titleDesc => b.title.toLowerCase().compareTo(
-      a.title.toLowerCase(),
-    ),
-    SortField.urlAsc => _urlKey(a).compareTo(_urlKey(b)),
-    SortField.urlDesc => _urlKey(b).compareTo(_urlKey(a)),
+    SortField.titleAsc => titleKey(a).compareTo(titleKey(b)),
+    SortField.titleDesc => titleKey(b).compareTo(titleKey(a)),
+    SortField.urlAsc => urlKey(a).compareTo(urlKey(b)),
+    SortField.urlDesc => urlKey(b).compareTo(urlKey(a)),
     SortField.dateAsc => a.dateAdded.compareTo(b.dateAdded),
     SortField.dateDesc => b.dateAdded.compareTo(a.dateAdded),
   };
 }
-
-String _urlKey(BookmarkItem item) =>
-    item is BookmarkEntry ? item.url.toString() : item.title.toLowerCase();

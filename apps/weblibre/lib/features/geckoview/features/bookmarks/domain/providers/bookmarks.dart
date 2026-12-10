@@ -35,39 +35,35 @@ bool _hasVisibleContent(BookmarkFolder? folder) {
   return children.any((child) => !bookmarkRootIds.contains(child.guid));
 }
 
-@Riverpod()
-class BookmarkSearchResults extends _$BookmarkSearchResults {
-  /// Identifies the most recent request.
-  ///
-  /// Typing starts a search per keystroke and storage does not answer them in
-  /// order, so a slow early query could otherwise land after a fast later one
-  /// and leave the list showing results for text the user has moved on from.
-  int _latestRequest = 0;
+/// Storage interrupts a read when another starts, and the search screen's
+/// address completion searches bookmarks on the same keystroke, so a search
+/// is worth running again at once when that is all that went wrong. Any other
+/// failure is reported rather than retried.
+Duration? _retryInterruptedSearch(int retryCount, Object error) =>
+    error is PlatformException &&
+        error.code == 'OperationInterrupted' &&
+        retryCount < 5
+    ? const Duration(milliseconds: 50)
+    : null;
 
-  Future<void> search(String query, {int limit = 10}) async {
-    final request = ++_latestRequest;
-
-    if (query.isEmpty) {
-      state = [];
-      return;
-    }
-
-    try {
-      final results = await ref
-          .read(bookmarksRepositoryProvider.notifier)
-          .searchEntries(query, limit: limit);
-      if (!ref.mounted || request != _latestRequest) return;
-      state = results;
-    } on PlatformException catch (e) {
-      if (e.code == 'OperationInterrupted') return;
-      rethrow;
-    }
-  }
-
-  @override
-  List<BookmarkEntry> build() {
-    return [];
-  }
+/// Saved pages matching [query], at most [limit], in storage's ranking.
+///
+/// One provider per query, so each screen searching bookmarks keeps its own
+/// and nothing is shared between them. A search that finishes after the user
+/// typed on lands in a provider nobody watches any more, so a slow early
+/// query can never overwrite the results of a later one. Reruns whenever
+/// bookmarks change, sync and extension writes included.
+@Riverpod(retry: _retryInterruptedSearch)
+Future<List<BookmarkEntry>> bookmarkSearch(
+  Ref ref,
+  String query, {
+  int limit = 10,
+}) {
+  ref.watch(bookmarksRepositoryProvider);
+  if (query.isEmpty) return Future.value(const []);
+  return ref
+      .read(bookmarksRepositoryProvider.notifier)
+      .searchEntries(query, limit: limit);
 }
 
 /// A single folder with its direct children.
@@ -79,6 +75,17 @@ class BookmarkSearchResults extends _$BookmarkSearchResults {
 Future<BookmarkFolder?> bookmarkFolder(Ref ref, String guid) {
   ref.watch(bookmarksRepositoryProvider);
   return ref.read(bookmarksRepositoryProvider.notifier).getFolder(guid);
+}
+
+/// The folders from the invisible root down to [guid], [guid] included, or
+/// null once [guid] or an ancestor no longer exists.
+///
+/// For breadcrumbs and paths: one lookup per level, no children. Reloads with
+/// every change, so a folder that sync moves or deletes shows up here.
+@Riverpod()
+Future<List<BookmarkFolder>?> bookmarkFolderPath(Ref ref, String guid) {
+  ref.watch(bookmarksRepositoryProvider);
+  return ref.read(bookmarksRepositoryProvider.notifier).getFolderPath(guid);
 }
 
 /// The folder shown by the bookmark list, with the roots the user asked to

@@ -17575,6 +17575,55 @@ abstract class GeckoBookmarksEvents {
   }
 }
 
+/// Native -> Dart: bookmarks changed in storage without the app writing them,
+/// through a WebExtension's `browser.bookmarks` (Floccus and the like).
+///
+/// Separate from [GeckoBookmarksEvents], which the importer sets up and clears
+/// around each import: clearing that one must not silence this. Dart's
+/// `GeckoBookmarksService` is the only owner. Throttled natively: at most one
+/// event per window, and the last write of a burst is always followed by one.
+/// The app's own writes do not signal; Dart refreshes after those itself.
+abstract class GeckoBookmarksChangeEvents {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  Future<void> onExternalBookmarksChanged(int sequence);
+
+  static void setUp(
+    GeckoBookmarksChangeEvents? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty
+        ? '.$messageChannelSuffix'
+        : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoBookmarksChangeEvents.onExternalBookmarksChanged$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_sequence = args[0]! as int;
+          try {
+            await api.onExternalBookmarksChanged(arg_sequence);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
+          }
+        });
+      }
+    }
+  }
+}
+
 /// Controls GeckoView's viewport behavior for dynamic toolbar and keyboard handling.
 ///
 /// This API allows Flutter to control how GeckoView adjusts its internal viewport

@@ -251,10 +251,26 @@ class OpenSharedContentRoute extends GoRouteData with $OpenSharedContentRoute {
   final String? contextId;
   final String? containerMode;
 
+  /// What back does in the tab it opens once the page history runs out:
+  /// leave the app for a link another app shared, show the browser home for
+  /// a bookmark asked about there.
+  final OpenedTabBack back;
+
+  /// Whether it asks about a bookmark, which may be any address the browser
+  /// opens (`about:memory`), not only one with a host.
+  final bool bookmark;
+
+  /// Whether the selected container stays the first choice even for a site
+  /// assigned to another, as on the search screen it was asked from.
+  final bool keepSelectedContainer;
+
   const OpenSharedContentRoute({
     this.sharedUrl = 'about:blank',
     this.contextId,
     this.containerMode,
+    this.back = OpenedTabBack.leaveApp,
+    this.bookmark = false,
+    this.keepSelectedContainer = false,
   });
 
   @override
@@ -267,6 +283,9 @@ class OpenSharedContentRoute extends GoRouteData with $OpenSharedContentRoute {
           containerMode,
           contextId: contextId,
         ),
+        back: back,
+        bookmark: bookmark,
+        keepSelectedContainer: keepSelectedContainer,
       ),
     );
   }

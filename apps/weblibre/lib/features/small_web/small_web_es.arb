@@ -42,8 +42,6 @@
   "smallWeb_menuTooltip": "Menú",
   "smallWeb_removeBookmarkTooltip": "Quitar marcador",
   "smallWeb_addBookmarkTooltip": "Añadir marcador",
-  "smallWeb_bookmarkRemovedMessage": "Marcador quitado",
-  "smallWeb_bookmarkAddedMessage": "Marcador añadido",
   "smallWeb_exitTooltip": "Salir de Small Web",
   "smallWeb_selectConsoleTitle": "Seleccionar consola",
   "smallWeb_randomButtonLabel": "Aleatoria",

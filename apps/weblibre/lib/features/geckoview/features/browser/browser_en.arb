@@ -1,10 +1,6 @@
 {
   "@@locale": "en",
 
-  "browser_actionSelect": "Select",
-  "@browser_actionSelect": {
-    "description": "Confirm button of the bookmark folder picker dialog."
-  },
   "browser_actionInstall": "Install",
   "@browser_actionInstall": {
     "description": "Button that installs the chosen extension file."
@@ -29,6 +25,10 @@
   "browser_bookmarkAllDetailedSubtitle": "Review and edit each bookmark individually",
   "@browser_bookmarkAllDetailedSubtitle": {
     "description": "Explanation under \"Detailed\"."
+  },
+  "browser_bookmarkAllFailed": "Couldn't bookmark the tabs",
+  "@browser_bookmarkAllFailed": {
+    "description": "Error when \"Bookmark All Tabs\" (Fast) could not save the tabs as bookmarks in the chosen folder."
   },
 
   "browser_clearSiteDataTitle": "Clear Site Data",
@@ -117,11 +117,6 @@
   "browser_qrCodeTitle": "Share QR Code",
   "@browser_qrCodeTitle": {
     "description": "Title of the dialog showing the page address as a QR code for another device to scan."
-  },
-
-  "browser_selectFolderTitle": "Select folder",
-  "@browser_selectFolderTitle": {
-    "description": "Title of the bookmark folder picker dialog."
   },
 
   "browser_tabTreeCurrentTabNotInTree": "The current tab is not part of this tree",
@@ -388,11 +383,6 @@
   "browser_menuDeleteContainer": "Delete Container",
   "@browser_menuDeleteContainer": {
     "description": "Item in a container's menu: delete the container."
-  },
-  "browser_bookmarksAddedCount": "{count, plural, =1{1 bookmark added} other{{count} bookmarks added}}",
-  "@browser_bookmarksAddedCount": {
-    "description": "Confirmation after bookmarking all tabs. count is the number of bookmarks.",
-    "placeholders": { "count": { "type": "int" } }
   },
   "browser_containerDataClearedSuccess": "Container data cleared successfully",
   "@browser_containerDataClearedSuccess": {
@@ -1717,5 +1707,9 @@
   "browser_tabKeptAwakeLabel": "Kept awake",
   "@browser_tabKeptAwakeLabel": {
     "description": "Accessibility label of the small indicator on a tab set to 'Keep awake'."
+  },
+  "browser_menuEditBookmark": "Edit Bookmark",
+  "@browser_menuEditBookmark": {
+    "description": "Item of the tab menu, in place of \"Add Bookmark\" when the page is bookmarked: edit its bookmark."
   }
 }

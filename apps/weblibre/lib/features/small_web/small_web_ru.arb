@@ -42,8 +42,6 @@
   "smallWeb_menuTooltip": "Меню",
   "smallWeb_removeBookmarkTooltip": "Удалить закладку",
   "smallWeb_addBookmarkTooltip": "Добавить закладку",
-  "smallWeb_bookmarkRemovedMessage": "Закладка удалена",
-  "smallWeb_bookmarkAddedMessage": "Закладка добавлена",
   "smallWeb_exitTooltip": "Выйти из малого веба",
   "smallWeb_selectConsoleTitle": "Выбор консоли",
   "smallWeb_randomButtonLabel": "Случайная",

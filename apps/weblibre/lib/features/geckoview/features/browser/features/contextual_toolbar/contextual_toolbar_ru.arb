@@ -16,8 +16,6 @@
   "contextualToolbar_actionCloneAsRegular": "Клонировать как обычную",
   "contextualToolbar_actionCloneAsPrivate": "Клонировать как приватную",
   "contextualToolbar_actionCloneAsIsolated": "Клонировать как изолированную",
-  "contextualToolbar_bookmarkAdded": "Закладка добавлена",
-  "contextualToolbar_bookmarkRemoved": "Закладка удалена",
   "contextualToolbar_fontSizeAutoAdjustmentHint": "Отключите автоматический размер шрифта в настройках, чтобы менять его вручную",
   "contextualToolbar_buttonLabelExtensionShortcut": "Расширения",
   "contextualToolbar_longPressBackHistoryMenu": "Меню истории (предыдущие страницы)",

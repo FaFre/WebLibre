@@ -60,6 +60,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoPushEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoPwaApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoSelectionActionController
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoAppLinkEvents
+import eu.weblibre.flutter_mozilla_components.pigeons.GeckoBookmarksChangeEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoBookmarksEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoHistoryEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoSelectionActionEvents
@@ -404,6 +405,10 @@ class GeckoBrowserApiImpl : GeckoBrowserApi {
         // Progress sink for long-running bookmark imports.
         GlobalComponents.bookmarksEvents =
             GeckoBookmarksEvents(_flutterPluginBinding.binaryMessenger)
+
+        // Bookmark changes made by WebExtensions, so Dart reloads what it shows.
+        GlobalComponents.bookmarkChangeEvents =
+            GeckoBookmarksChangeEvents(_flutterPluginBinding.binaryMessenger)
 
         // Availability signal for pending app-link prompts (Flutter-owned prompts).
         GlobalComponents.appLinkEvents =

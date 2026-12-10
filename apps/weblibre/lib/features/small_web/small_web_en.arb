@@ -182,14 +182,6 @@
   "@smallWeb_addBookmarkTooltip": {
     "description": "Tooltip of the bookmark button in the Small Web bottom bar when the current page is not bookmarked."
   },
-  "smallWeb_bookmarkRemovedMessage": "Bookmark removed",
-  "@smallWeb_bookmarkRemovedMessage": {
-    "description": "Confirmation after removing the current small web page's bookmark."
-  },
-  "smallWeb_bookmarkAddedMessage": "Bookmark added",
-  "@smallWeb_bookmarkAddedMessage": {
-    "description": "Confirmation after bookmarking the current small web page."
-  },
   "smallWeb_exitTooltip": "Exit Small Web",
   "@smallWeb_exitTooltip": {
     "description": "Tooltip of the button that leaves Small Web browsing and returns to the normal browser."

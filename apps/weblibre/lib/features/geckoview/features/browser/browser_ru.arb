@@ -1,6 +1,5 @@
 {
   "@@locale": "ru",
-  "browser_actionSelect": "Выбрать",
   "browser_actionInstall": "Установить",
   "browser_bookmarkAllTitle": "Добавить все вкладки в закладки",
   "browser_bookmarkAllFastTitle": "Быстро",
@@ -26,7 +25,6 @@
   "browser_keepTabTitle": "Оставить вкладку?",
   "browser_keepTabContent": "Оставить эту вкладку или закрыть её?",
   "browser_qrCodeTitle": "QR-код для отправки",
-  "browser_selectFolderTitle": "Выбор папки",
   "browser_tabTreeCurrentTabNotInTree": "Текущая вкладка не входит в это дерево",
   "browser_menuManageExtensions": "Управление расширениями",
   "browser_menuAddRegularTab": "Добавить обычную вкладку",
@@ -88,7 +86,6 @@
   "browser_menuClearContainerData": "Очистить данные контейнера",
   "browser_menuEditContainer": "Изменить контейнер…",
   "browser_menuDeleteContainer": "Удалить контейнер",
-  "browser_bookmarksAddedCount": "{count, plural, one{Добавлена {count} закладка} few{Добавлено {count} закладки} many{Добавлено {count} закладок} other{Добавлено {count} закладки}}",
   "browser_containerDataClearedSuccess": "Данные контейнера очищены",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, one{Данные контейнера очищены. Закрыта {count} вкладка.} few{Данные контейнера очищены. Закрыто {count} вкладки.} many{Данные контейнера очищены. Закрыто {count} вкладок.} other{Данные контейнера очищены. Закрыто {count} вкладки.}}",
   "browser_errorClearingData": "Ошибка очистки данных: {error}",

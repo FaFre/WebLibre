@@ -21,31 +21,43 @@ import 'package:flutter/material.dart';
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
-/// Confirms deleting a folder and everything inside it.
+/// Confirms deleting a folder and everything inside it, or a selection with
+/// at least one folder in it ([selectedCount] items).
 ///
-/// Pass [bookmarkCount] to name how many bookmarks go with it. The list only
-/// shows one level at a time, so the contents of a folder are usually off
-/// screen when this is asked.
+/// [bookmarkCount] is how many bookmarks go with it, counted in storage; null
+/// when counting failed. The list only shows one level at a time, so the
+/// contents of a folder are usually off screen when this is asked.
+///
+/// Unlike deleting bookmarks, this cannot be undone, and says so: storage
+/// cannot capture a folder and delete it in one step, so there would be no way
+/// to be sure an undo brings back exactly what went.
 Future<bool?> showDeleteFolderDialog(
   BuildContext context, {
-  int? bookmarkCount,
+  required int? bookmarkCount,
+  int selectedCount = 1,
 }) {
   return showDialog<bool?>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     builder: (BuildContext context) {
       final l10n = AppLocalizations.of(context);
+      final single = selectedCount == 1;
 
       return AlertDialog(
         icon: const Icon(Icons.warning),
-        title: Text(l10n.bookmarks_deleteFolderTitle),
-        // `bookmarkCount == null` is not a plural form — it means the count
-        // wasn't computed, distinct copy from "the count is zero".
-        content: Text(
-          bookmarkCount == null
-              ? l10n.bookmarks_deleteFolderConfirmUnknown
-              : l10n.bookmarks_deleteFolderConfirmCount(bookmarkCount),
+        title: Text(
+          single
+              ? l10n.bookmarks_deleteFolderTitle
+              : l10n.bookmarks_deleteItemsTitle(selectedCount),
         ),
+        // No count at all rather than "0 bookmarks" or "empty": with none,
+        // there can still be subfolders and separators, which go too.
+        content: Text(switch ((bookmarkCount, single)) {
+          (null || 0, true) => l10n.bookmarks_deleteFolderContentNoCount,
+          (null || 0, false) => l10n.bookmarks_deleteItemsContentNoCount,
+          (final count?, true) => l10n.bookmarks_deleteFolderContent(count),
+          (final count?, false) => l10n.bookmarks_deleteItemsContent(count),
+        }),
         actions: <Widget>[
           TextButton(
             onPressed: () {

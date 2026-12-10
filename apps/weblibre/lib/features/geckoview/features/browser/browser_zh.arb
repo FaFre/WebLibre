@@ -1,6 +1,5 @@
 {
   "@@locale": "zh",
-  "browser_actionSelect": "选择",
   "browser_actionInstall": "安装",
   "browser_bookmarkAllTitle": "将所有标签页加入书签",
   "browser_bookmarkAllFastTitle": "快速",
@@ -26,7 +25,6 @@
   "browser_keepTabTitle": "保留标签页？",
   "browser_keepTabContent": "要保留还是舍弃此标签页？",
   "browser_qrCodeTitle": "分享二维码",
-  "browser_selectFolderTitle": "选择文件夹",
   "browser_tabTreeCurrentTabNotInTree": "当前标签页不属于此树",
   "browser_menuManageExtensions": "管理扩展",
   "browser_menuAddRegularTab": "新建普通标签页",
@@ -88,7 +86,6 @@
   "browser_menuClearContainerData": "清除容器数据",
   "browser_menuEditContainer": "编辑容器…",
   "browser_menuDeleteContainer": "删除容器",
-  "browser_bookmarksAddedCount": "{count, plural, other{已添加 {count} 个书签}}",
   "browser_containerDataClearedSuccess": "容器数据已成功清除",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, other{容器数据已清除，已关闭 {count} 个标签页。}}",
   "browser_errorClearingData": "清除数据时出错：{error}",

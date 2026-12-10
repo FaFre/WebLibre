@@ -32,6 +32,7 @@ import 'package:weblibre/features/user/domain/presentation/widgets/browser_lock_
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/utils/app_initialization_l10n.dart';
+import 'package:weblibre/presentation/widgets/app_scaffold_messenger.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/multi_finger_tap_guard.dart';
 import 'package:weblibre/presentation/widgets/navigation_bar_style.dart';
@@ -132,18 +133,25 @@ class MainApp extends HookConsumerWidget {
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: router,
           builder: (context, child) {
-            return _AppMediaQueryOverrides(
-              uiScaleFactor: uiScaleFactor,
-              disableAnimations: disableAnimations,
-              child: NavigationBarStyle(
-                // Only this shell shows a profile, hence the lock screen.
-                child: BrowserLockCoverColor(
-                  child: MultiFingerTapGuard(
-                    child: _SyncEventListener(
-                      child: _SandboxCaptureErrorListener(
-                        child: _DownloadStoppedListener(
-                          child: _StrictContainerBlockListener(
-                            child: child ?? const SizedBox.shrink(),
+            // Outermost, so every context below it, the listeners here and the
+            // routes, dialogs and sheets of the router's navigator, shows and
+            // clears snackbars on the messenger that keeps Undo and Retry
+            // through a clear. MaterialApp's own stays above it, unused: a
+            // Scaffold shows only its nearest messenger's snackbars.
+            return AppScaffoldMessenger(
+              child: _AppMediaQueryOverrides(
+                uiScaleFactor: uiScaleFactor,
+                disableAnimations: disableAnimations,
+                child: NavigationBarStyle(
+                  // Only this shell shows a profile, hence the lock screen.
+                  child: BrowserLockCoverColor(
+                    child: MultiFingerTapGuard(
+                      child: _SyncEventListener(
+                        child: _SandboxCaptureErrorListener(
+                          child: _DownloadStoppedListener(
+                            child: _StrictContainerBlockListener(
+                              child: child ?? const SizedBox.shrink(),
+                            ),
                           ),
                         ),
                       ),

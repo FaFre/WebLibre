@@ -18,17 +18,18 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/browser_actions/data/models/browser_action.dart';
 import 'package:weblibre/features/geckoview/domain/controllers/bottom_sheet.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/page_bookmark.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/page_bookmark_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/domain/entities/menu_layout.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/domain/providers/page_action_availability.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/utils/menu_layout_l10n.dart';
@@ -37,7 +38,6 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/widget
 import 'package:weblibre/features/geckoview/features/find_in_page/presentation/controllers/find_in_page.dart';
 import 'package:weblibre/features/geckoview/features/pwa/presentation/widgets/pwa_install_button.dart';
 import 'package:weblibre/features/keyboard_shortcuts/presentation/widgets/keyboard_shortcut_hint.dart';
-import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/cached_future.dart';
 
@@ -71,6 +71,16 @@ class PageActionsSection extends HookConsumerWidget {
         addToHomeScreenInLayout: items.contains(MenuItemType.addToHomeScreen),
       ),
     );
+    final pageBookmarkUrl = ref.watch(pageBookmarkUrlProvider(selectedTabId));
+    // Answered by a storage lookup keyed on the URL. Unknown until it settles,
+    // and then the row offers to add, which the editor never duplicates.
+    final isBookmarked =
+        ref.watch(
+          pageBookmarkedProvider(
+            items.contains(MenuItemType.addBookmark) ? selectedTabId : null,
+          ),
+        ) ??
+        false;
     final isInstallable = availability.installable;
     final isShortcutable = availability.shortcutable;
 
@@ -91,25 +101,25 @@ class PageActionsSection extends HookConsumerWidget {
       switch (item) {
         case MenuItemType.addBookmark:
           tiles[item] = ListTile(
-            leading: const Icon(MdiIcons.bookmarkPlus),
-            title: Text(item.label(context)),
+            leading: Icon(
+              isBookmarked ? MdiIcons.bookmark : MdiIcons.bookmarkPlus,
+            ),
+            title: Text(
+              isBookmarked ? l10n.menu_itemEditBookmark : item.label(context),
+            ),
             trailing: const KeyboardShortcutHint(BrowserAction.toggleBookmark),
             onTap: () async {
-              final tabState = ref.read(tabStateProvider(selectedTabId))!;
-              final bookmarkUrl =
-                  ref.read(
-                    sandboxSourceUriForTabProvider(tabId: tabState.id),
-                  ) ??
-                  tabState.url;
+              final tabState = ref.read(tabStateProvider(selectedTabId));
+              final url = pageBookmarkUrl ?? tabState?.url;
+              if (tabState == null || url == null) return;
+              final host = rootNavigatorHost(context);
               Navigator.pop(context);
-              await BookmarkEntryAddRoute(
-                bookmarkInfo: jsonEncode(
-                  BookmarkInfo(
-                    title: tabState.titleOrAuthority,
-                    url: bookmarkUrl.toString(),
-                  ).encode(),
-                ),
-              ).push(context);
+              await openPageBookmarkEditor(
+                ref.read,
+                host,
+                url: url,
+                title: tabState.titleOrAuthority,
+              );
             },
           );
 

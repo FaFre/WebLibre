@@ -48,6 +48,8 @@ import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 import 'package:weblibre/presentation/widgets/highlight_pulse.dart';
 
+import '../../../presentation/widgets/app_messenger_builder.dart';
+
 class _GeneralSettingsRepository extends GeneralSettingsRepository {
   @override
   Stream<GeneralSettings> build() =>
@@ -124,6 +126,7 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: appMessengerBuilder,
           home: Scaffold(body: page),
         ),
       ),

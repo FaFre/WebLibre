@@ -36,6 +36,8 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
+import '../../presentation/widgets/app_messenger_builder.dart';
+
 /// Keeps the find bar's state to itself: the real controller follows the
 /// engine's tab states, which this test has no engine for.
 class _FakeFindInPage extends FindInPageController {
@@ -156,6 +158,7 @@ void main() {
           child: MaterialApp.router(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            builder: appMessengerBuilder,
             routerConfig: router,
           ),
         ),

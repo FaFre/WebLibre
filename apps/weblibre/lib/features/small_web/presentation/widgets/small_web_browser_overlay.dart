@@ -82,7 +82,7 @@ class SmallWebBrowserOverlay extends HookConsumerWidget {
       padding: EdgeInsets.only(bottom: bottomPadding),
       child: SmallWebBottomBar(
         isLoading: sessionAsync.isLoading,
-        currentTabUrl: tabUrl,
+        currentTabId: selectedTabId,
         currentTabTitle: tabState?.titleOrAuthority,
         onDiscover: () =>
             ref.read(smallWebSessionControllerProvider.notifier).discover(),

@@ -42,8 +42,10 @@ import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/find_in_page/presentation/controllers/find_in_page.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_autofocus.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_module_order.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
@@ -593,7 +595,14 @@ class SearchScreen extends HookConsumerWidget {
       return null;
     }, [showBangIcon]);
 
-    Future<void> openUriInTab(Uri uri, {String? findInPageQuery}) async {
+    /// Opens [uri] where this screen opens addresses: the tab it edits, or a
+    /// new tab of the kind chosen on it. A [tabMode] opens a new tab of that
+    /// kind instead, whatever the screen shows.
+    Future<void> openUriInTab(
+      Uri uri, {
+      String? findInPageQuery,
+      TabMode? tabMode,
+    }) async {
       // Picker mode leaves for the browser as soon as the tab exists and
       // pairs from there, so everything it needs afterwards is read now.
       final picker = splitSourceId == null
@@ -615,14 +624,15 @@ class SearchScreen extends HookConsumerWidget {
       }
 
       final String targetTabId;
-      if (isEditMode) {
+      if (isEditMode && tabMode == null) {
         targetTabId = tabId!;
         await ref
             .read(tabSessionProvider(tabId: targetTabId).notifier)
             .loadUrl(url: uri);
         await highlight(targetTabId);
       } else {
-        final parentId = (selectedTabType.value == TabType.child)
+        final parentId =
+            tabMode == null && selectedTabType.value == TabType.child
             ? ref.read(selectedTabProvider)
             : null;
 
@@ -632,7 +642,7 @@ class SearchScreen extends HookConsumerWidget {
               .read(tabRepositoryProvider.notifier)
               .addTab(
                 url: uri,
-                tabMode: effectiveTabMode,
+                tabMode: tabMode ?? effectiveTabMode,
                 parentId: parentId,
                 launchedFromIntent: launchedFromIntent,
                 // In picker mode the new page is selected only once it is
@@ -670,6 +680,81 @@ class SearchScreen extends HookConsumerWidget {
         ref.read(bottomSheetControllerProvider.notifier).requestDismiss();
         const BrowserRoute().go(context);
       }
+    }
+
+    /// A bookmark, from the pinned folder or the search results, opens as
+    /// Bookmark Open Behavior says, as it does on Home, but only from a
+    /// regular search. A private or isolated one was asked for as such, and
+    /// keeps its kind whatever the setting says: Private and Isolated protect
+    /// different things (no history, and a separate set of cookies and site
+    /// data of its own), so neither may stand in for the other, and a Custom
+    /// Tab or regular tab would drop both. That holds for a private or
+    /// isolated tab's address being edited too. Picking the page for a split
+    /// view leaves it to this screen, which needs a tab to pair.
+    ///
+    /// "Ask", the default, asks before anything loads, as the bookmark list
+    /// does, when this screen would open a new regular tab: in it, the page
+    /// would be in history before the user could choose a private one. A
+    /// regular tab being edited, or a child tab asked for, is where the page
+    /// was meant to go.
+    Future<void> openBookmarkHere(Uri uri) async {
+      if (splitSourceId != null || effectiveTabMode is! RegularTabMode) {
+        await openUriInTab(uri);
+        return;
+      }
+
+      final setting = ref
+          .read(generalSettingsWithDefaultsProvider)
+          .effectiveBookmarkOpenSetting;
+
+      if (setting == BookmarkOpenSetting.ask) {
+        if (isEditMode || selectedTabType.value != TabType.regular) {
+          await openUriInTab(uri);
+          return;
+        }
+        final opened = await askHowToOpenBookmark(
+          context,
+          uri,
+          // As a tab this screen opens: back leads home, or out of the app
+          // for a search another app started.
+          back: launchedFromIntent
+              ? OpenedTabBack.leaveApp
+              : OpenedTabBack.browserHome,
+          // In this screen's container, as its own tab would open, even
+          // for a site assigned to another: that one may record history
+          // this one keeps out.
+          keepSelectedContainer: true,
+        );
+        if (opened && context.mounted) {
+          ref.read(bottomSheetControllerProvider.notifier).requestDismiss();
+          const BrowserRoute().go(context);
+        }
+        return;
+      }
+
+      if (setting == BookmarkOpenSetting.customTab) {
+        // The site's container first, else the one this screen shows; out
+        // of history while either is excluded.
+        final opened = await openBookmarkInCustomTab(
+          context,
+          ref.read,
+          uri,
+          containerSelection: TabContainerSelection.preferred(
+            selectedContainer,
+          ),
+        );
+        if (opened && context.mounted) {
+          ref.read(bottomSheetControllerProvider.notifier).requestDismiss();
+          const BrowserRoute().go(context);
+        }
+        return;
+      }
+
+      final tabMode = bookmarkTabMode(setting);
+      await openUriInTab(
+        uri,
+        tabMode: tabMode is RegularTabMode ? null : tabMode,
+      );
     }
 
     /// Records the bang search, dispatches to the in-app web search engine for
@@ -867,6 +952,7 @@ class SearchScreen extends HookConsumerWidget {
 
     final moduleCallbacks = ModuleSurfaceCallbacks(
       onUriSelected: openUriInTab,
+      onBookmarkSelected: openBookmarkHere,
       searchTextController: searchTextController,
       submitSearch: submitSearch,
       onActionItemSelected: selectActionItem,
@@ -913,7 +999,7 @@ class SearchScreen extends HookConsumerWidget {
       ),
       SearchModuleType.bookmarks: BookmarkSearch(
         searchTextListenable: sampledQueryText,
-        onUriSelected: openUriInTab,
+        onUriSelected: openBookmarkHere,
       ),
       SearchModuleType.articles: FeedSearch(
         searchTextNotifier: sampledQueryText,

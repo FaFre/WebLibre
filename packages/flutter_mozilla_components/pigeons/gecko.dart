@@ -3666,6 +3666,20 @@ abstract class GeckoBookmarksEvents {
   void onImportProgress(int insertedItemCount);
 }
 
+/// Native -> Dart: bookmarks changed in storage without the app writing them,
+/// through a WebExtension's `browser.bookmarks` (Floccus and the like).
+///
+/// Separate from [GeckoBookmarksEvents], which the importer sets up and clears
+/// around each import: clearing that one must not silence this. Dart's
+/// `GeckoBookmarksService` is the only owner. Throttled natively: at most one
+/// event per window, and the last write of a burst is always followed by one.
+/// The app's own writes do not signal; Dart refreshes after those itself.
+@FlutterApi()
+abstract class GeckoBookmarksChangeEvents {
+  @asyncCallback
+  void onExternalBookmarksChanged(int sequence);
+}
+
 /// Class for making alterations to any bookmark node
 class BookmarkInfo {
   final String? parentGuid;

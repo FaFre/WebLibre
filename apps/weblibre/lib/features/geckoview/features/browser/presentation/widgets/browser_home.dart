@@ -27,8 +27,10 @@ import 'package:sliver_tools/sliver_tools.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/providers/browser_viewport_toolbar_insets.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/home/home_search_pill.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/empty_state_content.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/module_surface_scope.dart';
@@ -92,32 +94,74 @@ class BrowserHome extends ConsumerWidget {
       }
     }
 
-    final callbacks = ModuleSurfaceCallbacks(
-      onUriSelected: (uri) async {
-        final container = ref.read(selectedContainerDataProvider).value;
+    /// The container Home shows, which is where what it opens goes, whatever
+    /// container a site is assigned to.
+    TabContainerSelection homeContainer() {
+      final container = ref.read(selectedContainerDataProvider).value;
+      return container == null
+          ? const TabContainerSelection.unassigned()
+          : TabContainerSelection.specific(container);
+    }
 
-        await openUnlessContainerRefuses(
-          context,
-          () => ref
-              .read(tabRepositoryProvider.notifier)
-              .addTab(
-                url: uri,
-                tabMode: _tabModeFor(
-                  ref
-                      .read(generalSettingsWithDefaultsProvider)
-                      .effectiveDefaultCreateTabType,
-                ),
-                selectTab: true,
-                containerSelection: container == null
-                    ? const TabContainerSelection.unassigned()
-                    : TabContainerSelection.specific(container),
-                // Home is where this tab came from, so that is where back
-                // leads once it runs out of page history — a shortcut used to
-                // be a one-way trip (#623). Covers every module that opens an
-                // address from here, not just the shortcuts grid.
-                onBackBehavior: const ReturnToBrowserHomeTabBackBehavior(),
-              ),
-        );
+    /// Opens [uri] in a new tab, a [tabMode] one or else the default kind.
+    Future<void> openFromHome(Uri uri, {TabMode? tabMode}) async {
+      await openUnlessContainerRefuses(
+        context,
+        () => ref
+            .read(tabRepositoryProvider.notifier)
+            .addTab(
+              url: uri,
+              tabMode:
+                  tabMode ??
+                  _tabModeFor(
+                    ref
+                        .read(generalSettingsWithDefaultsProvider)
+                        .effectiveDefaultCreateTabType,
+                  ),
+              selectTab: true,
+              containerSelection: homeContainer(),
+              // Home is where this tab came from, so that is where back
+              // leads once it runs out of page history — a shortcut used to
+              // be a one-way trip (#623). Covers every module that opens an
+              // address from here, not just the shortcuts grid.
+              onBackBehavior: const ReturnToBrowserHomeTabBackBehavior(),
+            ),
+      );
+    }
+
+    final callbacks = ModuleSurfaceCallbacks(
+      onUriSelected: openFromHome,
+      // A bookmark opens as Bookmark Open Behavior says: with Private, a
+      // pinned bookmark must not land in a regular tab and in history. "Ask"
+      // asks here too, as in the bookmark list, before anything loads: opened
+      // in the default kind of tab, the page would be in history before the
+      // user could choose a private one, and Home offers no other way to.
+      onBookmarkSelected: (uri) async {
+        final setting = ref
+            .read(generalSettingsWithDefaultsProvider)
+            .effectiveBookmarkOpenSetting;
+        if (setting == BookmarkOpenSetting.ask) {
+          await askHowToOpenBookmark(
+            context,
+            uri,
+            back: OpenedTabBack.browserHome,
+            // In Home's container, as a bookmark opened from here directly
+            // would open, even for a site assigned to another: that one may
+            // record history this one keeps out.
+            keepSelectedContainer: true,
+          );
+        } else if (setting == BookmarkOpenSetting.customTab) {
+          await openBookmarkInCustomTab(
+            context,
+            ref.read,
+            uri,
+            containerSelection: TabContainerSelection.preferred(
+              ref.read(selectedContainerDataProvider).value,
+            ),
+          );
+        } else {
+          await openFromHome(uri, tabMode: bookmarkTabMode(setting));
+        }
       },
       onTabSelected: (tabId) async {
         await ref.read(tabRepositoryProvider.notifier).selectTab(tabId);
