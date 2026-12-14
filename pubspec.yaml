@@ -147,13 +147,13 @@ melos:
         cd apps/weblibre
         flutter build apk --release --flavor githubStableImpeller --target-platform android-arm,android-arm64,android-x64 --split-per-abi --no-tree-shake-icons
     build-browser-alpha:
-      description: Build alpha release APKs split per ABI with the Skia renderer
+      description: Build alpha release APKs split per ABI (Impeller)
       run: |
         set -e
         cd apps/weblibre
         flutter build apk --release --flavor githubAlpha --target-platform android-arm,android-arm64,android-x64 --split-per-abi --no-tree-shake-icons
     build-browser-alpha-impeller:
-      description: Build alpha comparison APKs split per ABI with Impeller enabled
+      description: Build the alpha "(Impeller)" APKs split per ABI (same renderer as build-browser-alpha since 2026-12; kept as its own update line)
       run: |
         set -e
         cd apps/weblibre

@@ -51,7 +51,8 @@ android {
         buildConfigField "int", "LOGICAL_RELEASE_SEQUENCE", "${flutterVersionCode.toInteger()}"
         // Whether the Flutter engine renders via Impeller or Skia. Read by
         // io.flutter.embedding.android.EnableImpeller in AndroidManifest.xml.
-        // Skia is the default; comparison flavors override this below.
+        // Skia unless a track flavor below says otherwise. Since 2026-12 the
+        // alpha track renders with Impeller; stable stays on Skia.
         //
         // enableHcpp is read by io.flutter.embedding.android.EnableHcpp and only
         // matters under Impeller on API 34+. On by default; pass
@@ -69,7 +70,12 @@ android {
     //   (installer, apksig, the install permission), `play` the Play in-app
     //   update bridge, `fdroid` neither. Each has its own source set under
     //   src/<distribution>, so a variant only ever contains its own updater.
-    // - track: release track and renderer, unchanged from before.
+    // - track: release track and update line. RENDERER and the build
+    //   manifest's `renderer` name the update line ("skia" = the default
+    //   APKs, "impeller" = the *Impeller APKs) that the updater, the release
+    //   catalogue and scripts/release/verify_artifacts.py match installs
+    //   against; renaming them would strand installed builds. They are not
+    //   the engine: `alpha` is labelled "skia" but renders with Impeller.
     //
     // Only the combinations below are built; androidComponents.beforeVariants
     // disables the rest.
@@ -104,7 +110,7 @@ android {
             dimension "track"
             applicationIdSuffix ".alpha"
             versionNameSuffix "-alpha"
-            manifestPlaceholders = [appName: "WebLibre Alpha", enableImpeller: "false"]
+            manifestPlaceholders = [appName: "WebLibre Alpha", enableImpeller: "true"]
             buildConfigField "String", "TRACK", '"alpha"'
             buildConfigField "String", "RENDERER", '"skia"'
         }

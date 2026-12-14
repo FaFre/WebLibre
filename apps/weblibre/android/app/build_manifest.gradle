@@ -141,6 +141,8 @@ androidComponents {
             packageId.set(variant.applicationId)
             distribution.set(flavors["distribution"])
             track.set(trackFlavor.startsWith("alpha") ? "alpha" : "stable")
+            // The update line, not the engine: `alpha` renders with Impeller
+            // but is labelled "skia" (see the track flavors in build.gradle).
             renderer.set(trackFlavor.endsWith("Impeller") ? "impeller" : "skia")
             logicalReleaseSequence.set(baseCode)
             versionName.set(android.defaultConfig.versionName +
