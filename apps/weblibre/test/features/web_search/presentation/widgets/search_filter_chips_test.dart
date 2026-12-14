@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/locale.dart' as intl;
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/search_credits/data/models/web_search_settings.dart';
 import 'package:weblibre/features/search_credits/domain/repositories/web_search_settings.dart';
 import 'package:weblibre/features/web_search/data/locale_options.dart';

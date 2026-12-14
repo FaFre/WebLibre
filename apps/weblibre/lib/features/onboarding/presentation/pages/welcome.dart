@@ -18,10 +18,10 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'package:fading_scroll/fading_scroll.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/features/onboarding/domain/providers.dart';

@@ -17,10 +17,10 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/providers/app_localizations.dart';
 import 'package:weblibre/core/providers/router.dart';
 import 'package:weblibre/domain/services/app_initialization.dart';
@@ -150,7 +150,13 @@ class MainApp extends HookConsumerWidget {
                         child: _SandboxCaptureErrorListener(
                           child: _DownloadStoppedListener(
                             child: _StrictContainerBlockListener(
-                              child: child ?? const SizedBox.shrink(),
+                              // Packages still on the SDK's Material
+                              // (flutter_markdown, flutter_slidable, ...) get
+                              // this app's theme and localizations from here.
+                              // ignore: deprecated_member_use
+                              child: MaterialUiCompatibilityBridge(
+                                child: child ?? const SizedBox.shrink(),
+                              ),
                             ),
                           ),
                         ),

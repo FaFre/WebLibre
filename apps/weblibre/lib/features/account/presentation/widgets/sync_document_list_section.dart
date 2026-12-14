@@ -20,8 +20,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:secure_archive/secure_archive.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/account/data/repositories/account_sync_repository.dart';

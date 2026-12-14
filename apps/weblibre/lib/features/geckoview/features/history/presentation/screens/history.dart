@@ -22,7 +22,6 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:fading_scroll/fading_scroll.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -30,6 +29,7 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
 import 'package:nullability/nullability.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';

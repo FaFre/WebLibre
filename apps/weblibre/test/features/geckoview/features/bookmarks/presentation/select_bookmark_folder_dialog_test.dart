@@ -19,11 +19,11 @@
  */
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/select_bookmark_folder_dialog.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/screens/bookmark_list.dart';
@@ -342,6 +342,23 @@ void main() {
     final result = await openPicker(tester, initialFolderGuid: sub);
 
     await tester.tapAt(const Offset(5, 5));
+    await settle(tester);
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(result.value, isNull);
+  });
+
+  testWidgets('dragging the sheet down closes it from any level', (
+    tester,
+  ) async {
+    final result = await openPicker(tester, initialFolderGuid: sub);
+
+    final sheet = tester.getRect(find.byType(BottomSheet));
+    await tester.flingFrom(
+      sheet.topCenter + const Offset(0, 12),
+      const Offset(0, 400),
+      1500,
+    );
     await settle(tester);
 
     expect(find.byType(BottomSheet), findsNothing);

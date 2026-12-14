@@ -7,13 +7,13 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/src/pigeons/pointer_input.g.dart';
 import 'package:flutter_mozilla_components/src/pointer_input_bridge.dart';
 import 'package:flutter_mozilla_components/src/pointer_input_surface.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Records what the bridge tells the native router, in place of the channel.
 class _RecordingHost extends PointerInputHostApi {

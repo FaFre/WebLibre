@@ -19,7 +19,7 @@
  */
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds an Undo or Retry snackbar around [action], its content passed
 /// through [wrapContent].

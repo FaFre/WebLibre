@@ -18,8 +18,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keeps the "active" chip of a horizontally-scrolling chip row centered in
 /// its viewport, reliably even when that chip is far outside the currently

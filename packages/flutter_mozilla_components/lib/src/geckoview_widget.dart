@@ -7,11 +7,11 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/src/domain/services/gecko_browser.dart';
 import 'package:flutter_mozilla_components/src/pointer_input_surface.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GeckoView extends StatefulWidget {
   /// Whether the native container backing this platform view is attached to the

@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The steps of the onboarding, each one page. The page list is built from
 /// them, keyed by step, so a step that appears or goes (Privacy & security

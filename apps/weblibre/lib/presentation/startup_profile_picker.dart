@@ -14,7 +14,7 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU Affero General Public License for more details.
  */
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid_value.dart';
 import 'package:weblibre/core/design/window_size_class.dart';
 import 'package:weblibre/core/startup/profile_discovery.dart';

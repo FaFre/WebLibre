@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lays out a tab badge (lock, sleep, split member…): [padding] around
 /// [child], on a plate when [withBackground] (over a thumbnail in the tab

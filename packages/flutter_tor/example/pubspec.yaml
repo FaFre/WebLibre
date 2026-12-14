@@ -24,6 +24,8 @@ dependencies:
   # HTTP client for testing Tor connectivity
   http: ^1.6.0
 
+  material_ui: ^1.13.0
+
   # SOCKS5 proxy client for Tor
   socks5_proxy: ^2.1.2
 

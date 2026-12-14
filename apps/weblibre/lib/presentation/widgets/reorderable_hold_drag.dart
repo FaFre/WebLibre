@@ -20,9 +20,9 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 /// How long an item has to be held before it is "picked up": the context menu

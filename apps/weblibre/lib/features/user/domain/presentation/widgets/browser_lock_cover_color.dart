@@ -19,9 +19,9 @@
  */
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/logger.dart';
 
 /// Hands the app's background colour to the native lock cover.

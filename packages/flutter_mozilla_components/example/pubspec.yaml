@@ -15,6 +15,7 @@ dependencies:
   flutter_mozilla_components:
     path: ../
   hooks_riverpod: ^3.4.3
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:

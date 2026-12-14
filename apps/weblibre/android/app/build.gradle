@@ -1,3 +1,5 @@
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.plugin.compose" version "2.4.21"
@@ -247,14 +249,24 @@ if (file("play.gradle").exists()) {
 
 apply from: "build_manifest.gradle"
 
-//Override version code for f-droid
+// Each --split-per-abi APK is versioned `build number * 10 + ABI digit`, the
+// scheme of every published APK and of the F-Droid recipe. Computed from the
+// pubspec build number, never from the output's own versionCode: Flutter's
+// Gradle plugin has already put its `ABI offset * 1000` there. This callback
+// runs after the plugin's, so this value wins. A higher code, once published,
+// cannot be taken back.
+// Also read by build_manifest.gradle for the updater's release manifest.
 ext.abiCodes = ["x86_64": 1, "armeabi-v7a": 2, "arm64-v8a": 3]
-import com.android.build.OutputFile
-android.applicationVariants.all { variant ->
-  variant.outputs.each { output ->
-    def abiVersionCode = project.ext.abiCodes.get(output.getFilter(OutputFile.ABI))
-    if (abiVersionCode != null) {
-      output.versionCodeOverride = variant.versionCode * 10 + abiVersionCode
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            def abi = output.filters.find {
+                it.filterType == FilterConfiguration.FilterType.ABI
+            }?.identifier
+            def abiCode = project.ext.abiCodes[abi]
+            if (abiCode != null) {
+                output.versionCode.set(flutterVersionCode.toInteger() * 10 + abiCode)
+            }
+        }
     }
-  }
 }

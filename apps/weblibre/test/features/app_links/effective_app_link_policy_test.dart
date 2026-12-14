@@ -18,8 +18,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/app_links/domain/services/effective_app_link_policy.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 

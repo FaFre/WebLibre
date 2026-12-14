@@ -19,9 +19,9 @@
  */
 
 import 'package:fast_equatable/fast_equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// What blocked trackers are grouped into for display, in display order.
 ///

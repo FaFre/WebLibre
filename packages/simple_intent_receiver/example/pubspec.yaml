@@ -19,6 +19,7 @@ dependencies:
     sdk: flutter
   hooks_riverpod: ^3.4.3
   logger: ^2.8.0
+  material_ui: ^1.13.0
   simple_intent_receiver:
     # When depending on this package from a real application you should use:
     #   simple_intent_receiver: ^x.y.z

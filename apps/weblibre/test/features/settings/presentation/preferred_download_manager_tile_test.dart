@@ -21,10 +21,10 @@
 // state from the test is their whole purpose.
 // ignore_for_file: riverpod_lint/avoid_public_notifier_properties
 
-import 'package:flutter/material.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/settings/domain/providers/preferred_download_manager.dart';
 import 'package:weblibre/features/settings/presentation/screens/general_settings.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';

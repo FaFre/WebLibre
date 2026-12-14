@@ -6,10 +6,10 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_mozilla_components/src/geckoview_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// When [GeckoView] tells the native side to take the engine's surface off the
 /// window, and when it puts it back.
@@ -168,8 +168,9 @@ void main() {
     await tester.pump();
 
     // What the platform view's `onFocus` does when native focus enters the page.
-    Focus.of(tester.element(find.byType(PlatformViewLink))).children.first
-        .requestFocus();
+    Focus.of(
+      tester.element(find.byType(PlatformViewLink)),
+    ).children.first.requestFocus();
     await tester.pump();
     methods.clear();
 

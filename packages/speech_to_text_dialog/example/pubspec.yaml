@@ -18,7 +18,7 @@ dependencies:
   flutter:
     sdk: flutter
   hooks_riverpod: ^3.4.3
-
+  material_ui: ^1.13.0
   speech_to_text_dialog:
     # When depending on this package from a real application you should use:
     #   speech_to_text_dialog: ^x.y.z

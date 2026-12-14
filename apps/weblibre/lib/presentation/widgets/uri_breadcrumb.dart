@@ -19,7 +19,7 @@
  */
 import 'package:collection/collection.dart';
 import 'package:fading_scroll/fading_scroll.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/extensions/uri.dart';
 
 /// A URI as crumbs: the host in bold, then the path segments (`host › a › b`).

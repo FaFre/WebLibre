@@ -19,8 +19,8 @@
  */
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/settings/presentation/widgets/toolbar_layout_content.dart';
 
 /// A part of the toolbar the preview lets the user select, to change just its

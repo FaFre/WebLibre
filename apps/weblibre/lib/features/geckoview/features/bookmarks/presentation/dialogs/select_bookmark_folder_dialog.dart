@@ -22,11 +22,11 @@ import 'dart:math' as math;
 
 import 'package:fading_scroll/fading_scroll.dart';
 import 'package:fast_equatable/fast_equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
@@ -40,6 +40,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/presentation/util
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/cached_future.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
+import 'package:weblibre/presentation/widgets/sheet_level_scope.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 /// What the folder picker is for. It sets the sheet's title and its confirm
@@ -140,12 +141,12 @@ Future<String?> showSelectBookmarkFolderDialog(
 
 /// The picker's bottom sheet route.
 ///
-/// Back steps up a level, through the sheet's [PopScope]. The stock scrim
-/// asks the same way (`Navigator.maybePop`), so a tap outside the sheet would
+/// Back steps up a level, through the sheet's [SheetLevelScope]. The stock
+/// scrim asks the same way (`Navigator.maybePop`), so a tap outside the sheet would
 /// step up too, and closing from three folders deep took four taps. Here a
 /// tap outside, or the scrim's dismiss action for accessibility, closes the
 /// sheet whatever level it shows, as it does for every other sheet. Dragging
-/// the sheet down already pops outright.
+/// the sheet down closes it too.
 class _FolderPickerRoute extends ModalBottomSheetRoute<String> {
   _FolderPickerRoute({
     required super.builder,
@@ -519,12 +520,10 @@ class _FolderBrowser extends HookConsumerWidget {
       }
     }
 
-    return PopScope(
+    return SheetLevelScope(
       // Back steps up a level; only on the top level does it close the sheet.
-      canPop: atRoot,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) enter(ancestorOf(current.value));
-      },
+      atRoot: atRoot,
+      onStepUp: () => enter(ancestorOf(current.value)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

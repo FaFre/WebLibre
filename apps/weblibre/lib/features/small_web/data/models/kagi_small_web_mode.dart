@@ -18,7 +18,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum KagiSmallWebMode {
   web(Icons.language, 'https://kagi.com/api/v1/smallweb/feed?nso'),

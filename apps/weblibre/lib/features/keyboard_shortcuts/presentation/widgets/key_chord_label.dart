@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/keyboard_shortcuts/data/models/key_chord.dart';
 
 /// A key combination drawn as an outlined keycap, such as `Ctrl+T`.

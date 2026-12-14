@@ -17,8 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/app_update/presentation/widgets/update_menu_row.dart';
 import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
@@ -40,6 +40,7 @@ import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/browser_sheet_surface.dart';
 import 'package:weblibre/presentation/widgets/fitted_pointer_scrollable_sheet.dart';
 import 'package:weblibre/presentation/widgets/sheet_drag_handle.dart';
+import 'package:weblibre/presentation/widgets/sheet_level_scope.dart';
 
 /// Shows the combined browser menu as a modal bottom sheet.
 Future<void> showBrowserMenuSheet(BuildContext context) {
@@ -114,12 +115,9 @@ class _BrowserMenuSheet extends ConsumerWidget {
     // of arranging — before the sheet itself is allowed to close. Dragging the
     // sheet down still dismisses it outright, which keeps a way out that does
     // not depend on stepping back through the levels.
-    return PopScope(
-      canPop: !isReordering,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        ref.read(menuReorderModeProvider.notifier).stepBack();
-      },
+    return SheetLevelScope(
+      atRoot: !isReordering,
+      onStepUp: () => ref.read(menuReorderModeProvider.notifier).stepBack(),
       // As tall as the menu, so one with sections switched off or left out on
       // the home screen does not open over a blank half sheet (#664).
       child: FittedPointerScrollableSheet(

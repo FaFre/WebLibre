@@ -25,7 +25,6 @@ import 'package:background_fetch/background_fetch.dart';
 import 'package:country_codes/country_codes.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
@@ -44,10 +43,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/misc.dart' show ProviderListenable;
 import 'package:logger/logger.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nullability/nullability.dart';
 import 'package:simple_intent_receiver/simple_intent_receiver.dart' as sir;
 import 'package:weblibre/core/design/app_colors.dart';
-import 'package:weblibre/core/design/dynamic_color_scheme.dart';
 import 'package:weblibre/core/design/window_size_class.dart';
 import 'package:weblibre/core/error_observer.dart';
 import 'package:weblibre/core/filesystem.dart';
@@ -198,6 +197,15 @@ const _menuShape = RoundedRectangleBorder(
 );
 
 const _popupMenuTheme = PopupMenuThemeData(shape: _menuShape);
+
+/// The dim behind dialogs and bottom sheets, the same for every one of them.
+///
+/// `showDialog` and `showModalBottomSheet` would fall back to material_ui's
+/// scrim at 32%, while `DialogPage` and a bare `ModalBottomSheetRoute` (the
+/// bookmark folder picker) fall back to black54 on their own. Setting it here
+/// keeps all of them at 54%, as before material_ui. The browser's in-stack
+/// sheets read it too.
+const _modalBarrierColor = Colors.black54;
 
 const _menuTheme = MenuThemeData(
   style: MenuStyle(shape: WidgetStatePropertyAll(_menuShape)),
@@ -897,12 +905,8 @@ class _MainWidget extends HookConsumerWidget {
 
           // On Android S+ devices, use the provided dynamic color scheme.
           // (Recommended) Harmonize the dynamic color scheme' built-in semantic colors.
-          final harmonizedLight = lightDynamic
-              .harmonized()
-              .toFlutterColorScheme();
-          final harmonizedDark = darkDynamic
-              .harmonized()
-              .toFlutterColorScheme();
+          final harmonizedLight = lightDynamic.harmonized();
+          final harmonizedDark = darkDynamic.harmonized();
 
           // Workaround for https://github.com/material-foundation/flutter-packages/issues/649
           // dynamic_color package returns broken surfaceContainer* colors.
@@ -950,7 +954,9 @@ class _MainWidget extends HookConsumerWidget {
                 ? _noAnimationPageTransitionsTheme
                 : const NavigationBarProtectedPageTransitionsTheme(),
             dialogTheme: DialogThemeData(
-              barrierColor: showModalBarrier ? null : Colors.transparent,
+              barrierColor: showModalBarrier
+                  ? _modalBarrierColor
+                  : Colors.transparent,
               // Material specifies a maximum dialog width but Flutter does not
               // apply one, so a dialog with long content stretches to fill a
               // tablet or desktop window. Unconditional because it cannot bind
@@ -959,7 +965,9 @@ class _MainWidget extends HookConsumerWidget {
               constraints: const BoxConstraints(maxWidth: ContentWidth.dialog),
             ),
             bottomSheetTheme: BottomSheetThemeData(
-              modalBarrierColor: showModalBarrier ? null : Colors.transparent,
+              modalBarrierColor: showModalBarrier
+                  ? _modalBarrierColor
+                  : Colors.transparent,
             ),
             popupMenuTheme: _popupMenuTheme,
             menuTheme: _menuTheme,
@@ -972,7 +980,9 @@ class _MainWidget extends HookConsumerWidget {
                 ? _noAnimationPageTransitionsTheme
                 : const NavigationBarProtectedPageTransitionsTheme(),
             dialogTheme: DialogThemeData(
-              barrierColor: showModalBarrier ? null : Colors.transparent,
+              barrierColor: showModalBarrier
+                  ? _modalBarrierColor
+                  : Colors.transparent,
               // Material specifies a maximum dialog width but Flutter does not
               // apply one, so a dialog with long content stretches to fill a
               // tablet or desktop window. Unconditional because it cannot bind
@@ -981,7 +991,9 @@ class _MainWidget extends HookConsumerWidget {
               constraints: const BoxConstraints(maxWidth: ContentWidth.dialog),
             ),
             bottomSheetTheme: BottomSheetThemeData(
-              modalBarrierColor: showModalBarrier ? null : Colors.transparent,
+              modalBarrierColor: showModalBarrier
+                  ? _modalBarrierColor
+                  : Colors.transparent,
             ),
             popupMenuTheme: _popupMenuTheme,
             menuTheme: _menuTheme,

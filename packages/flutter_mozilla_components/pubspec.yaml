@@ -16,6 +16,7 @@ dependencies:
   # Gradle plugin adds it to this plugin's Android dependencies.
   image_metadata:
     path: ../image_metadata
+  material_ui: ^1.13.0
   rxdart: ^0.28.0
 
 dev_dependencies:

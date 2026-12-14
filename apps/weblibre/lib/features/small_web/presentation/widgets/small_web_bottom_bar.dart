@@ -19,9 +19,9 @@
  */
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/page_bookmark.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_undo.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/page_bookmark_actions.dart';
