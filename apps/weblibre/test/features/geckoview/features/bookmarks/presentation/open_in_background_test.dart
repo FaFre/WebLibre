@@ -80,36 +80,40 @@ BookmarkEntry _entry(String guid) => BookmarkEntry(
   dateAdded: 0,
 );
 
-/// A button that opens [entries] in the background, counting confirmations.
-Widget _openButton(
+/// Pumps a button that opens [entries] in the background, counting
+/// confirmations. Pumps it itself so the `ProviderScope` is the root one.
+Future<void> _pumpOpenButton(
+  WidgetTester tester,
   _Tabs tabs,
   List<BookmarkEntry> entries, {
   required bool private,
   required void Function() onConfirmed,
-}) => ProviderScope(
-  overrides: [
-    selectedTabStateProvider.overrideWith(
-      (ref) => TabState.$default('current'),
-    ),
-    tabRepositoryProvider.overrideWith(() => tabs),
-    generalSettingsWithDefaultsProvider.overrideWith(
-      (ref) => GeneralSettings.withDefaults(),
-    ),
-  ],
-  child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Consumer(
-      builder: (context, ref, _) => Scaffold(
-        body: FilledButton(
-          onPressed: () => openBookmarksInBackground(
-            context,
-            ref.read,
-            entries,
-            private: private,
-            onConfirmed: onConfirmed,
+}) => tester.pumpWidget(
+  ProviderScope(
+    overrides: [
+      selectedTabStateProvider.overrideWith(
+        (ref) => TabState.$default('current'),
+      ),
+      tabRepositoryProvider.overrideWith(() => tabs),
+      generalSettingsWithDefaultsProvider.overrideWith(
+        (ref) => GeneralSettings.withDefaults(),
+      ),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Consumer(
+        builder: (context, ref, _) => Scaffold(
+          body: FilledButton(
+            onPressed: () => openBookmarksInBackground(
+              context,
+              ref.read,
+              entries,
+              private: private,
+              onConfirmed: onConfirmed,
+            ),
+            child: const Text('open'),
           ),
-          child: const Text('open'),
         ),
       ),
     ),
@@ -125,13 +129,12 @@ void main() {
           'and keeps the selection', (tester) async {
         final tabs = _Tabs();
         var confirmed = 0;
-        await tester.pumpWidget(
-          _openButton(
-            tabs,
-            many,
-            private: private,
-            onConfirmed: () => confirmed++,
-          ),
+        await _pumpOpenButton(
+          tester,
+          tabs,
+          many,
+          private: private,
+          onConfirmed: () => confirmed++,
         );
 
         await tester.tap(find.text('open'));
@@ -158,13 +161,12 @@ void main() {
       testWidgets('more than ten selected open once confirmed', (tester) async {
         final tabs = _Tabs();
         var confirmed = 0;
-        await tester.pumpWidget(
-          _openButton(
-            tabs,
-            many,
-            private: private,
-            onConfirmed: () => confirmed++,
-          ),
+        await _pumpOpenButton(
+          tester,
+          tabs,
+          many,
+          private: private,
+          onConfirmed: () => confirmed++,
         );
 
         await tester.tap(find.text('open'));
@@ -185,8 +187,12 @@ void main() {
       testWidgets('the tabs open without loading: each loads when it is '
           'first shown', (tester) async {
         final tabs = _Tabs();
-        await tester.pumpWidget(
-          _openButton(tabs, many, private: private, onConfirmed: () {}),
+        await _pumpOpenButton(
+          tester,
+          tabs,
+          many,
+          private: private,
+          onConfirmed: () {},
         );
 
         await tester.tap(find.text('open'));
@@ -201,13 +207,12 @@ void main() {
       testWidgets('ten selected open without asking', (tester) async {
         final tabs = _Tabs();
         var confirmed = 0;
-        await tester.pumpWidget(
-          _openButton(
-            tabs,
-            many.take(10).toList(),
-            private: private,
-            onConfirmed: () => confirmed++,
-          ),
+        await _pumpOpenButton(
+          tester,
+          tabs,
+          many.take(10).toList(),
+          private: private,
+          onConfirmed: () => confirmed++,
         );
 
         await tester.tap(find.text('open'));

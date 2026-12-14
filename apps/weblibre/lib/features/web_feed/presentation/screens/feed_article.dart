@@ -22,7 +22,7 @@ import 'package:collection/collection.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk show Theme;
 import 'package:flutter_hooks/flutter_hooks.dart' hide useTabController;
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_hooks/material_hooks.dart' show useTabController;
 import 'package:material_ui/material_ui.dart';

@@ -144,7 +144,7 @@ android {
         // Reference APK verifier for the GitHub self-updater (D13). Pure Java;
         // kept in step with the Android Gradle Plugin, which ships the same
         // library. Never in Play or F-Droid variants.
-        githubImplementation 'com.android.tools.build:apksig:9.4.1'
+        githubImplementation 'com.android.tools.build:apksig:9.5.3'
 
         // The updater bridge's generated Pigeon handlers run on coroutines.
         implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'

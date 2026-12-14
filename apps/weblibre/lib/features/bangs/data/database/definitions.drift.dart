@@ -1577,7 +1577,7 @@ class BangTable extends i0.Table with i0.TableInfo<BangTable, i1.Bang> {
       const i5.TriggerListConverter();
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY("trigger", "group")',
+    'PRIMARY KEY ("trigger", "group")',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -1833,8 +1833,8 @@ class BangTriggers extends i0.Table
       const i0.EnumIndexConverter<i2.BangGroup>(i2.BangGroup.values);
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY("trigger", "group", additional_trigger)',
-    'FOREIGN KEY("trigger", "group")REFERENCES bang("trigger", "group")ON DELETE CASCADE',
+    'PRIMARY KEY ("trigger", "group", additional_trigger)',
+    'FOREIGN KEY ("trigger", "group") REFERENCES bang("trigger", "group") ON DELETE CASCADE',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -2014,11 +2014,11 @@ i0.Index get idxBangTriggersLookup => i0.Index(
   'CREATE INDEX idx_bang_triggers_lookup ON bang_triggers (additional_trigger, "group")',
 );
 i0.Trigger get bangTriggersAfterInsert => i0.Trigger(
-  'CREATE TRIGGER bang_triggers_after_insert AFTER INSERT ON bang WHEN new.additional_triggers IS NOT NULL BEGIN INSERT INTO bang_triggers ("trigger", "group", additional_trigger) SELECT new."trigger", new."group", json_each.value FROM json_each(new.additional_triggers);END',
+  'CREATE TRIGGER bang_triggers_after_insert AFTER INSERT ON bang WHEN new.additional_triggers IS NOT NULL BEGIN INSERT INTO bang_triggers ("trigger", "group", additional_trigger) SELECT new."trigger", new."group", json_each.value FROM json_each(new.additional_triggers); END',
   'bang_triggers_after_insert',
 );
 i0.Trigger get bangTriggersAfterUpdate => i0.Trigger(
-  'CREATE TRIGGER bang_triggers_after_update AFTER UPDATE ON bang BEGIN DELETE FROM bang_triggers WHERE "trigger" = old."trigger" AND "group" = old."group";INSERT INTO bang_triggers ("trigger", "group", additional_trigger) SELECT new."trigger", new."group", json_each.value FROM json_each(new.additional_triggers)WHERE new.additional_triggers IS NOT NULL;END',
+  'CREATE TRIGGER bang_triggers_after_update AFTER UPDATE ON bang BEGIN DELETE FROM bang_triggers WHERE "trigger" = old."trigger" AND "group" = old."group"; INSERT INTO bang_triggers ("trigger", "group", additional_trigger) SELECT new."trigger", new."group", json_each.value FROM json_each(new.additional_triggers) WHERE new.additional_triggers IS NOT NULL; END',
   'bang_triggers_after_update',
 );
 
@@ -2294,8 +2294,8 @@ class BangFrequency extends i0.Table
       const i0.EnumIndexConverter<i2.BangGroup>(i2.BangGroup.values);
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY("trigger", "group")',
-    'FOREIGN KEY("trigger", "group")REFERENCES bang("trigger", "group")ON DELETE CASCADE',
+    'PRIMARY KEY ("trigger", "group")',
+    'FOREIGN KEY ("trigger", "group") REFERENCES bang("trigger", "group") ON DELETE CASCADE',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -2577,7 +2577,7 @@ class BangHistory extends i0.Table
       const i0.EnumIndexConverter<i2.BangGroup>(i2.BangGroup.values);
   @override
   List<String> get customConstraints => const [
-    'FOREIGN KEY("trigger", "group")REFERENCES bang("trigger", "group")ON DELETE CASCADE',
+    'FOREIGN KEY ("trigger", "group") REFERENCES bang("trigger", "group") ON DELETE CASCADE',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -3321,27 +3321,27 @@ class BangDataView extends i0.ViewInfo<i3.BangDataView, i6.BangData>
 }
 
 i0.Trigger get bangAfterInsert => i0.Trigger(
-  'CREATE TRIGGER bang_after_insert AFTER INSERT ON bang BEGIN INSERT INTO bang_fts ("rowid", "trigger", website_name) VALUES (new."rowid", new."trigger", new.website_name);END',
+  'CREATE TRIGGER bang_after_insert AFTER INSERT ON bang BEGIN INSERT INTO bang_fts ("rowid", "trigger", website_name) VALUES (new."rowid", new."trigger", new.website_name); END',
   'bang_after_insert',
 );
 i0.Trigger get bangAfterDelete => i0.Trigger(
-  'CREATE TRIGGER bang_after_delete AFTER DELETE ON bang BEGIN INSERT INTO bang_fts (bang_fts, "rowid", "trigger", website_name) VALUES (\'delete\', old."rowid", old."trigger", old.website_name);END',
+  'CREATE TRIGGER bang_after_delete AFTER DELETE ON bang BEGIN INSERT INTO bang_fts (bang_fts, "rowid", "trigger", website_name) VALUES (\'delete\', old."rowid", old."trigger", old.website_name); END',
   'bang_after_delete',
 );
 i0.Trigger get bangAfterUpdate => i0.Trigger(
-  'CREATE TRIGGER bang_after_update AFTER UPDATE ON bang BEGIN INSERT INTO bang_fts (bang_fts, "rowid", "trigger", website_name) VALUES (\'delete\', old."rowid", old."trigger", old.website_name);INSERT INTO bang_fts ("rowid", "trigger", website_name) VALUES (new."rowid", new."trigger", new.website_name);END',
+  'CREATE TRIGGER bang_after_update AFTER UPDATE ON bang BEGIN INSERT INTO bang_fts (bang_fts, "rowid", "trigger", website_name) VALUES (\'delete\', old."rowid", old."trigger", old.website_name); INSERT INTO bang_fts ("rowid", "trigger", website_name) VALUES (new."rowid", new."trigger", new.website_name); END',
   'bang_after_update',
 );
 i0.Trigger get bangTriggersAfterInsertFts => i0.Trigger(
-  'CREATE TRIGGER bang_triggers_after_insert_fts AFTER INSERT ON bang_triggers BEGIN INSERT INTO bang_triggers_fts ("rowid", additional_trigger) VALUES (new."rowid", new.additional_trigger);END',
+  'CREATE TRIGGER bang_triggers_after_insert_fts AFTER INSERT ON bang_triggers BEGIN INSERT INTO bang_triggers_fts ("rowid", additional_trigger) VALUES (new."rowid", new.additional_trigger); END',
   'bang_triggers_after_insert_fts',
 );
 i0.Trigger get bangTriggersAfterDeleteFts => i0.Trigger(
-  'CREATE TRIGGER bang_triggers_after_delete_fts AFTER DELETE ON bang_triggers BEGIN INSERT INTO bang_triggers_fts (bang_triggers_fts, "rowid", additional_trigger) VALUES (\'delete\', old."rowid", old.additional_trigger);END',
+  'CREATE TRIGGER bang_triggers_after_delete_fts AFTER DELETE ON bang_triggers BEGIN INSERT INTO bang_triggers_fts (bang_triggers_fts, "rowid", additional_trigger) VALUES (\'delete\', old."rowid", old.additional_trigger); END',
   'bang_triggers_after_delete_fts',
 );
 i0.Trigger get bangTriggersAfterUpdateFts => i0.Trigger(
-  'CREATE TRIGGER bang_triggers_after_update_fts AFTER UPDATE ON bang_triggers BEGIN INSERT INTO bang_triggers_fts (bang_triggers_fts, "rowid", additional_trigger) VALUES (\'delete\', old."rowid", old.additional_trigger);INSERT INTO bang_triggers_fts ("rowid", additional_trigger) VALUES (new."rowid", new.additional_trigger);END',
+  'CREATE TRIGGER bang_triggers_after_update_fts AFTER UPDATE ON bang_triggers BEGIN INSERT INTO bang_triggers_fts (bang_triggers_fts, "rowid", additional_trigger) VALUES (\'delete\', old."rowid", old.additional_trigger); INSERT INTO bang_triggers_fts ("rowid", additional_trigger) VALUES (new."rowid", new.additional_trigger); END',
   'bang_triggers_after_update_fts',
 );
 
@@ -3370,7 +3370,7 @@ class DefinitionsDrift extends i7.ModularAccessor {
     required int limit,
   }) {
     return customSelect(
-      'WITH weights AS (SELECT 10.0 AS "trigger", 8.0 AS additional_trigger, 5.0 AS website_name), bang_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_fts, weights."trigger", weights.website_name) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" LIKE ?1 || \'%\' THEN 0 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" = ?1 COLLATE NOCASE THEN 0 WHEN b."trigger" LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_fts(?2)AS fts INNER JOIN bang AS b ON b."rowid" = fts."rowid" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights), trigger_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_triggers_fts, weights.additional_trigger) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger = ?1 COLLATE NOCASE THEN 0 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_triggers_fts(?2)AS tfts INNER JOIN bang_triggers AS bt ON bt."rowid" = tfts."rowid" INNER JOIN bang AS b ON b."trigger" = bt."trigger" AND b."group" = bt."group" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights), combined_results AS (SELECT * FROM bang_results UNION ALL SELECT * FROM trigger_results) SELECT *, MIN(weighted_rank) AS best_rank, MIN(primary_match_rank) AS best_primary_match_rank, MIN(match_rank) AS best_match_rank FROM combined_results GROUP BY "trigger", "group" ORDER BY best_match_rank ASC, best_primary_match_rank ASC,("group" = ?3)DESC, best_rank ASC, frequency DESC NULLS LAST, website_name ASC LIMIT ?4',
+      'WITH weights AS (SELECT 10.0 AS "trigger", 8.0 AS additional_trigger, 5.0 AS website_name), bang_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_fts, weights."trigger", weights.website_name) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" LIKE ?1 || \'%\' THEN 0 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" = ?1 COLLATE NOCASE THEN 0 WHEN b."trigger" LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_fts(?2) AS fts INNER JOIN bang AS b ON b."rowid" = fts."rowid" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights), trigger_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_triggers_fts, weights.additional_trigger) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger = ?1 COLLATE NOCASE THEN 0 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_triggers_fts(?2) AS tfts INNER JOIN bang_triggers AS bt ON bt."rowid" = tfts."rowid" INNER JOIN bang AS b ON b."trigger" = bt."trigger" AND b."group" = bt."group" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights), combined_results AS (SELECT * FROM bang_results UNION ALL SELECT * FROM trigger_results) SELECT *, MIN(weighted_rank) AS best_rank, MIN(primary_match_rank) AS best_primary_match_rank, MIN(match_rank) AS best_match_rank FROM combined_results GROUP BY "trigger", "group" ORDER BY best_match_rank ASC, best_primary_match_rank ASC, ("group" = ?3) DESC, best_rank ASC, frequency DESC NULLS LAST, website_name ASC LIMIT ?4',
       variables: [
         i0.Variable<String>(triggerCandidate),
         i0.Variable<String>(query),
@@ -3414,7 +3414,7 @@ class DefinitionsDrift extends i7.ModularAccessor {
     required int limit,
   }) {
     return customSelect(
-      'WITH weights AS (SELECT 10.0 AS "trigger", 8.0 AS additional_trigger, 5.0 AS website_name), bang_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_fts, weights."trigger", weights.website_name) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" LIKE ?1 || \'%\' THEN 0 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" = ?1 COLLATE NOCASE THEN 0 WHEN b."trigger" LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_fts AS fts INNER JOIN bang AS b ON b."rowid" = fts."rowid" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights WHERE fts."trigger" LIKE ?2 OR fts.website_name LIKE ?2), trigger_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_triggers_fts, weights.additional_trigger) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger = ?1 COLLATE NOCASE THEN 0 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_triggers_fts AS tfts INNER JOIN bang_triggers AS bt ON bt."rowid" = tfts."rowid" INNER JOIN bang AS b ON b."trigger" = bt."trigger" AND b."group" = bt."group" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights WHERE tfts.additional_trigger LIKE ?2), combined_results AS (SELECT * FROM bang_results UNION ALL SELECT * FROM trigger_results) SELECT *, MIN(weighted_rank) AS best_rank, MIN(primary_match_rank) AS best_primary_match_rank, MIN(match_rank) AS best_match_rank FROM combined_results GROUP BY "trigger", "group" ORDER BY best_match_rank ASC, best_primary_match_rank ASC,("group" = ?3)DESC, best_rank ASC, frequency DESC NULLS LAST, website_name ASC LIMIT ?4',
+      'WITH weights AS (SELECT 10.0 AS "trigger", 8.0 AS additional_trigger, 5.0 AS website_name), bang_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_fts, weights."trigger", weights.website_name) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" LIKE ?1 || \'%\' THEN 0 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN b."trigger" = ?1 COLLATE NOCASE THEN 0 WHEN b."trigger" LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_fts AS fts INNER JOIN bang AS b ON b."rowid" = fts."rowid" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights WHERE fts."trigger" LIKE ?2 OR fts.website_name LIKE ?2), trigger_results AS (SELECT b.*, bf.frequency, bf.last_used, bm25(bang_triggers_fts, weights.additional_trigger) AS weighted_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS primary_match_rank, CASE WHEN ?1 = \'\' THEN 2 WHEN bt.additional_trigger = ?1 COLLATE NOCASE THEN 0 WHEN bt.additional_trigger LIKE ?1 || \'%\' THEN 1 ELSE 2 END AS match_rank FROM bang_triggers_fts AS tfts INNER JOIN bang_triggers AS bt ON bt."rowid" = tfts."rowid" INNER JOIN bang AS b ON b."trigger" = bt."trigger" AND b."group" = bt."group" LEFT JOIN bang_frequency AS bf ON b."trigger" = bf."trigger" AND b."group" = bf."group" CROSS JOIN weights WHERE tfts.additional_trigger LIKE ?2), combined_results AS (SELECT * FROM bang_results UNION ALL SELECT * FROM trigger_results) SELECT *, MIN(weighted_rank) AS best_rank, MIN(primary_match_rank) AS best_primary_match_rank, MIN(match_rank) AS best_match_rank FROM combined_results GROUP BY "trigger", "group" ORDER BY best_match_rank ASC, best_primary_match_rank ASC, ("group" = ?3) DESC, best_rank ASC, frequency DESC NULLS LAST, website_name ASC LIMIT ?4',
       variables: [
         i0.Variable<String>(triggerCandidate),
         i0.Variable<String>(query),
@@ -3461,7 +3461,7 @@ class DefinitionsDrift extends i7.ModularAccessor {
 
   i0.Selectable<String> categoriesJson() {
     return customSelect(
-      'WITH categories AS (SELECT b.category, json_group_array(DISTINCT b.sub_category ORDER BY b.sub_category)AS sub_categories FROM bang AS b WHERE b.category IS NOT NULL AND b.sub_category IS NOT NULL GROUP BY b.category ORDER BY b.category) SELECT json_group_object(c.category, json(c.sub_categories)) AS categories_json FROM categories AS c',
+      'WITH categories AS (SELECT b.category, json_group_array(DISTINCT b.sub_category ORDER BY b.sub_category) AS sub_categories FROM bang AS b WHERE b.category IS NOT NULL AND b.sub_category IS NOT NULL GROUP BY b.category ORDER BY b.category) SELECT json_group_object(c.category, json(c.sub_categories)) AS categories_json FROM categories AS c',
       variables: [],
       readsFrom: {this.bang},
     ).map((i0.QueryRow row) => row.read<String>('categories_json'));

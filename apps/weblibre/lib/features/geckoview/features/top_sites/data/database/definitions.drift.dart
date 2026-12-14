@@ -641,7 +641,7 @@ class TopSite extends i0.Table with i0.TableInfo<TopSite, i1.TopSiteData> {
     i2.StoredTopSiteSource.values,
   );
   @override
-  List<String> get customConstraints => const ['UNIQUE(url)'];
+  List<String> get customConstraints => const ['UNIQUE (url)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -1208,7 +1208,7 @@ class DefinitionsDrift extends i4.ModularAccessor {
 
   i0.Selectable<String> orderKeyAfterSite({required String siteId}) {
     return customSelect(
-      'WITH ordered_table AS (SELECT id, order_key, LEAD(order_key)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS next_order_key FROM top_site) SELECT lexo_rank_reorder_after(order_key, next_order_key) AS _c0 FROM ordered_table WHERE id = ?1',
+      'WITH ordered_table AS (SELECT id, order_key, LEAD(order_key) OVER (ORDER BY order_key) AS next_order_key FROM top_site) SELECT lexo_rank_reorder_after(order_key, next_order_key) AS _c0 FROM ordered_table WHERE id = ?1',
       variables: [i0.Variable<String>(siteId)],
       readsFrom: {this.topSite},
     ).map((i0.QueryRow row) => row.read<String>('_c0'));
@@ -1216,7 +1216,7 @@ class DefinitionsDrift extends i4.ModularAccessor {
 
   i0.Selectable<String> orderKeyBeforeSite({required String siteId}) {
     return customSelect(
-      'WITH ordered_table AS (SELECT id, order_key, LAG(order_key)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS prev_order_key FROM top_site) SELECT lexo_rank_reorder_before(order_key, prev_order_key) AS _c0 FROM ordered_table WHERE id = ?1',
+      'WITH ordered_table AS (SELECT id, order_key, LAG(order_key) OVER (ORDER BY order_key) AS prev_order_key FROM top_site) SELECT lexo_rank_reorder_before(order_key, prev_order_key) AS _c0 FROM ordered_table WHERE id = ?1',
       variables: [i0.Variable<String>(siteId)],
       readsFrom: {this.topSite},
     ).map((i0.QueryRow row) => row.read<String>('_c0'));

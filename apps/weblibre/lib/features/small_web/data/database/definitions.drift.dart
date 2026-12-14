@@ -2248,7 +2248,7 @@ class SmallWebMemberships extends i0.Table
     type: i0.DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL REFERENCES small_web_items(id)ON DELETE CASCADE',
+        'NOT NULL REFERENCES small_web_items(id) ON DELETE CASCADE',
   );
   late final i0.GeneratedColumnWithTypeConverter<i3.SmallWebSourceKind, int>
   sourceKind =
@@ -2376,7 +2376,7 @@ class SmallWebMemberships extends i0.Table
       const i4.StringListConverter();
   @override
   List<String> get customConstraints => const [
-    'UNIQUE(item_id, source_kind, mode, console_url)',
+    'UNIQUE (item_id, source_kind, mode, console_url)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -3126,7 +3126,7 @@ class WanderConsoleNeighbors extends i0.Table
         type: i0.DriftSqlType.string,
         requiredDuringInsert: true,
         $customConstraints:
-            'NOT NULL REFERENCES wander_consoles(url)ON DELETE CASCADE',
+            'NOT NULL REFERENCES wander_consoles(url) ON DELETE CASCADE',
       );
   late final i0.GeneratedColumn<String> targetConsoleUrl =
       i0.GeneratedColumn<String>(
@@ -3192,7 +3192,7 @@ class WanderConsoleNeighbors extends i0.Table
 
   @override
   List<String> get customConstraints => const [
-    'PRIMARY KEY(source_console_url, target_console_url)',
+    'PRIMARY KEY (source_console_url, target_console_url)',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -3383,7 +3383,7 @@ class SmallWebVisits extends i0.Table
     type: i0.DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL REFERENCES small_web_items(id)ON DELETE CASCADE',
+        'NOT NULL REFERENCES small_web_items(id) ON DELETE CASCADE',
   );
   late final i0.GeneratedColumnWithTypeConverter<i3.SmallWebSourceKind, int>
   sourceKind =
@@ -3748,7 +3748,7 @@ class DefinitionsDrift extends i6.ModularAccessor {
     String? category,
   }) {
     return customSelect(
-      'SELECT i.* FROM small_web_items AS i INNER JOIN small_web_memberships AS m ON m.item_id = i.id WHERE m.source_kind = ?1 AND m.mode = ?2 AND(?3 IS NULL OR EXISTS (SELECT 1 AS _c0 FROM json_each(m.categories)WHERE value = ?3))AND i.id NOT IN (SELECT v.item_id FROM small_web_visits AS v WHERE v.source_kind = ?1 AND v.mode = ?2 ORDER BY v.visited_at DESC LIMIT 20)',
+      'SELECT i.* FROM small_web_items AS i INNER JOIN small_web_memberships AS m ON m.item_id = i.id WHERE m.source_kind = ?1 AND m.mode = ?2 AND (?3 IS NULL OR EXISTS (SELECT 1 AS _c0 FROM json_each(m.categories) WHERE value = ?3)) AND i.id NOT IN (SELECT v.item_id FROM small_web_visits AS v WHERE v.source_kind = ?1 AND v.mode = ?2 ORDER BY v.visited_at DESC LIMIT 20)',
       variables: [
         i0.Variable<int>(
           i1.SmallWebVisits.$convertersourceKind.toSql(sourceKind),
@@ -3770,7 +3770,7 @@ class DefinitionsDrift extends i6.ModularAccessor {
     required int limit,
   }) {
     return customSelect(
-      'SELECT v.*, i.url, i.title, i.domain FROM small_web_visits AS v INNER JOIN small_web_items AS i ON i.id = v.item_id WHERE v.source_kind = ?1 AND((?2 IS NULL AND v.mode IS NULL)OR v.mode = ?2)ORDER BY v.visited_at DESC LIMIT ?3',
+      'SELECT v.*, i.url, i.title, i.domain FROM small_web_visits AS v INNER JOIN small_web_items AS i ON i.id = v.item_id WHERE v.source_kind = ?1 AND ((?2 IS NULL AND v.mode IS NULL) OR v.mode = ?2) ORDER BY v.visited_at DESC LIMIT ?3',
       variables: [
         i0.Variable<int>(
           i1.SmallWebVisits.$convertersourceKind.toSql(sourceKind),
@@ -3855,7 +3855,7 @@ class DefinitionsDrift extends i6.ModularAccessor {
     required int limit,
   }) {
     return customSelect(
-      'SELECT DISTINCT item_id FROM small_web_visits WHERE source_kind = ?1 AND((?2 IS NULL AND mode IS NULL)OR mode = ?2)ORDER BY visited_at DESC LIMIT ?3',
+      'SELECT DISTINCT item_id FROM small_web_visits WHERE source_kind = ?1 AND ((?2 IS NULL AND mode IS NULL) OR mode = ?2) ORDER BY visited_at DESC LIMIT ?3',
       variables: [
         i0.Variable<int>(
           i1.SmallWebVisits.$convertersourceKind.toSql(sourceKind),
@@ -3901,7 +3901,7 @@ class DefinitionsDrift extends i6.ModularAccessor {
     required String query,
   }) {
     return customSelect(
-      'SELECT wc.url, wc.last_fetched_at, wc.last_fetch_failed, (SELECT COUNT(*) FROM small_web_memberships AS m WHERE m.source_kind = ?1 AND m.console_url = CAST(wc.url AS TEXT)) AS page_count FROM wander_consoles AS wc WHERE COALESCE(wc.last_fetch_failed, 0) = 0 AND(?2 = \'\' OR CAST(wc.url AS TEXT) LIKE \'%\' || ?2 || \'%\')ORDER BY page_count DESC',
+      'SELECT wc.url, wc.last_fetched_at, wc.last_fetch_failed, (SELECT COUNT(*) FROM small_web_memberships AS m WHERE m.source_kind = ?1 AND m.console_url = CAST(wc.url AS TEXT)) AS page_count FROM wander_consoles AS wc WHERE COALESCE(wc.last_fetch_failed, 0) = 0 AND (?2 = \'\' OR CAST(wc.url AS TEXT) LIKE \'%\' || ?2 || \'%\') ORDER BY page_count DESC',
       variables: [
         i0.Variable<int>(
           i1.SmallWebMemberships.$convertersourceKind.toSql(sourceKind),

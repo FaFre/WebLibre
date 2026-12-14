@@ -3741,7 +3741,7 @@ class Tab extends i0.Table with i0.TableInfo<Tab, i3.TabData> {
     true,
     type: i0.DriftSqlType.string,
     requiredDuringInsert: false,
-    $customConstraints: 'REFERENCES tab(id)ON DELETE SET NULL',
+    $customConstraints: 'REFERENCES tab(id) ON DELETE SET NULL',
   );
   late final i0.GeneratedColumn<String> engineOpenerId =
       i0.GeneratedColumn<String>(
@@ -3759,7 +3759,7 @@ class Tab extends i0.Table with i0.TableInfo<Tab, i3.TabData> {
         true,
         type: i0.DriftSqlType.string,
         requiredDuringInsert: false,
-        $customConstraints: 'REFERENCES container(id)ON DELETE CASCADE',
+        $customConstraints: 'REFERENCES container(id) ON DELETE CASCADE',
       );
   late final i0.GeneratedColumn<String> orderKey = i0.GeneratedColumn<String>(
     'order_key',
@@ -4038,7 +4038,7 @@ class Tab extends i0.Table with i0.TableInfo<Tab, i3.TabData> {
       const i0.EnumIndexConverter<i7.TabModeDbValue>(i7.TabModeDbValue.values);
   @override
   List<String> get customConstraints => const [
-    'CHECK((tab_mode = 2 AND isolation_context_id IS NOT NULL)OR(tab_mode != 2 AND isolation_context_id IS NULL))',
+    'CHECK ((tab_mode = 2 AND isolation_context_id IS NOT NULL) OR (tab_mode != 2 AND isolation_context_id IS NULL))',
   ];
   @override
   bool get dontWriteConstraints => true;
@@ -5381,7 +5381,7 @@ class OpenContainerChoiceCompanion
 }
 
 i0.Trigger get openContainerChoiceKeepsContainer => i0.Trigger(
-  'CREATE TRIGGER open_container_choice_keeps_container AFTER DELETE ON tab BEGIN UPDATE open_container_choice SET container_id = OLD.container_id, closes = closes + 1 WHERE tab_id = OLD.id;END',
+  'CREATE TRIGGER open_container_choice_keeps_container AFTER DELETE ON tab BEGIN UPDATE open_container_choice SET container_id = OLD.container_id, closes = closes + 1 WHERE tab_id = OLD.id; END',
   'open_container_choice_keeps_container',
 );
 i0.Index get idxTabParentContainer => i0.Index(
@@ -5418,7 +5418,7 @@ class CaptureTab extends i0.Table
     type: i0.DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL PRIMARY KEY REFERENCES tab(id)ON DELETE CASCADE',
+        'NOT NULL PRIMARY KEY REFERENCES tab(id) ON DELETE CASCADE',
   );
   late final i0.GeneratedColumn<String> captureId = i0.GeneratedColumn<String>(
     'capture_id',
@@ -5988,19 +5988,19 @@ class TabFtsCompanion extends i0.UpdateCompanion<i3.TabFt> {
 }
 
 i0.Trigger get tabMaintainParentChainOnDelete => i0.Trigger(
-  'CREATE TRIGGER tab_maintain_parent_chain_on_delete BEFORE DELETE ON tab BEGIN UPDATE tab SET parent_id = CASE WHEN OLD.parent_id IS NOT NULL AND EXISTS (SELECT 1 FROM tab WHERE id = OLD.parent_id) THEN OLD.parent_id ELSE NULL END WHERE parent_id = OLD.id;END',
+  'CREATE TRIGGER tab_maintain_parent_chain_on_delete BEFORE DELETE ON tab BEGIN UPDATE tab SET parent_id = CASE WHEN OLD.parent_id IS NOT NULL AND EXISTS (SELECT 1 FROM tab WHERE id = OLD.parent_id) THEN OLD.parent_id ELSE NULL END WHERE parent_id = OLD.id; END',
   'tab_maintain_parent_chain_on_delete',
 );
 i0.Trigger get tabAfterInsert => i0.Trigger(
-  'CREATE TRIGGER tab_after_insert AFTER INSERT ON tab BEGIN INSERT INTO tab_fts ("rowid", title, url, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url, new.extracted_content_plain, new.full_content_plain);END',
+  'CREATE TRIGGER tab_after_insert AFTER INSERT ON tab BEGIN INSERT INTO tab_fts ("rowid", title, url, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url, new.extracted_content_plain, new.full_content_plain); END',
   'tab_after_insert',
 );
 i0.Trigger get tabAfterDelete => i0.Trigger(
-  'CREATE TRIGGER tab_after_delete AFTER DELETE ON tab BEGIN INSERT INTO tab_fts (tab_fts, "rowid", title, url, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url, old.extracted_content_plain, old.full_content_plain);END',
+  'CREATE TRIGGER tab_after_delete AFTER DELETE ON tab BEGIN INSERT INTO tab_fts (tab_fts, "rowid", title, url, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url, old.extracted_content_plain, old.full_content_plain); END',
   'tab_after_delete',
 );
 i0.Trigger get tabAfterUpdate => i0.Trigger(
-  'CREATE TRIGGER tab_after_update AFTER UPDATE OF title, url, extracted_content_plain, full_content_plain ON tab WHEN OLD.content_hash IS NOT NEW.content_hash OR OLD.url IS NOT NEW.url BEGIN INSERT INTO tab_fts (tab_fts, "rowid", title, url, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url, old.extracted_content_plain, old.full_content_plain);INSERT INTO tab_fts ("rowid", title, url, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url, new.extracted_content_plain, new.full_content_plain);END',
+  'CREATE TRIGGER tab_after_update AFTER UPDATE OF title, url, extracted_content_plain, full_content_plain ON tab WHEN OLD.content_hash IS NOT NEW.content_hash OR OLD.url IS NOT NEW.url BEGIN INSERT INTO tab_fts (tab_fts, "rowid", title, url, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url, old.extracted_content_plain, old.full_content_plain); INSERT INTO tab_fts ("rowid", title, url, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url, new.extracted_content_plain, new.full_content_plain); END',
   'tab_after_update',
 );
 
@@ -7151,31 +7151,31 @@ class HistoryFtsCompanion extends i0.UpdateCompanion<i3.HistoryFt> {
 }
 
 i0.Trigger get historyAfterInsert => i0.Trigger(
-  'CREATE TRIGGER history_after_insert AFTER INSERT ON history BEGIN INSERT INTO history_fts ("rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url_host, new.url_path, new.extracted_content_plain, new.full_content_plain);END',
+  'CREATE TRIGGER history_after_insert AFTER INSERT ON history BEGIN INSERT INTO history_fts ("rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url_host, new.url_path, new.extracted_content_plain, new.full_content_plain); END',
   'history_after_insert',
 );
 i0.Trigger get historyAfterDelete => i0.Trigger(
-  'CREATE TRIGGER history_after_delete AFTER DELETE ON history BEGIN INSERT INTO history_fts (history_fts, "rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url_host, old.url_path, old.extracted_content_plain, old.full_content_plain);END',
+  'CREATE TRIGGER history_after_delete AFTER DELETE ON history BEGIN INSERT INTO history_fts (history_fts, "rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url_host, old.url_path, old.extracted_content_plain, old.full_content_plain); END',
   'history_after_delete',
 );
 i0.Trigger get historyAfterUpdate => i0.Trigger(
-  'CREATE TRIGGER history_after_update AFTER UPDATE OF title, url_host, url_path, extracted_content_plain, full_content_plain ON history BEGIN INSERT INTO history_fts (history_fts, "rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url_host, old.url_path, old.extracted_content_plain, old.full_content_plain);INSERT INTO history_fts ("rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url_host, new.url_path, new.extracted_content_plain, new.full_content_plain);END',
+  'CREATE TRIGGER history_after_update AFTER UPDATE OF title, url_host, url_path, extracted_content_plain, full_content_plain ON history BEGIN INSERT INTO history_fts (history_fts, "rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (\'delete\', old."rowid", old.title, old.url_host, old.url_path, old.extracted_content_plain, old.full_content_plain); INSERT INTO history_fts ("rowid", title, url_host, url_path, extracted_content_plain, full_content_plain) VALUES (new."rowid", new.title, new.url_host, new.url_path, new.extracted_content_plain, new.full_content_plain); END',
   'history_after_update',
 );
 i0.Trigger get tabToHistoryOnInsert => i0.Trigger(
-  'CREATE TRIGGER tab_to_history_on_insert AFTER INSERT ON tab WHEN NEW.url IS NOT NULL AND url_indexable(CAST(NEW.url AS TEXT)) = 1 AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 AND(NEW.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = NEW.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) BEGIN INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) VALUES (url_canonical(CAST(NEW.url AS TEXT)), url_host(CAST(NEW.url AS TEXT)), url_path(CAST(NEW.url AS TEXT)), NEW.title, NEW.is_probably_readerable, NEW.extracted_content_markdown, NEW.extracted_content_plain, NEW.full_content_markdown, NEW.full_content_plain, NEW.content_hash, strftime(\'%s\', \'now\') * 1000, 1) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1 WHERE history.content_hash IS NOT excluded.content_hash;END',
+  'CREATE TRIGGER tab_to_history_on_insert AFTER INSERT ON tab WHEN NEW.url IS NOT NULL AND url_indexable(CAST(NEW.url AS TEXT)) = 1 AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 AND (NEW.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = NEW.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) BEGIN INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) VALUES (url_canonical(CAST(NEW.url AS TEXT)), url_host(CAST(NEW.url AS TEXT)), url_path(CAST(NEW.url AS TEXT)), NEW.title, NEW.is_probably_readerable, NEW.extracted_content_markdown, NEW.extracted_content_plain, NEW.full_content_markdown, NEW.full_content_plain, NEW.content_hash, strftime(\'%s\', \'now\') * 1000, 1) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1 WHERE history.content_hash IS NOT excluded.content_hash; END',
   'tab_to_history_on_insert',
 );
 i0.Trigger get tabToHistoryOnUpdate => i0.Trigger(
-  'CREATE TRIGGER tab_to_history_on_update AFTER UPDATE OF title, url, extracted_content_plain, extracted_content_markdown, full_content_plain, full_content_markdown, is_probably_readerable ON tab WHEN NEW.url IS NOT NULL AND url_indexable(CAST(NEW.url AS TEXT)) = 1 AND(OLD.content_hash IS NOT NEW.content_hash OR OLD.url IS NOT NEW.url)AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 AND(NEW.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = NEW.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) BEGIN INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) VALUES (url_canonical(CAST(NEW.url AS TEXT)), url_host(CAST(NEW.url AS TEXT)), url_path(CAST(NEW.url AS TEXT)), NEW.title, NEW.is_probably_readerable, NEW.extracted_content_markdown, NEW.extracted_content_plain, NEW.full_content_markdown, NEW.full_content_plain, NEW.content_hash, strftime(\'%s\', \'now\') * 1000, 1) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1 WHERE history.content_hash IS NOT excluded.content_hash;END',
+  'CREATE TRIGGER tab_to_history_on_update AFTER UPDATE OF title, url, extracted_content_plain, extracted_content_markdown, full_content_plain, full_content_markdown, is_probably_readerable ON tab WHEN NEW.url IS NOT NULL AND url_indexable(CAST(NEW.url AS TEXT)) = 1 AND (OLD.content_hash IS NOT NEW.content_hash OR OLD.url IS NOT NEW.url) AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 AND (NEW.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = NEW.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) BEGIN INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) VALUES (url_canonical(CAST(NEW.url AS TEXT)), url_host(CAST(NEW.url AS TEXT)), url_path(CAST(NEW.url AS TEXT)), NEW.title, NEW.is_probably_readerable, NEW.extracted_content_markdown, NEW.extracted_content_plain, NEW.full_content_markdown, NEW.full_content_plain, NEW.content_hash, strftime(\'%s\', \'now\') * 1000, 1) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1 WHERE history.content_hash IS NOT excluded.content_hash; END',
   'tab_to_history_on_update',
 );
 i0.Trigger get tabToHistoryOnContainerUpdate => i0.Trigger(
-  'CREATE TRIGGER tab_to_history_on_container_update AFTER UPDATE OF container_id ON tab WHEN NEW.url IS NOT NULL AND url_indexable(CAST(NEW.url AS TEXT)) = 1 AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 BEGIN DELETE FROM history WHERE url_canonical = url_canonical(CAST(NEW.url AS TEXT)) AND NOT EXISTS (SELECT 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = history.url_canonical AND(candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)));INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) SELECT url_canonical(CAST(candidate.url AS TEXT)), url_host(CAST(candidate.url AS TEXT)), url_path(CAST(candidate.url AS TEXT)), candidate.title, candidate.is_probably_readerable, candidate.extracted_content_markdown, candidate.extracted_content_plain, candidate.full_content_markdown, candidate.full_content_plain, candidate.content_hash, strftime(\'%s\', \'now\') * 1000, 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = url_canonical(CAST(NEW.url AS TEXT)) AND(candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) ORDER BY candidate.timestamp DESC, candidate."rowid" DESC LIMIT 1 ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1;END',
+  'CREATE TRIGGER tab_to_history_on_container_update AFTER UPDATE OF container_id ON tab WHEN NEW.url IS NOT NULL AND url_indexable(CAST(NEW.url AS TEXT)) = 1 AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 BEGIN DELETE FROM history WHERE url_canonical = url_canonical(CAST(NEW.url AS TEXT)) AND NOT EXISTS (SELECT 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = history.url_canonical AND (candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1))); INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) SELECT url_canonical(CAST(candidate.url AS TEXT)), url_host(CAST(candidate.url AS TEXT)), url_path(CAST(candidate.url AS TEXT)), candidate.title, candidate.is_probably_readerable, candidate.extracted_content_markdown, candidate.extracted_content_plain, candidate.full_content_markdown, candidate.full_content_plain, candidate.content_hash, strftime(\'%s\', \'now\') * 1000, 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = url_canonical(CAST(NEW.url AS TEXT)) AND (candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) ORDER BY candidate.timestamp DESC, candidate."rowid" DESC LIMIT 1 ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1; END',
   'tab_to_history_on_container_update',
 );
 i0.Trigger get containerToHistoryOnMetadataUpdate => i0.Trigger(
-  'CREATE TRIGGER container_to_history_on_metadata_update AFTER UPDATE OF metadata ON container WHEN COALESCE(json_extract(OLD.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(OLD.metadata, \'\$.excludeFromHistory\') = 1, 0) != COALESCE(json_extract(NEW.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(NEW.metadata, \'\$.excludeFromHistory\') = 1, 0) AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 BEGIN DELETE FROM history WHERE url_canonical IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected WHERE affected.container_id = NEW.id AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND NOT EXISTS (SELECT 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = history.url_canonical AND(candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)));INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) SELECT url_canonical(CAST(candidate.url AS TEXT)), url_host(CAST(candidate.url AS TEXT)), url_path(CAST(candidate.url AS TEXT)), candidate.title, candidate.is_probably_readerable, candidate.extracted_content_markdown, candidate.extracted_content_plain, candidate.full_content_markdown, candidate.full_content_plain, candidate.content_hash, strftime(\'%s\', \'now\') * 1000, 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected WHERE affected.container_id = NEW.id AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND(candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND NOT EXISTS (SELECT 1 FROM tab AS newer WHERE newer.url IS NOT NULL AND url_indexable(CAST(newer.url AS TEXT)) = 1 AND url_canonical(CAST(newer.url AS TEXT)) = url_canonical(CAST(candidate.url AS TEXT)) AND(newer.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = newer.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND(newer.timestamp > candidate.timestamp OR(newer.timestamp = candidate.timestamp AND newer."rowid" > candidate."rowid"))) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1;END',
+  'CREATE TRIGGER container_to_history_on_metadata_update AFTER UPDATE OF metadata ON container WHEN COALESCE(json_extract(OLD.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(OLD.metadata, \'\$.excludeFromHistory\') = 1, 0) != COALESCE(json_extract(NEW.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(NEW.metadata, \'\$.excludeFromHistory\') = 1, 0) AND (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 BEGIN DELETE FROM history WHERE url_canonical IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected WHERE affected.container_id = NEW.id AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND NOT EXISTS (SELECT 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = history.url_canonical AND (candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1))); INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) SELECT url_canonical(CAST(candidate.url AS TEXT)), url_host(CAST(candidate.url AS TEXT)), url_path(CAST(candidate.url AS TEXT)), candidate.title, candidate.is_probably_readerable, candidate.extracted_content_markdown, candidate.extracted_content_plain, candidate.full_content_markdown, candidate.full_content_plain, candidate.content_hash, strftime(\'%s\', \'now\') * 1000, 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected WHERE affected.container_id = NEW.id AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND (candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND NOT EXISTS (SELECT 1 FROM tab AS newer WHERE newer.url IS NOT NULL AND url_indexable(CAST(newer.url AS TEXT)) = 1 AND url_canonical(CAST(newer.url AS TEXT)) = url_canonical(CAST(candidate.url AS TEXT)) AND (newer.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = newer.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND (newer.timestamp > candidate.timestamp OR (newer.timestamp = candidate.timestamp AND newer."rowid" > candidate."rowid"))) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1; END',
   'container_to_history_on_metadata_update',
 );
 
@@ -7227,7 +7227,7 @@ class VisitContainer extends i0.Table
         type: i0.DriftSqlType.string,
         requiredDuringInsert: true,
         $customConstraints:
-            'NOT NULL REFERENCES container(id)ON DELETE CASCADE',
+            'NOT NULL REFERENCES container(id) ON DELETE CASCADE',
       );
   @override
   List<i0.GeneratedColumn> get $columns => [
@@ -7518,7 +7518,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required int limit,
   }) {
     return customSelect(
-      'WITH weights AS (SELECT 10.0 AS title_weight, 8.0 AS host_weight, 2.0 AS path_weight, 3.0 AS extracted_weight, 1.0 AS full_weight) SELECT h.url_canonical, h.url_host, h.url_path, highlight(history_fts, 0, ?1, ?2) AS title, snippet(history_fts, 3, ?1, ?2, ?3, ?4) AS extracted_content, snippet(history_fts, 4, ?1, ?2, ?3, ?4) AS full_content, h.observed_at, bm25(history_fts, weights.title_weight, weights.host_weight, weights.path_weight, weights.extracted_weight, weights.full_weight) AS weighted_rank FROM history_fts(?5)AS fts INNER JOIN history AS h ON h."rowid" = fts."rowid" CROSS JOIN weights ORDER BY weighted_rank ASC, h.observed_at DESC LIMIT ?6',
+      'WITH weights AS (SELECT 10.0 AS title_weight, 8.0 AS host_weight, 2.0 AS path_weight, 3.0 AS extracted_weight, 1.0 AS full_weight) SELECT h.url_canonical, h.url_host, h.url_path, highlight(history_fts, 0, ?1, ?2) AS title, snippet(history_fts, 3, ?1, ?2, ?3, ?4) AS extracted_content, snippet(history_fts, 4, ?1, ?2, ?3, ?4) AS full_content, h.observed_at, bm25(history_fts, weights.title_weight, weights.host_weight, weights.path_weight, weights.extracted_weight, weights.full_weight) AS weighted_rank FROM history_fts(?5) AS fts INNER JOIN history AS h ON h."rowid" = fts."rowid" CROSS JOIN weights ORDER BY weighted_rank ASC, h.observed_at DESC LIMIT ?6',
       variables: [
         i0.Variable<String>(beforeMatch),
         i0.Variable<String>(afterMatch),
@@ -7649,7 +7649,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   Future<int> evictExcludedHistoryPages() {
     return customUpdate(
-      'DELETE FROM history WHERE url_canonical IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected INNER JOIN container ON container.id = affected.container_id WHERE json_extract(container.metadata, \'\$.excludeFromHistory\') = 1 AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND NOT EXISTS (SELECT 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = history.url_canonical AND(candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)))',
+      'DELETE FROM history WHERE url_canonical IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected INNER JOIN container ON container.id = affected.container_id WHERE json_extract(container.metadata, \'\$.excludeFromHistory\') = 1 AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND NOT EXISTS (SELECT 1 FROM tab AS candidate WHERE candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) = history.url_canonical AND (candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)))',
       variables: [],
       updates: {this.history},
       updateKind: i0.UpdateKind.delete,
@@ -7658,7 +7658,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   Future<int> reindexAfterExcludedHistoryEviction() {
     return customInsert(
-      'INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) SELECT url_canonical(CAST(candidate.url AS TEXT)), url_host(CAST(candidate.url AS TEXT)), url_path(CAST(candidate.url AS TEXT)), candidate.title, candidate.is_probably_readerable, candidate.extracted_content_markdown, candidate.extracted_content_plain, candidate.full_content_markdown, candidate.full_content_plain, candidate.content_hash, strftime(\'%s\', \'now\') * 1000, 1 FROM tab AS candidate WHERE (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 AND candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected INNER JOIN container ON container.id = affected.container_id WHERE json_extract(container.metadata, \'\$.excludeFromHistory\') = 1 AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND(candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND NOT EXISTS (SELECT 1 FROM tab AS newer WHERE newer.url IS NOT NULL AND url_indexable(CAST(newer.url AS TEXT)) = 1 AND url_canonical(CAST(newer.url AS TEXT)) = url_canonical(CAST(candidate.url AS TEXT)) AND(newer.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1)AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = newer.container_id AND(json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND(newer.timestamp > candidate.timestamp OR(newer.timestamp = candidate.timestamp AND newer."rowid" > candidate."rowid"))) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1',
+      'INSERT INTO history (url_canonical, url_host, url_path, title, is_probably_readerable, extracted_content_markdown, extracted_content_plain, full_content_markdown, full_content_plain, content_hash, observed_at, observed_count) SELECT url_canonical(CAST(candidate.url AS TEXT)), url_host(CAST(candidate.url AS TEXT)), url_path(CAST(candidate.url AS TEXT)), candidate.title, candidate.is_probably_readerable, candidate.extracted_content_markdown, candidate.extracted_content_plain, candidate.full_content_markdown, candidate.full_content_plain, candidate.content_hash, strftime(\'%s\', \'now\') * 1000, 1 FROM tab AS candidate WHERE (SELECT value FROM local_index_setting WHERE "key" = \'enabled\') = 1 AND candidate.url IS NOT NULL AND url_indexable(CAST(candidate.url AS TEXT)) = 1 AND url_canonical(CAST(candidate.url AS TEXT)) IN (SELECT DISTINCT url_canonical(CAST(affected.url AS TEXT)) FROM tab AS affected INNER JOIN container ON container.id = affected.container_id WHERE json_extract(container.metadata, \'\$.excludeFromHistory\') = 1 AND affected.url IS NOT NULL AND url_indexable(CAST(affected.url AS TEXT)) = 1) AND (candidate.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = candidate.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND NOT EXISTS (SELECT 1 FROM tab AS newer WHERE newer.url IS NOT NULL AND url_indexable(CAST(newer.url AS TEXT)) = 1 AND url_canonical(CAST(newer.url AS TEXT)) = url_canonical(CAST(candidate.url AS TEXT)) AND (newer.tab_mode != 1 OR (SELECT value FROM local_index_setting WHERE "key" = \'index_private\') = 1) AND NOT EXISTS (SELECT 1 FROM container WHERE container.id = newer.container_id AND (json_extract(container.metadata, \'\$.excludeFromIndex\') = 1 OR json_extract(container.metadata, \'\$.excludeFromHistory\') = 1)) AND (newer.timestamp > candidate.timestamp OR (newer.timestamp = candidate.timestamp AND newer."rowid" > candidate."rowid"))) ON CONFLICT (url_canonical) DO UPDATE SET title = COALESCE(excluded.title, history.title), is_probably_readerable = excluded.is_probably_readerable, extracted_content_markdown = excluded.extracted_content_markdown, extracted_content_plain = excluded.extracted_content_plain, full_content_markdown = excluded.full_content_markdown, full_content_plain = excluded.full_content_plain, content_hash = excluded.content_hash, observed_at = excluded.observed_at, observed_count = history.observed_count + 1',
       variables: [],
       updates: {this.history},
     );
@@ -7720,7 +7720,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String containerId,
   }) {
     return customSelect(
-      'WITH ordered_table AS (SELECT id, order_key, LEAD(order_key)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS next_order_key FROM container WHERE is_pinned = ?1) SELECT lexo_rank_reorder_after(order_key, next_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
+      'WITH ordered_table AS (SELECT id, order_key, LEAD(order_key) OVER (ORDER BY order_key) AS next_order_key FROM container WHERE is_pinned = ?1) SELECT lexo_rank_reorder_after(order_key, next_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
       variables: [
         i0.Variable<bool>(isPinned),
         i0.Variable<String>(containerId),
@@ -7734,7 +7734,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String containerId,
   }) {
     return customSelect(
-      'WITH ordered_table AS (SELECT id, order_key, LAG(order_key)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS prev_order_key FROM container WHERE is_pinned = ?1) SELECT lexo_rank_reorder_before(order_key, prev_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
+      'WITH ordered_table AS (SELECT id, order_key, LAG(order_key) OVER (ORDER BY order_key) AS prev_order_key FROM container WHERE is_pinned = ?1) SELECT lexo_rank_reorder_before(order_key, prev_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
       variables: [
         i0.Variable<bool>(isPinned),
         i0.Variable<String>(containerId),
@@ -7784,7 +7784,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String tabId,
   }) {
     return customSelect(
-      'WITH ordered_table AS (SELECT id, order_key, LEAD(order_key)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS next_order_key FROM tab WHERE container_id IS ?1) SELECT lexo_rank_reorder_after(order_key, next_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
+      'WITH ordered_table AS (SELECT id, order_key, LEAD(order_key) OVER (ORDER BY order_key) AS next_order_key FROM tab WHERE container_id IS ?1) SELECT lexo_rank_reorder_after(order_key, next_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
       variables: [i0.Variable<String>(containerId), i0.Variable<String>(tabId)],
       readsFrom: {this.tab},
     ).map((i0.QueryRow row) => row.read<String>('_c0'));
@@ -7795,7 +7795,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String tabId,
   }) {
     return customSelect(
-      'WITH ordered_table AS (SELECT id, order_key, LAG(order_key)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS prev_order_key FROM tab WHERE container_id IS ?1) SELECT lexo_rank_reorder_before(order_key, prev_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
+      'WITH ordered_table AS (SELECT id, order_key, LAG(order_key) OVER (ORDER BY order_key) AS prev_order_key FROM tab WHERE container_id IS ?1) SELECT lexo_rank_reorder_before(order_key, prev_order_key) AS _c0 FROM ordered_table WHERE id = ?2',
       variables: [i0.Variable<String>(containerId), i0.Variable<String>(tabId)],
       readsFrom: {this.tab},
     ).map((i0.QueryRow row) => row.read<String>('_c0'));
@@ -7833,7 +7833,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required int limit,
   }) {
     return customSelect(
-      'WITH weights AS (SELECT 10.0 AS title_weight, 5.0 AS url_weight, 3.0 AS extracted_weight, 1.0 AS full_weight) SELECT t.id, t.container_id, t.tab_mode, highlight(tab_fts, 0, ?1, ?2) AS title, highlight(tab_fts, 1, ?1, ?2) AS url, snippet(tab_fts, 2, ?1, ?2, ?3, ?4) AS extracted_content, snippet(tab_fts, 3, ?1, ?2, ?3, ?4) AS full_content, t.url AS clean_url,(bm25(tab_fts, weights.title_weight, weights.url_weight, weights.extracted_weight, weights.full_weight))AS weighted_rank FROM tab_fts(?5)AS fts INNER JOIN tab AS t ON t."rowid" = fts."rowid" CROSS JOIN weights ORDER BY weighted_rank ASC, t.timestamp DESC LIMIT ?6',
+      'WITH weights AS (SELECT 10.0 AS title_weight, 5.0 AS url_weight, 3.0 AS extracted_weight, 1.0 AS full_weight) SELECT t.id, t.container_id, t.tab_mode, highlight(tab_fts, 0, ?1, ?2) AS title, highlight(tab_fts, 1, ?1, ?2) AS url, snippet(tab_fts, 2, ?1, ?2, ?3, ?4) AS extracted_content, snippet(tab_fts, 3, ?1, ?2, ?3, ?4) AS full_content, t.url AS clean_url, (bm25(tab_fts, weights.title_weight, weights.url_weight, weights.extracted_weight, weights.full_weight)) AS weighted_rank FROM tab_fts(?5) AS fts INNER JOIN tab AS t ON t."rowid" = fts."rowid" CROSS JOIN weights ORDER BY weighted_rank ASC, t.timestamp DESC LIMIT ?6',
       variables: [
         i0.Variable<String>(beforeMatch),
         i0.Variable<String>(afterMatch),
@@ -7865,7 +7865,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String? containerId,
   }) {
     return customSelect(
-      'WITH RECURSIVE descendants AS (SELECT t.id, t.parent_id, t.timestamp, t.id AS root_id FROM tab AS t WHERE(?1 OR t.container_id IS ?2)AND(t.parent_id IS NULL OR NOT EXISTS (SELECT 1 AS _c0 FROM tab AS p WHERE p.id = t.parent_id AND(?1 OR p.container_id IS ?2)))UNION ALL SELECT t.id, t.parent_id, t.timestamp, d.root_id FROM tab AS t JOIN descendants AS d ON t.parent_id = d.id WHERE ?1 OR t.container_id IS ?2), root_stats AS (SELECT root_id, MAX(timestamp) AS max_timestamp, COUNT(*) AS total_children FROM descendants GROUP BY root_id) SELECT d.root_id AS root_tab_id, d.id AS latest_tab_id, d.timestamp AS latest_timestamp, rs.total_children AS total_tabs FROM descendants AS d JOIN root_stats AS rs ON d.root_id = rs.root_id AND d.timestamp = rs.max_timestamp ORDER BY d.timestamp DESC',
+      'WITH RECURSIVE descendants AS (SELECT t.id, t.parent_id, t.timestamp, t.id AS root_id FROM tab AS t WHERE (?1 OR t.container_id IS ?2) AND (t.parent_id IS NULL OR NOT EXISTS (SELECT 1 AS _c0 FROM tab AS p WHERE p.id = t.parent_id AND (?1 OR p.container_id IS ?2))) UNION ALL SELECT t.id, t.parent_id, t.timestamp, d.root_id FROM tab AS t JOIN descendants AS d ON t.parent_id = d.id WHERE ?1 OR t.container_id IS ?2), root_stats AS (SELECT root_id, MAX(timestamp) AS max_timestamp, COUNT(*) AS total_children FROM descendants GROUP BY root_id) SELECT d.root_id AS root_tab_id, d.id AS latest_tab_id, d.timestamp AS latest_timestamp, rs.total_children AS total_tabs FROM descendants AS d JOIN root_stats AS rs ON d.root_id = rs.root_id AND d.timestamp = rs.max_timestamp ORDER BY d.timestamp DESC',
       variables: [
         i0.Variable<bool>(skipContainerCheck),
         i0.Variable<String>(containerId),
@@ -7885,7 +7885,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String? containerId,
   }) {
     return customSelect(
-      'WITH RECURSIVE walk (id, parent_id, order_key, root_id, depth) AS (SELECT t.id, t.parent_id, t.order_key, t.id AS root_id, 0 AS depth FROM tab AS t WHERE t.container_id IS ?1 AND(t.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM tab AS p WHERE p.id = t.parent_id AND p.container_id IS ?1))UNION ALL SELECT t.id, t.parent_id, t.order_key, w.root_id, w.depth + 1 FROM tab AS t INNER JOIN walk AS w ON t.parent_id = w.id WHERE t.container_id IS ?1) SELECT id, parent_id, order_key, root_id, depth FROM walk',
+      'WITH RECURSIVE walk (id, parent_id, order_key, root_id, depth) AS (SELECT t.id, t.parent_id, t.order_key, t.id AS root_id, 0 AS depth FROM tab AS t WHERE t.container_id IS ?1 AND (t.parent_id IS NULL OR NOT EXISTS (SELECT 1 FROM tab AS p WHERE p.id = t.parent_id AND p.container_id IS ?1)) UNION ALL SELECT t.id, t.parent_id, t.order_key, w.root_id, w.depth + 1 FROM tab AS t INNER JOIN walk AS w ON t.parent_id = w.id WHERE t.container_id IS ?1) SELECT id, parent_id, order_key, root_id, depth FROM walk',
       variables: [i0.Variable<String>(containerId)],
       readsFrom: {this.tab},
     ).map(
@@ -7915,7 +7915,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String? parentId,
   }) {
     return customSelect(
-      'SELECT t.id, t.order_key FROM tab AS t WHERE t.container_id IS ?1 AND(CASE WHEN EXISTS (SELECT 1 AS _c0 FROM tab AS p WHERE p.id = t.parent_id AND p.container_id IS t.container_id) THEN t.parent_id ELSE NULL END)IS ?2 ORDER BY t.order_key ASC',
+      'SELECT t.id, t.order_key FROM tab AS t WHERE t.container_id IS ?1 AND (CASE WHEN EXISTS (SELECT 1 AS _c0 FROM tab AS p WHERE p.id = t.parent_id AND p.container_id IS t.container_id) THEN t.parent_id ELSE NULL END) IS ?2 ORDER BY t.order_key ASC',
       variables: [
         i0.Variable<String>(containerId),
         i0.Variable<String>(parentId),
@@ -7963,7 +7963,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     final expandedboundaries = $expandVar($arrayStartIndex, boundaries.length);
     $arrayStartIndex += boundaries.length;
     return customSelect(
-      'WITH RECURSIVE opened (id, chosen) AS (SELECT ?1, EXISTS (SELECT 1 FROM open_container_choice AS c WHERE c.tab_id = ?1) UNION SELECT t.id, EXISTS (SELECT 1 FROM open_container_choice AS c WHERE c.tab_id = t.id) FROM tab AS t JOIN opened AS o ON t.engine_opener_id = o.id WHERE NOT o.chosen AND t.id NOT IN ($expandedboundaries) AND(t.isolation_context_id = ?2 OR t.isolation_context_id IS NULL)) SELECT t.id, t.container_id, t.isolation_context_id, o.chosen AS chosen FROM tab AS t JOIN opened AS o ON t.id = o.id WHERE t.isolation_context_id IS NULL OR t.isolation_context_id = ?2',
+      'WITH RECURSIVE opened (id, chosen) AS (SELECT ?1, EXISTS (SELECT 1 FROM open_container_choice AS c WHERE c.tab_id = ?1) UNION SELECT t.id, EXISTS (SELECT 1 FROM open_container_choice AS c WHERE c.tab_id = t.id) FROM tab AS t JOIN opened AS o ON t.engine_opener_id = o.id WHERE NOT o.chosen AND t.id NOT IN ($expandedboundaries) AND (t.isolation_context_id = ?2 OR t.isolation_context_id IS NULL)) SELECT t.id, t.container_id, t.isolation_context_id, o.chosen AS chosen FROM tab AS t JOIN opened AS o ON t.id = o.id WHERE t.isolation_context_id IS NULL OR t.isolation_context_id = ?2',
       variables: [
         i0.Variable<String>(tabId),
         i0.Variable<String>(contextId),
@@ -7982,7 +7982,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   i0.Selectable<IsolatedTabMembershipsResult> isolatedTabMemberships() {
     return customSelect(
-      'SELECT t.id AS tab_id, t.isolation_context_id AS context_id, t.container_id AS container_id, t.engine_opener_id AS engine_opener_id, c.tab_id IS NOT NULL AS chosen, FALSE AS closed, c.closes AS closes,(t.source <> 0 OR t.container_id IS NOT NULL)AS settled FROM tab AS t LEFT JOIN open_container_choice AS c ON c.tab_id = t.id WHERE(t.tab_mode = 2 AND t.isolation_context_id IS NOT NULL)OR(t.isolation_context_id IS NULL AND(t.engine_opener_id IS NOT NULL OR c.tab_id IS NOT NULL))UNION ALL SELECT c.tab_id, NULL, c.container_id, NULL, TRUE, TRUE, c.closes, TRUE FROM open_container_choice AS c WHERE NOT EXISTS (SELECT 1 FROM tab AS t WHERE t.id = c.tab_id) ORDER BY 1',
+      'SELECT t.id AS tab_id, t.isolation_context_id AS context_id, t.container_id AS container_id, t.engine_opener_id AS engine_opener_id, c.tab_id IS NOT NULL AS chosen, FALSE AS closed, c.closes AS closes, (t.source <> 0 OR t.container_id IS NOT NULL) AS settled FROM tab AS t LEFT JOIN open_container_choice AS c ON c.tab_id = t.id WHERE (t.tab_mode = 2 AND t.isolation_context_id IS NOT NULL) OR (t.isolation_context_id IS NULL AND (t.engine_opener_id IS NOT NULL OR c.tab_id IS NOT NULL)) UNION ALL SELECT c.tab_id, NULL, c.container_id, NULL, TRUE, TRUE, c.closes, TRUE FROM open_container_choice AS c WHERE NOT EXISTS (SELECT 1 FROM tab AS t WHERE t.id = c.tab_id) ORDER BY 1',
       variables: [],
       readsFrom: {this.tab, this.openContainerChoice},
     ).map(
@@ -8015,7 +8015,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   i0.Selectable<String?> previousTabByTimestamp({required String tabId}) {
     return customSelect(
-      'WITH ranked_tabs AS (SELECT id, timestamp, LAG(id)OVER (ORDER BY timestamp RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS prev_tab_id FROM tab) SELECT prev_tab_id FROM ranked_tabs WHERE id = ?1',
+      'WITH ranked_tabs AS (SELECT id, timestamp, LAG(id) OVER (ORDER BY timestamp) AS prev_tab_id FROM tab) SELECT prev_tab_id FROM ranked_tabs WHERE id = ?1',
       variables: [i0.Variable<String>(tabId)],
       readsFrom: {this.tab},
     ).map((i0.QueryRow row) => row.readNullable<String>('prev_tab_id'));
@@ -8027,7 +8027,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String tabId,
   }) {
     return customSelect(
-      'WITH ranked_tabs AS (SELECT id, order_key, LAG(id)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS prev_tab_id FROM tab WHERE ?1 OR container_id IS ?2) SELECT prev_tab_id FROM ranked_tabs WHERE id = ?3',
+      'WITH ranked_tabs AS (SELECT id, order_key, LAG(id) OVER (ORDER BY order_key) AS prev_tab_id FROM tab WHERE ?1 OR container_id IS ?2) SELECT prev_tab_id FROM ranked_tabs WHERE id = ?3',
       variables: [
         i0.Variable<bool>(skipContainerCheck),
         i0.Variable<String>(containerId),
@@ -8043,7 +8043,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String tabId,
   }) {
     return customSelect(
-      'WITH ranked_tabs AS (SELECT id, order_key, LEAD(id)OVER (ORDER BY order_key RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW EXCLUDE NO OTHERS) AS next_tab_id FROM tab WHERE ?1 OR container_id IS ?2) SELECT next_tab_id FROM ranked_tabs WHERE id = ?3',
+      'WITH ranked_tabs AS (SELECT id, order_key, LEAD(id) OVER (ORDER BY order_key) AS next_tab_id FROM tab WHERE ?1 OR container_id IS ?2) SELECT next_tab_id FROM ranked_tabs WHERE id = ?3',
       variables: [
         i0.Variable<bool>(skipContainerCheck),
         i0.Variable<String>(containerId),
@@ -8058,7 +8058,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     required String ignoreContainerId,
   }) {
     return customSelect(
-      'SELECT NOT EXISTS (SELECT 1 AS _c0 FROM container CROSS JOIN json_each(container.metadata, \'\$.assignedSites\')WHERE json_each.value IN (SELECT value FROM json_each(?1)) AND container.id IS NOT ?2) AS existing',
+      'SELECT NOT EXISTS (SELECT 1 AS _c0 FROM container CROSS JOIN json_each(container.metadata, \'\$.assignedSites\') WHERE json_each.value IN (SELECT value FROM json_each(?1)) AND container.id IS NOT ?2) AS existing',
       variables: [
         i0.Variable<String>(uriList),
         i0.Variable<String>(ignoreContainerId),
@@ -8069,7 +8069,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   i0.Selectable<i12.SiteAssignment> allAssignedSites() {
     return customSelect(
-      'SELECT container.id, COALESCE(container.metadata ->> \'\$.contextualIdentity\', \'general\') AS contextualIdentity, value AS assigned_site FROM container CROSS JOIN json_each(container.metadata, \'\$.assignedSites\')WHERE value IS NOT NULL',
+      'SELECT container.id, COALESCE(container.metadata ->> \'\$.contextualIdentity\', \'general\') AS contextualIdentity, value AS assigned_site FROM container CROSS JOIN json_each(container.metadata, \'\$.assignedSites\') WHERE value IS NOT NULL',
       variables: [],
       readsFrom: {this.container},
     ).map(
@@ -8118,7 +8118,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
 
   i0.Selectable<HistoryExclusionTabsResult> historyExclusionTabs() {
     return customSelect(
-      'SELECT tab.id AS tab_id, tab.container_id AS container_id, COALESCE(json_extract(container.metadata, \'\$.excludeFromHistory\'), 0) AS excluded,(tab.source <> 0 OR tab.container_id IS NOT NULL OR EXISTS (SELECT 1 AS _c0 FROM open_container_choice AS c WHERE c.tab_id = tab.id))AS settled FROM tab LEFT JOIN container ON container.id = tab.container_id',
+      'SELECT tab.id AS tab_id, tab.container_id AS container_id, COALESCE(json_extract(container.metadata, \'\$.excludeFromHistory\'), 0) AS excluded, (tab.source <> 0 OR tab.container_id IS NOT NULL OR EXISTS (SELECT 1 AS _c0 FROM open_container_choice AS c WHERE c.tab_id = tab.id)) AS settled FROM tab LEFT JOIN container ON container.id = tab.container_id',
       variables: [],
       readsFrom: {this.tab, this.container, this.openContainerChoice},
     ).map(
@@ -8219,7 +8219,7 @@ class DefinitionsDrift extends i9.ModularAccessor {
     String? containerId,
   }) {
     return customSelect(
-      'SELECT DISTINCT t.isolation_context_id FROM tab AS t WHERE t.container_id = ?1 AND t.isolation_context_id IS NOT NULL AND NOT EXISTS (SELECT 1 AS _c0 FROM tab AS o WHERE o.isolation_context_id = t.isolation_context_id AND(o.container_id IS NULL OR o.container_id != ?1))',
+      'SELECT DISTINCT t.isolation_context_id FROM tab AS t WHERE t.container_id = ?1 AND t.isolation_context_id IS NOT NULL AND NOT EXISTS (SELECT 1 AS _c0 FROM tab AS o WHERE o.isolation_context_id = t.isolation_context_id AND (o.container_id IS NULL OR o.container_id != ?1))',
       variables: [i0.Variable<String>(containerId)],
       readsFrom: {this.tab},
     ).map(

@@ -261,7 +261,7 @@ final class SandboxSourceUrisProvider
   }
 }
 
-String _$sandboxSourceUrisHash() => r'693d0e11b2e21384721161844c8fb2e2217e35db';
+String _$sandboxSourceUrisHash() => r'690c7eab55ea7f579e86c7e245f6cf05d899dfe5';
 
 /// The canonical source URL of a sandbox-captured tab, or `null` when the
 /// tab is not a sandbox capture (the regular `tabState.url` should be used in

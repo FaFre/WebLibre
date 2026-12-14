@@ -42,7 +42,7 @@ final class GeckoInferenceRepositoryProvider
 }
 
 String _$geckoInferenceRepositoryHash() =>
-    r'1d76334f3d081b094e4044aa6dc30514d57d7aae';
+    r'526356da0b6a669d259b79385e1d5702ec9cd5ac';
 
 abstract class _$GeckoInferenceRepository extends $Notifier<void> {
   void build();

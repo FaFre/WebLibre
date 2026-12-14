@@ -372,7 +372,7 @@ final class SingboxProxyRuntimeRepositoryProvider
 }
 
 String _$singboxProxyRuntimeRepositoryHash() =>
-    r'b7309b1c42180a65bb5fa946873127a0131e2d06';
+    r'e50930a64385ec87f047c648010b4bfbdae47370';
 
 abstract class _$SingboxProxyRuntimeRepository
     extends $AsyncNotifier<SingboxProxyRuntimeState> {

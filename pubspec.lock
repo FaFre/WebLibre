@@ -69,10 +69,10 @@ packages:
     dependency: transitive
     description:
       name: background_fetch
-      sha256: a185b471f6ff93c0074e2da98fbdf1e0c5af5a83adb97dfe924a9ef06c9e0175
+      sha256: "5e18669e602f4ed91a18121c672cc7cfe5aa825b1a0acf81c3b81ddb9f0b4071"
       url: "https://pub.dev"
     source: hosted
-    version: "1.7.0"
+    version: "2.0.1"
   boolean_selector:
     dependency: transitive
     description:
@@ -413,10 +413,10 @@ packages:
     dependency: transitive
     description:
       name: fast_equatable
-      sha256: c7d9f40f5fc3cadb93b0bd854183c95bac1800ae3f8d03f9f1eb742cdc1c669a
+      sha256: "0c839beb36a6e84dffa9c5a8a1679d725fa1604a2409e4b25603dd8b9d8f0dff"
       url: "https://pub.dev"
     source: hosted
-    version: "1.3.1"
+    version: "3.0.0"
   ffi:
     dependency: transitive
     description:
@@ -544,14 +544,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_markdown:
+  flutter_markdown_plus:
     dependency: transitive
     description:
-      name: flutter_markdown
-      sha256: "08fb8315236099ff8e90cb87bb2b935e0a724a3af1623000a9cec930468e0f27"
+      name: flutter_markdown_plus
+      sha256: fce641d6c2106cc495de1cd603f97a4f9d615a97a64011928ded380dbdade935
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.7+1"
+    version: "1.0.12"
   flutter_material_design_icons:
     dependency: transitive
     description:
@@ -588,10 +588,10 @@ packages:
     dependency: transitive
     description:
       name: flutter_rust_bridge
-      sha256: b416ff56002789e636244fb4cc449f587656eff995e5a7169457eb0593fcaddb
+      sha256: ec69331e2335ab4d456c0a9fc700892c2c85b72b9c0cb39df3ecfe8833d5d5c8
       url: "https://pub.dev"
     source: hosted
-    version: "2.10.0"
+    version: "2.13.0"
   flutter_secure_storage:
     dependency: transitive
     description:
@@ -644,10 +644,10 @@ packages:
     dependency: transitive
     description:
       name: flutter_slidable
-      sha256: ea369262929d3cc6ebf9d8a00c196127966f117fe433a5e5cb47fb08008ca203
+      sha256: "373a94a50169bc4732267539af312b3cc6c5ab5b5b240364163255ff4c9a8adc"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.3"
+    version: "5.2.0"
   flutter_svg:
     dependency: transitive
     description:
@@ -1257,10 +1257,10 @@ packages:
     dependency: transitive
     description:
       name: pigeon
-      sha256: "4f2c60d92f2e1c21a8b4ee130fcc0c49327357ae55524675080da471e3bea14c"
+      sha256: "5c2ac8dd19571590eaf4c178bf4a093b5646dc376d2d2619943ce2aa0aa860d0"
       url: "https://pub.dev"
     source: hosted
-    version: "29.2.0"
+    version: "30.0.4"
   platform:
     dependency: transitive
     description:
@@ -1321,8 +1321,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/privacypass_client"
-      ref: a0e4afe03a24b5f0f7ecd3b24317072e8ee00bbd
-      resolved-ref: a0e4afe03a24b5f0f7ecd3b24317072e8ee00bbd
+      ref: "3af1527a6dd8650dfe5e2e52da3946ec741507da"
+      resolved-ref: "3af1527a6dd8650dfe5e2e52da3946ec741507da"
       url: "https://gitlab.com/weblibre/search_client.git"
     source: git
     version: "1.0.0"
@@ -1514,8 +1514,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/search_client"
-      ref: a0e4afe03a24b5f0f7ecd3b24317072e8ee00bbd
-      resolved-ref: a0e4afe03a24b5f0f7ecd3b24317072e8ee00bbd
+      ref: "3af1527a6dd8650dfe5e2e52da3946ec741507da"
+      resolved-ref: "3af1527a6dd8650dfe5e2e52da3946ec741507da"
       url: "https://gitlab.com/weblibre/search_client.git"
     source: git
     version: "0.1.0"
@@ -1523,8 +1523,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/search_protocol"
-      ref: a0e4afe03a24b5f0f7ecd3b24317072e8ee00bbd
-      resolved-ref: a0e4afe03a24b5f0f7ecd3b24317072e8ee00bbd
+      ref: "3af1527a6dd8650dfe5e2e52da3946ec741507da"
+      resolved-ref: "3af1527a6dd8650dfe5e2e52da3946ec741507da"
       url: "https://gitlab.com/weblibre/search_client.git"
     source: git
     version: "0.1.0"
@@ -1754,10 +1754,10 @@ packages:
     dependency: transitive
     description:
       name: text_scroll
-      sha256: "164b49e6134fca874989213d4e7ba225e2c3f9e30d9e32f14d543b2fc55716a0"
+      sha256: "5902ba83fb8814d05aa2907b886cbbcb6f9a5cdbf074b7651797a3bf90fbe8c4"
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.1"
+    version: "0.3.0"
   timeago:
     dependency: transitive
     description:

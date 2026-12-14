@@ -58,10 +58,10 @@ class HistoryExclusionSnapshot with FastEquatable {
   /// it keeps associated with a container, which have no tab row.
   final List<String> excludedContainerIds;
 
+  // ignore: fast_equatable_lint/missing_field_in_equatable_props
   /// Where the read of [excludedContainerIds] began among the reads
   /// [HistoryExclusionGenerations] orders. Not part of equality: a read that
   /// finds nothing changed is no news.
-  // ignore: fast_equatable_lint/missing_field_in_equatable_props
   final HistoryExclusionReadOrder order;
 
   /// The same projection as a tab → container map, for [VisitContainerRecorder],

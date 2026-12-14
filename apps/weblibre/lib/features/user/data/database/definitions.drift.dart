@@ -3330,7 +3330,7 @@ class ToolbarButtonConfigs extends i0.Table
     type: i0.DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES toolbar_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES toolbar_button_configs(button_id) ON DELETE SET NULL',
   );
   late final i0.GeneratedColumnWithTypeConverter<i4.BrowserAction?, String>
   longPressAction =
@@ -3674,7 +3674,7 @@ class QuickSwitcherButtonConfigs extends i0.Table
     type: i0.DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES quick_switcher_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES quick_switcher_button_configs(button_id) ON DELETE SET NULL',
   );
   late final i0.GeneratedColumnWithTypeConverter<i4.BrowserAction?, String>
   longPressAction =

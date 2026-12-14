@@ -292,7 +292,7 @@ final class PendingIsolationContextsProvider
 }
 
 String _$pendingIsolationContextsHash() =>
-    r'5bdf6cfb42937dbb96e93ad5a65263f4b641a01f';
+    r'dae6ee2ff5f139fcfb037e6863eee5e18e36f8c7';
 
 /// Isolation contexts of isolated tabs being opened into a container, each to
 /// the containers it is being opened into, while the tabs have no rows that
