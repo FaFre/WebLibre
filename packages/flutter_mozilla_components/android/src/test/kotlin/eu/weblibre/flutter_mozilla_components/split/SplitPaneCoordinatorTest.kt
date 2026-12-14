@@ -20,7 +20,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.fail
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -127,6 +129,22 @@ private class CapturingMiddleware : Middleware<BrowserState, BrowserAction> {
     }
 }
 
+/**
+ * A main looper that runs nothing until told: the coordinator's store
+ * collector then lags the store, as it does on a device.
+ */
+private class QueuedDispatcher : CoroutineDispatcher() {
+    private val queue = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        queue.add(block)
+    }
+
+    fun runAll() {
+        while (queue.isNotEmpty()) queue.removeFirst().run()
+    }
+}
+
 /** Mockito's `any()` for a non-null Kotlin parameter. */
 private fun <T> anyNonNull(fallback: T): T = Mockito.any<T>() ?: fallback
 
@@ -171,6 +189,7 @@ class SplitPaneCoordinatorTest {
     private fun start(
         selected: String = "a",
         sessions: Map<String, EngineSession> = mapOf("a" to sessionA, "b" to sessionB, "c" to sessionC),
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
     ) {
         store = BrowserStore(
             initialState = BrowserState(
@@ -200,10 +219,12 @@ class SplitPaneCoordinatorTest {
             events = { null },
             onFocusedEngineView = {},
             mirror = mirror,
-            mainDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = mainDispatcher,
             presentation = PresentationMemory(),
         )
         coordinator.start()
+        // A queued dispatcher has to run once for the store subscription to exist.
+        (mainDispatcher as? QueuedDispatcher)?.runAll()
         coordinator.reconcileNow()
     }
 
@@ -456,5 +477,101 @@ class SplitPaneCoordinatorTest {
     fun backWithNoHistoryIsNotHandled() {
         start()
         assertFalse(coordinator.onBackPressed())
+    }
+
+    // Focus arriving before the panes are rebound (#753) -----------------
+
+    private val looper = QueuedDispatcher()
+
+    private fun startQueued() = start(mainDispatcher = looper)
+
+    /**
+     * A selection made elsewhere (the tab tray) while focus comes back to
+     * [focused] before the collector has rebound the panes: that focus
+     * restore must not count as the user choosing [focused]'s tab.
+     */
+    private fun selectWithStaleFocus(tabId: String, focused: PaneView, staleTabId: String) {
+        store.dispatch(TabListAction.SelectTabAction(tabId))
+        assertEquals(tabId, store.state.selectedTabId)
+        assertEquals(staleTabId, focused.boundTabId)
+
+        focused.onFocusEntered!!.invoke(focused)
+        assertEquals(tabId, store.state.selectedTabId)
+
+        looper.runAll()
+        assertEquals(tabId, store.state.selectedTabId)
+        assertTrue(tabId in coordinator.visibleTabIds)
+        assertTrue(paneOf(tabId).attachedSession != null)
+    }
+
+    @Test
+    fun focusBeforeTheRebindKeepsANewSelectionInSingleView() {
+        startQueued()
+        val pane = paneOf("a")
+
+        selectWithStaleFocus("b", pane, staleTabId = "a")
+
+        assertSame(sessionB, paneOf("b").attachedSession)
+        assertEquals(setOf("b"), coordinator.visibleTabIds)
+    }
+
+    @Test
+    fun focusBeforeTheRebindKeepsSwitchingToThePartner() {
+        startQueued()
+        pushPair("a", "b")
+        looper.runAll()
+
+        selectWithStaleFocus("b", paneOf("a"), staleTabId = "a")
+
+        assertEquals(setOf("a", "b"), coordinator.visibleTabIds)
+        assertSame(views[1], coordinator.focusedEngineView)
+    }
+
+    @Test
+    fun focusBeforeTheRebindKeepsSwitchingToATabOutsideThePair() {
+        startQueued()
+        pushPair("a", "b")
+        looper.runAll()
+
+        selectWithStaleFocus("c", paneOf("a"), staleTabId = "a")
+
+        assertSame(sessionC, paneOf("c").attachedSession)
+        assertEquals(setOf("c"), coordinator.visibleTabIds)
+    }
+
+    @Test
+    fun focusEnteringTheOtherPaneOfACurrentPairSelectsIt() {
+        startQueued()
+        pushPair("a", "b")
+        looper.runAll()
+
+        val other = paneOf("b")
+        other.onFocusEntered!!.invoke(other)
+
+        assertEquals("b", store.state.selectedTabId)
+        looper.runAll()
+        assertEquals("b", store.state.selectedTabId)
+        assertEquals(setOf("a", "b"), coordinator.visibleTabIds)
+    }
+
+    @Test
+    fun tapsSelectTheirPaneEvenBeforeTheRebind() {
+        startQueued()
+        pushPair("a", "b")
+        looper.runAll()
+        val first = paneOf("a")
+        val second = paneOf("b")
+
+        coordinator.onPaneTouched(second)
+        assertEquals("b", store.state.selectedTabId)
+
+        // A quick tap back, before the collector caught up with the first.
+        coordinator.onPaneTouched(first)
+        assertEquals("a", store.state.selectedTabId)
+
+        looper.runAll()
+        assertEquals("a", store.state.selectedTabId)
+        assertEquals(setOf("a", "b"), coordinator.visibleTabIds)
+        assertSame(views[0], coordinator.focusedEngineView)
     }
 }

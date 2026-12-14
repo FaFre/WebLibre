@@ -92,7 +92,10 @@ internal class SplitPaneCoordinator(
      */
     private var lastReconciledKey: ReconcileKey? = null
 
-    /** The selection the last reconcile presented, to tell a change apart. */
+    /**
+     * The selection the last reconcile presented, to tell a change apart; a
+     * store selection that differs means the panes are not rebound to it yet.
+     */
     private var lastSelectedTabId: String? = null
 
     /**
@@ -121,7 +124,14 @@ internal class SplitPaneCoordinator(
     }
 
     private fun setUpPane(pane: PaneView) {
-        pane.onFocusEntered = { activate(it) }
+        // Focus also comes from a focus restore (an overlay closing onto the
+        // page), which can land after a selection made elsewhere and before
+        // the panes are rebound to it. It then says nothing about what the
+        // user chose, and activating would select the old tab again (#753).
+        // Taps and a divider collapse are explicit and stay unguarded.
+        pane.onFocusEntered = {
+            if (store.state.selectedTabId == lastSelectedTabId) activate(it)
+        }
         if (pane.parent == null) {
             layout.addView(pane)
         }
