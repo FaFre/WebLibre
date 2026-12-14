@@ -38,6 +38,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import eu.weblibre.flutter_mozilla_components.FlutterEngineCoordinator
 import eu.weblibre.flutter_mozilla_components.HomePressDispatcher
+import eu.weblibre.flutter_mozilla_components.dispatchWebAuthnResult
 import eu.weblibre.flutter_mozilla_components.feature.TextSelectionTracker
 import eu.weblibre.flutter_mozilla_components.lock.BrowserLockCover
 import eu.weblibre.flutter_mozilla_components.startup.LaunchTrust
@@ -299,6 +300,12 @@ class MainActivity : FlutterFragmentActivity(), IntentReceiverHost {
         super.onNewIntent(intent)
 
         checkAndExitPiP()
+    }
+
+    /** The browser fragment's WebAuthn result; everything else is the plugins'. */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (supportFragmentManager.dispatchWebAuthnResult(requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     /**

@@ -41,6 +41,7 @@ import eu.weblibre.flutter_mozilla_components.feature.SplitAwareWindowFeature
 import eu.weblibre.flutter_mozilla_components.feature.PromptSheet
 import eu.weblibre.flutter_mozilla_components.feature.uploadreview.UploadReviewFeature
 import eu.weblibre.flutter_mozilla_components.feature.ReadabilityExtractFeature
+import eu.weblibre.flutter_mozilla_components.feature.SharedSlotWebAuthnFeature
 import eu.weblibre.flutter_mozilla_components.integration.ReaderViewIntegration
 import eu.weblibre.flutter_mozilla_components.pigeons.PullToRefreshSettings
 import eu.weblibre.flutter_mozilla_components.services.DownloadService
@@ -94,7 +95,11 @@ import mozilla.components.support.utils.DefaultDownloadFileUtils
  * UI code specific to the app or to custom tabs can be found in the subclasses.
  */
 @SuppressWarnings("LargeClass")
-abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, ActivityResultHandler {
+abstract class BaseBrowserFragment :
+    Fragment(),
+    UserInteractionHandler,
+    ActivityResultHandler,
+    WebAuthnResultReceiver {
     protected val sessionFeature = ViewBoundFeatureWrapper<SessionFeature>()
     private val shareResourceFeature = ViewBoundFeatureWrapper<ShareResourceFeature>()
     private val copyDownloadFeature = ViewBoundFeatureWrapper<CopyDownloadFeature>()
@@ -114,7 +119,7 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
     private val mediaSessionFullscreenFeature =
         ViewBoundFeatureWrapper<MediaSessionFullscreenFeature>()
 
-    private val webAuthnFeature = ViewBoundFeatureWrapper<WebAuthnFeature>()
+    private val webAuthnFeature = ViewBoundFeatureWrapper<SharedSlotWebAuthnFeature>()
     private val fxaWebChannelFeature = ViewBoundFeatureWrapper<FxaWebChannelFeature>()
 
     private var pictureInPictureFeature: PictureInPictureFeature? = null
@@ -657,11 +662,13 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
             )
 
             webAuthnFeature.set(
-                feature = WebAuthnFeature(
-                    engine = components.core.engine,
-                    activity = requireActivity(),
-                    exitFullScreen = components.useCases.sessionUseCases.exitFullscreen::invoke,
-                    currentTab = { components.core.store.state.selectedTabId },
+                feature = SharedSlotWebAuthnFeature(
+                    WebAuthnFeature(
+                        engine = components.core.engine,
+                        activity = requireActivity(),
+                        exitFullScreen = components.useCases.sessionUseCases.exitFullscreen::invoke,
+                        currentTab = { components.core.store.state.selectedTabId },
+                    ),
                 ),
                 owner = this,
                 view = view
@@ -973,6 +980,9 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
     override fun onActivityResult(requestCode: Int, data: Intent?, resultCode: Int): Boolean {
         return activityResultHandler.any { it.onActivityResult(requestCode, data, resultCode) }
     }
+
+    override fun onWebAuthnResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean =
+        webAuthnFeature.onActivityResult(requestCode, data, resultCode)
 
     companion object {
         private const val SESSION_ID_KEY = "session_id"

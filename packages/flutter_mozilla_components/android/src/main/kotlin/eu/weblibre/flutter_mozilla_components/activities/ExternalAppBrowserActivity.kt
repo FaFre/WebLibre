@@ -29,6 +29,7 @@ import eu.weblibre.flutter_mozilla_components.HomePressDispatcher
 import eu.weblibre.flutter_mozilla_components.PwaConstants
 import eu.weblibre.flutter_mozilla_components.PwaSessionCreator
 import eu.weblibre.flutter_mozilla_components.addons.WebExtensionPromptHost
+import eu.weblibre.flutter_mozilla_components.dispatchWebAuthnResult
 import eu.weblibre.flutter_mozilla_components.lifecycle.FrozenWindowHandoffs
 import eu.weblibre.flutter_mozilla_components.lifecycle.TabLifecycleRegistry
 import eu.weblibre.flutter_mozilla_components.lock.ExternalWindowLock
@@ -782,6 +783,13 @@ open class ExternalAppBrowserActivity : AppCompatActivity(), ProfileLockedWindow
 
         fragment.releaseSession()
         showFragment(sessionId)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (supportFragmentManager.dispatchWebAuthnResult(requestCode, resultCode, data)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onResume() {
