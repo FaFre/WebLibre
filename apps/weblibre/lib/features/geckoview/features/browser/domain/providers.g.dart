@@ -49,7 +49,7 @@ final class CanManualTabReorderProvider
 }
 
 String _$canManualTabReorderHash() =>
-    r'ba5d961933464b6e005d7945802908a9a4ae034b';
+    r'f8818057c7e48548a8e021490fc834adba463da8';
 
 @ProviderFor(SelectedBangTrigger)
 final selectedBangTriggerProvider = SelectedBangTriggerFamily._();
@@ -1907,7 +1907,7 @@ final class SeamlessFilteredTabEntitiesProvider
 }
 
 String _$seamlessFilteredTabEntitiesHash() =>
-    r'9ecc25526622644109b346538b8cefb296145847';
+    r'114f5f9aecff49007c2a7f5b007958efa33b869d';
 
 final class SeamlessFilteredTabEntitiesFamily extends $Family
     with
@@ -2151,7 +2151,7 @@ final class GroupedTabListItemsProvider
 }
 
 String _$groupedTabListItemsHash() =>
-    r'a231614ae43e3c7c2171c76208767e3f7e657345';
+    r'09c212626bdfda06cc6189d9ea3292179f48c3e8';
 
 /// Grouped flat-list rendering shared by every surface that lays tabs out in
 /// one ordered sequence.

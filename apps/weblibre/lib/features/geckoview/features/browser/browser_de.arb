@@ -354,6 +354,7 @@
   "browser_tabTypeFilterRegular": "Normal",
   "browser_tabTypeFilterPrivate": "Privat",
   "browser_tabTypeFilterIsolated": "Isoliert",
+  "browser_showTabTypeFilter": "Tab-Art-Filter anzeigen",
   "browser_tabSortDefault": "Standard",
   "browser_tabSortTitleAsc": "Titel A–Z",
   "browser_tabSortTitleDesc": "Titel Z–A",

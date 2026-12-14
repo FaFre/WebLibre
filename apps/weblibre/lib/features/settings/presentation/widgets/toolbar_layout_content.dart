@@ -240,6 +240,12 @@ List<SettingsEntryDefinition> _tabViewEntries(AppLocalizations l10n) => [
     child: const _TabViewActionsAtBottomTile(),
   ),
   SettingsEntryDefinition(
+    title: l10n.settings_tabViewTypeFilterTitle,
+    subtitle: l10n.settings_tabViewTypeFilterSubtitle,
+    keywords: settingsKeywords(l10n.settings_tabViewTypeFilterKeywords),
+    child: const _TabViewTypeFilterTile(),
+  ),
+  SettingsEntryDefinition(
     title: l10n.settings_showFaviconsTitle,
     subtitle: l10n.settings_indexShowFaviconsSubtitle,
     keywords: settingsKeywords(l10n.settings_showFaviconsKeywords),
@@ -1210,6 +1216,33 @@ class _TabViewActionsAtBottomTile extends HookConsumerWidget {
             .save(
               (currentSettings) =>
                   currentSettings.copyWith.tabTrayActionsAtBottom(value),
+            );
+      },
+    );
+  }
+}
+
+class _TabViewTypeFilterTile extends HookConsumerWidget {
+  const _TabViewTypeFilterTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final showTypeFilter = ref.watch(
+      storedGeneralSettingsProvider.select((s) => s.tabTrayShowTypeFilter),
+    );
+
+    return SwitchListTile.adaptive(
+      title: Text(l10n.settings_tabViewTypeFilterTitle),
+      subtitle: Text(l10n.settings_tabViewTypeFilterSubtitle),
+      secondary: const Icon(MdiIcons.filterOutline),
+      value: showTypeFilter,
+      onChanged: (value) async {
+        await ref
+            .read(saveGeneralSettingsControllerProvider.notifier)
+            .save(
+              (currentSettings) =>
+                  currentSettings.copyWith.tabTrayShowTypeFilter(value),
             );
       },
     );

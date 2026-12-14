@@ -221,6 +221,66 @@ final class EffectiveShowHierarchicalTabsProvider
 String _$effectiveShowHierarchicalTabsHash() =>
     r'6f8a38f4e9d09a894547501c80c1805e3bb60a83';
 
+/// The filter options as they apply. While the tab type filter is switched off
+/// ([GeneralSettings.tabTrayShowTypeFilter]) every kind of tab is listed; the
+/// stored selection is kept for when it is switched on again.
+
+@ProviderFor(effectiveTabViewFilterOptions)
+final effectiveTabViewFilterOptionsProvider =
+    EffectiveTabViewFilterOptionsProvider._();
+
+/// The filter options as they apply. While the tab type filter is switched off
+/// ([GeneralSettings.tabTrayShowTypeFilter]) every kind of tab is listed; the
+/// stored selection is kept for when it is switched on again.
+
+final class EffectiveTabViewFilterOptionsProvider
+    extends
+        $FunctionalProvider<
+          TabViewFilterOptions,
+          TabViewFilterOptions,
+          TabViewFilterOptions
+        >
+    with $Provider<TabViewFilterOptions> {
+  /// The filter options as they apply. While the tab type filter is switched off
+  /// ([GeneralSettings.tabTrayShowTypeFilter]) every kind of tab is listed; the
+  /// stored selection is kept for when it is switched on again.
+  EffectiveTabViewFilterOptionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'effectiveTabViewFilterOptionsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$effectiveTabViewFilterOptionsHash();
+
+  @$internal
+  @override
+  $ProviderElement<TabViewFilterOptions> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  TabViewFilterOptions create(Ref ref) {
+    return effectiveTabViewFilterOptions(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TabViewFilterOptions value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TabViewFilterOptions>(value),
+    );
+  }
+}
+
+String _$effectiveTabViewFilterOptionsHash() =>
+    r'9dcdc703d5d09e4b5e6b7a973f7baa239921823c';
+
 @ProviderFor(TabViewFilterController)
 @JsonPersist()
 final tabViewFilterControllerProvider = TabViewFilterControllerProvider._();

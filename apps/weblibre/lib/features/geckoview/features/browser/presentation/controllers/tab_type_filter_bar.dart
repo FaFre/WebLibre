@@ -25,6 +25,7 @@ import 'package:weblibre/features/geckoview/features/browser/domain/entities/tab
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/sync/domain/repositories/sync.dart';
+import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
 part 'tab_type_filter_bar.g.dart';
 
@@ -46,10 +47,11 @@ TabTypeFilter _filterFor(TabMode tabMode) => switch (tabMode) {
 
 /// Whether the tray's header shows the tab type filter bar.
 ///
-/// Only once there is a choice to make: while tabs of more than one kind are
-/// open, or while the filter is set — the filter persists, and must never hide
-/// tabs out of sight. Not in the tree view, which ignores the filter, nor for
-/// synced tabs, which have no kind.
+/// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
+/// Otherwise only once there is a choice to make: while tabs of more than one
+/// kind are open, or while the filter is set — the filter persists, and must
+/// never hide tabs out of sight. Not in the tree view, which ignores the
+/// filter, nor for synced tabs, which have no kind.
 @Riverpod()
 bool tabTypeFilterBarVisible(Ref ref, TabsViewMode tabsViewMode) {
   if (tabsViewMode == TabsViewMode.tree) return false;
@@ -60,6 +62,11 @@ bool tabTypeFilterBarVisible(Ref ref, TabsViewMode tabsViewMode) {
     ),
   );
   if (isSyncedScope) return false;
+
+  final showTypeFilter = ref.watch(
+    generalSettingsWithDefaultsProvider.select((s) => s.tabTrayShowTypeFilter),
+  );
+  if (!showTypeFilter) return false;
 
   final selected = ref.watch(
     tabViewFilterControllerProvider.select((options) => options.tabTypeFilter),

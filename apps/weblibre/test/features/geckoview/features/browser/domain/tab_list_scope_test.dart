@@ -59,6 +59,7 @@ void main() {
     TabDirection tabListDirection = TabDirection.oldestFirst,
     TabDirection tabBarDirection = TabDirection.oldestFirst,
     List<TabsWithRootAndDepthResult>? rows,
+    bool showTypeFilter = true,
   }) {
     final container = ProviderContainer(
       overrides: [
@@ -88,6 +89,7 @@ void main() {
             tabListDirection: tabListDirection,
             tabBarDirection: tabBarDirection,
             sequentialTabNavigationCrossContainers: false,
+            tabTrayShowTypeFilter: showTypeFilter,
           ),
         ),
         tabViewFilterControllerProvider.overrideWith(
@@ -164,6 +166,27 @@ void main() {
         ]);
       },
     );
+
+    test('a tab-type filter switched off hides no rows in the tray', () async {
+      final container = makeContainer(
+        filterOptions: TabViewFilterOptions.withDefaults().copyWith
+            .tabTypeFilter(TabTypeFilter.privateOnly),
+        sortKeys: {
+          'a': _sortKeys('alpha'),
+          'b': _sortKeys('bravo', mode: const PrivateTabMode()),
+          'b1': _sortKeys('bravo-child'),
+          'c': _sortKeys('charlie'),
+        },
+        showTypeFilter: false,
+      );
+
+      expect(await readOrder(container, TabListScope.tray), [
+        'a',
+        'b',
+        'b1',
+        'c',
+      ]);
+    });
 
     test('a collapsed group folds rows away in the tray only', () async {
       final container = makeContainer(collapsed: {'b'});

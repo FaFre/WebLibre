@@ -4784,6 +4784,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get browser_tabTypeFilterIsolated => 'Terisolasi';
 
   @override
+  String get browser_showTabTypeFilter => 'Tampilkan filter jenis tab';
+
+  @override
   String get browser_tabSortDefault => 'Bawaan';
 
   @override
@@ -13586,6 +13589,18 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get settings_tabViewActionsAtBottomKeywords =>
       'bawah, jempol, jangkauan, satu tangan, bilah alat, tampilan tab';
+
+  @override
+  String get settings_tabViewTypeFilterTitle =>
+      'Filter Jenis Tab di Tampilan Tab';
+
+  @override
+  String get settings_tabViewTypeFilterSubtitle =>
+      'Muncul saat lebih dari satu jenis tab terbuka: biasa, privat, atau terisolasi';
+
+  @override
+  String get settings_tabViewTypeFilterKeywords =>
+      'jenis tab, filter, biasa, privat, terisolasi, tampilan tab';
 
   @override
   String settings_trackerStatisticsTotal(int count, String date) {

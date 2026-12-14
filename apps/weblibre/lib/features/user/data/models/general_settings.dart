@@ -553,6 +553,11 @@ class GeneralSettings with FastEquatable {
   /// and the new-tab button at the bottom of the tray, within thumb reach,
   /// leaving the container filter at the top (#651).
   final bool tabTrayActionsAtBottom;
+
+  /// Whether the tab tray offers its tab type filter bar. While off, the filter
+  /// counts as "All Tabs" (`effectiveTabViewFilterOptionsProvider`), so a
+  /// stored selection cannot hide tabs without a control to undo it.
+  final bool tabTrayShowTypeFilter;
   final bool pullToRefreshEnabled;
 
   /// See [defaultPullToRefreshTriggerDistance]. Clamp to
@@ -793,6 +798,7 @@ class GeneralSettings with FastEquatable {
     required this.tabBarStackingMode,
     required this.quickTabSwitcherPlacement,
     required this.tabTrayActionsAtBottom,
+    required this.tabTrayShowTypeFilter,
     required this.pullToRefreshEnabled,
     required this.pullToRefreshTriggerDistance,
     required this.useExternalDownloadManager,
@@ -902,6 +908,7 @@ class GeneralSettings with FastEquatable {
     TabBarStackingMode? tabBarStackingMode,
     QuickTabSwitcherPlacement? quickTabSwitcherPlacement,
     bool? tabTrayActionsAtBottom,
+    bool? tabTrayShowTypeFilter,
     bool? pullToRefreshEnabled,
     double? pullToRefreshTriggerDistance,
     bool? useExternalDownloadManager,
@@ -1027,6 +1034,7 @@ class GeneralSettings with FastEquatable {
        quickTabSwitcherPlacement =
            quickTabSwitcherPlacement ?? QuickTabSwitcherPlacement.auto,
        tabTrayActionsAtBottom = tabTrayActionsAtBottom ?? false,
+       tabTrayShowTypeFilter = tabTrayShowTypeFilter ?? true,
        pullToRefreshEnabled = pullToRefreshEnabled ?? true,
        pullToRefreshTriggerDistance =
            pullToRefreshTriggerDistance ?? defaultPullToRefreshTriggerDistance,
@@ -1604,6 +1612,7 @@ class GeneralSettings with FastEquatable {
     tabBarStackingMode,
     quickTabSwitcherPlacement,
     tabTrayActionsAtBottom,
+    tabTrayShowTypeFilter,
     pullToRefreshEnabled,
     pullToRefreshTriggerDistance,
     useExternalDownloadManager,

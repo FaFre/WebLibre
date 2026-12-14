@@ -347,6 +347,7 @@
   "browser_tabTypeFilterRegular": "Biasa",
   "browser_tabTypeFilterPrivate": "Pribadi",
   "browser_tabTypeFilterIsolated": "Terisolasi",
+  "browser_showTabTypeFilter": "Tampilkan filter jenis tab",
   "browser_tabSortDefault": "Bawaan",
   "browser_tabSortTitleAsc": "Judul A-Z",
   "browser_tabSortTitleDesc": "Judul Z-A",

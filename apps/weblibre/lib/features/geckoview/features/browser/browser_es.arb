@@ -347,6 +347,7 @@
   "browser_tabTypeFilterRegular": "Normales",
   "browser_tabTypeFilterPrivate": "Privadas",
   "browser_tabTypeFilterIsolated": "Aisladas",
+  "browser_showTabTypeFilter": "Mostrar el filtro por tipo de pestaña",
   "browser_tabSortDefault": "Predeterminado",
   "browser_tabSortTitleAsc": "Título A-Z",
   "browser_tabSortTitleDesc": "Título Z-A",

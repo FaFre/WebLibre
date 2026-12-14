@@ -102,6 +102,7 @@ const generalSettingColumnTypes = <String, DriftSqlType>{
   'tabBarStackingMode': DriftSqlType.string,
   'quickTabSwitcherPlacement': DriftSqlType.string,
   'tabTrayActionsAtBottom': DriftSqlType.bool,
+  'tabTrayShowTypeFilter': DriftSqlType.bool,
   'pullToRefreshEnabled': DriftSqlType.bool,
   'pullToRefreshTriggerDistance': DriftSqlType.double,
   'useExternalDownloadManager': DriftSqlType.bool,

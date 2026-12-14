@@ -109,7 +109,10 @@ void main() {
     late int newTabs;
     late ProviderContainer container;
 
-    Future<void> pumpPicker(WidgetTester tester) async {
+    Future<void> pumpPicker(
+      WidgetTester tester, {
+      bool showTypeFilter = true,
+    }) async {
       picked = [];
       newTabs = 0;
       tester.view
@@ -122,6 +125,7 @@ void main() {
           generalSettingsWithDefaultsProvider.overrideWith(
             (ref) => GeneralSettings.withDefaults().copyWith(
               enableLocalAiFeatures: false,
+              tabTrayShowTypeFilter: showTypeFilter,
             ),
           ),
           effectiveTabsTrayScopeProvider.overrideWith(
@@ -247,6 +251,21 @@ void main() {
         container.read(tabViewFilterControllerProvider).tabTypeFilter,
         TabTypeFilter.all,
       );
+    });
+
+    testWidgets("its type filter stays while the tray's is switched off", (
+      tester,
+    ) async {
+      await pumpPicker(tester, showTypeFilter: false);
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(
+        find.widgetWithText(ChoiceChip, l10n.browser_tabTypeFilterIsolated),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(_title('b')), findsNothing);
+      expect(find.text(_title('i')), findsOneWidget);
     });
 
     testWidgets("its container is its own: the browser's container stays", (

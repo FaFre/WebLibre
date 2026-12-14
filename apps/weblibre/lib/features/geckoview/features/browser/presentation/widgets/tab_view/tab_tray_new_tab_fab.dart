@@ -47,7 +47,7 @@ TabType trayNewTabType(WidgetRef ref) {
       ref.read(effectiveTabsTrayScopeProvider) == TabsTrayScope.synced;
   final typeFilter = filterIgnored
       ? TabTypeFilter.all
-      : ref.read(tabViewFilterControllerProvider).tabTypeFilter;
+      : ref.read(effectiveTabViewFilterOptionsProvider).tabTypeFilter;
 
   return switch (typeFilter) {
     TabTypeFilter.regularOnly => TabType.regular,

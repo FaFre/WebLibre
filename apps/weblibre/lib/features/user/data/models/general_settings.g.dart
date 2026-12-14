@@ -135,6 +135,8 @@ abstract class _$GeneralSettingsCWProxy {
 
   GeneralSettings tabTrayActionsAtBottom(bool tabTrayActionsAtBottom);
 
+  GeneralSettings tabTrayShowTypeFilter(bool tabTrayShowTypeFilter);
+
   GeneralSettings pullToRefreshEnabled(bool pullToRefreshEnabled);
 
   GeneralSettings pullToRefreshTriggerDistance(
@@ -332,6 +334,7 @@ abstract class _$GeneralSettingsCWProxy {
     TabBarStackingMode tabBarStackingMode,
     QuickTabSwitcherPlacement quickTabSwitcherPlacement,
     bool tabTrayActionsAtBottom,
+    bool tabTrayShowTypeFilter,
     bool pullToRefreshEnabled,
     double pullToRefreshTriggerDistance,
     bool useExternalDownloadManager,
@@ -623,6 +626,10 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
   @override
   GeneralSettings tabTrayActionsAtBottom(bool tabTrayActionsAtBottom) =>
       call(tabTrayActionsAtBottom: tabTrayActionsAtBottom);
+
+  @override
+  GeneralSettings tabTrayShowTypeFilter(bool tabTrayShowTypeFilter) =>
+      call(tabTrayShowTypeFilter: tabTrayShowTypeFilter);
 
   @override
   GeneralSettings pullToRefreshEnabled(bool pullToRefreshEnabled) =>
@@ -920,6 +927,7 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
     Object? tabBarStackingMode = const $CopyWithPlaceholder(),
     Object? quickTabSwitcherPlacement = const $CopyWithPlaceholder(),
     Object? tabTrayActionsAtBottom = const $CopyWithPlaceholder(),
+    Object? tabTrayShowTypeFilter = const $CopyWithPlaceholder(),
     Object? pullToRefreshEnabled = const $CopyWithPlaceholder(),
     Object? pullToRefreshTriggerDistance = const $CopyWithPlaceholder(),
     Object? useExternalDownloadManager = const $CopyWithPlaceholder(),
@@ -1283,6 +1291,12 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
           ? _value.tabTrayActionsAtBottom
           // ignore: cast_nullable_to_non_nullable
           : tabTrayActionsAtBottom as bool,
+      tabTrayShowTypeFilter:
+          tabTrayShowTypeFilter == const $CopyWithPlaceholder() ||
+              tabTrayShowTypeFilter == null
+          ? _value.tabTrayShowTypeFilter
+          // ignore: cast_nullable_to_non_nullable
+          : tabTrayShowTypeFilter as bool,
       pullToRefreshEnabled:
           pullToRefreshEnabled == const $CopyWithPlaceholder() ||
               pullToRefreshEnabled == null
@@ -1726,6 +1740,7 @@ GeneralSettings _$GeneralSettingsFromJson(
     unknownValue: QuickTabSwitcherPlacement.auto,
   ),
   tabTrayActionsAtBottom: json['tabTrayActionsAtBottom'] as bool?,
+  tabTrayShowTypeFilter: json['tabTrayShowTypeFilter'] as bool?,
   pullToRefreshEnabled: json['pullToRefreshEnabled'] as bool?,
   pullToRefreshTriggerDistance: (json['pullToRefreshTriggerDistance'] as num?)
       ?.toDouble(),
@@ -1893,6 +1908,7 @@ Map<String, dynamic> _$GeneralSettingsToJson(
   'quickTabSwitcherPlacement':
       _$QuickTabSwitcherPlacementEnumMap[instance.quickTabSwitcherPlacement]!,
   'tabTrayActionsAtBottom': instance.tabTrayActionsAtBottom,
+  'tabTrayShowTypeFilter': instance.tabTrayShowTypeFilter,
   'pullToRefreshEnabled': instance.pullToRefreshEnabled,
   'pullToRefreshTriggerDistance': instance.pullToRefreshTriggerDistance,
   'useExternalDownloadManager': instance.useExternalDownloadManager,

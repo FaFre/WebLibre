@@ -4427,6 +4427,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_tabTypeFilterIsolated => '隔离';
 
   @override
+  String get browser_showTabTypeFilter => '显示标签页类型筛选';
+
+  @override
   String get browser_tabSortDefault => '默认';
 
   @override
@@ -12461,6 +12464,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settings_tabViewActionsAtBottomKeywords =>
       '底部, 拇指, 单手, 工具栏, 标签页视图';
+
+  @override
+  String get settings_tabViewTypeFilterTitle => '标签页视图中的类型筛选';
+
+  @override
+  String get settings_tabViewTypeFilterSubtitle => '打开了多种标签页（普通、隐私或隔离）时显示';
+
+  @override
+  String get settings_tabViewTypeFilterKeywords =>
+      '标签页类型, 筛选, 普通, 隐私, 隔离, 标签页视图';
 
   @override
   String settings_trackerStatisticsTotal(int count, String date) {

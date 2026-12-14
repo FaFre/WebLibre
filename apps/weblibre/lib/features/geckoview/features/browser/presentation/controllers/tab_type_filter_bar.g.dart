@@ -64,7 +64,8 @@ String _$openTabTypesHash() => r'bbc2639f8363c8266172a8070168bdd4b4b2f9ba';
 
 /// Whether the tray's header shows the tab type filter bar.
 ///
-/// Only once there is a choice to make: while tabs of more than one kind are
+/// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
+/// Otherwise only once there is a choice to make: while tabs of more than one kind are
 /// open, or while the filter is set — the filter persists, and must never hide
 /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
 /// synced tabs, which have no kind.
@@ -74,7 +75,8 @@ final tabTypeFilterBarVisibleProvider = TabTypeFilterBarVisibleFamily._();
 
 /// Whether the tray's header shows the tab type filter bar.
 ///
-/// Only once there is a choice to make: while tabs of more than one kind are
+/// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
+/// Otherwise only once there is a choice to make: while tabs of more than one kind are
 /// open, or while the filter is set — the filter persists, and must never hide
 /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
 /// synced tabs, which have no kind.
@@ -84,7 +86,8 @@ final class TabTypeFilterBarVisibleProvider
     with $Provider<bool> {
   /// Whether the tray's header shows the tab type filter bar.
   ///
-  /// Only once there is a choice to make: while tabs of more than one kind are
+  /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
+  /// Otherwise only once there is a choice to make: while tabs of more than one kind are
   /// open, or while the filter is set — the filter persists, and must never hide
   /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
   /// synced tabs, which have no kind.
@@ -141,11 +144,12 @@ final class TabTypeFilterBarVisibleProvider
 }
 
 String _$tabTypeFilterBarVisibleHash() =>
-    r'9e0d1d123a6c671648b43c32598d7bf7e1099d70';
+    r'849a2e322ff763e93d839598297e051e544d23a0';
 
 /// Whether the tray's header shows the tab type filter bar.
 ///
-/// Only once there is a choice to make: while tabs of more than one kind are
+/// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
+/// Otherwise only once there is a choice to make: while tabs of more than one kind are
 /// open, or while the filter is set — the filter persists, and must never hide
 /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
 /// synced tabs, which have no kind.
@@ -163,7 +167,8 @@ final class TabTypeFilterBarVisibleFamily extends $Family
 
   /// Whether the tray's header shows the tab type filter bar.
   ///
-  /// Only once there is a choice to make: while tabs of more than one kind are
+  /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
+  /// Otherwise only once there is a choice to make: while tabs of more than one kind are
   /// open, or while the filter is set — the filter persists, and must never hide
   /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
   /// synced tabs, which have no kind.

@@ -7597,6 +7597,12 @@ abstract class AppLocalizations {
   /// **'Isolated'**
   String get browser_tabTypeFilterIsolated;
 
+  /// Checkbox in the tab view's filter and sort menu: show the chips that filter by tab kind (all, regular, private, isolated).
+  ///
+  /// In en, this message translates to:
+  /// **'Show Tab Type Filter'**
+  String get browser_showTabTypeFilter;
+
   /// Tab sort option: manual order.
   ///
   /// In en, this message translates to:
@@ -22004,6 +22010,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'bottom, thumb, reach, one hand, toolbar, tab view'**
   String get settings_tabViewActionsAtBottomKeywords;
+
+  /// Switch: show the chips in the tab view that filter by tab kind (all, regular, private, isolated).
+  ///
+  /// In en, this message translates to:
+  /// **'Tab Type Filter in Tab View'**
+  String get settings_tabViewTypeFilterTitle;
+
+  /// Explanation under that switch; also shown as a settings search result. Says when the filter appears while the switch is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown when more than one kind of tab is open: regular, private or isolated'**
+  String get settings_tabViewTypeFilterSubtitle;
+
+  /// Comma-separated search terms for this setting. Not displayed; include synonyms users might type.
+  ///
+  /// In en, this message translates to:
+  /// **'tab type, filter, regular, private, isolated, chips, tab view'**
+  String get settings_tabViewTypeFilterKeywords;
 
   /// Total under the tracker statistics switch. date is the day recording started, formatted like "Oct 12, 2026".
   ///

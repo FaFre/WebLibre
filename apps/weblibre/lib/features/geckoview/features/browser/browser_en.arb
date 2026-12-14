@@ -1510,6 +1510,10 @@
   "@browser_tabTypeFilterIsolated": {
     "description": "Tab kind filter option: show only isolated tabs."
   },
+  "browser_showTabTypeFilter": "Show Tab Type Filter",
+  "@browser_showTabTypeFilter": {
+    "description": "Checkbox in the tab view's filter and sort menu: show the chips that filter by tab kind (all, regular, private, isolated)."
+  },
 
   "browser_tabSortDefault": "Default",
   "@browser_tabSortDefault": {

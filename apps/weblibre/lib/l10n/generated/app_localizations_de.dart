@@ -4836,6 +4836,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get browser_tabTypeFilterIsolated => 'Isoliert';
 
   @override
+  String get browser_showTabTypeFilter => 'Tab-Art-Filter anzeigen';
+
+  @override
   String get browser_tabSortDefault => 'Standard';
 
   @override
@@ -13678,6 +13681,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settings_tabViewActionsAtBottomKeywords =>
       'unten, Daumen, Reichweite, einhändig, Symbolleiste, Tab-Übersicht';
+
+  @override
+  String get settings_tabViewTypeFilterTitle =>
+      'Tab-Art-Filter in der Tab-Übersicht';
+
+  @override
+  String get settings_tabViewTypeFilterSubtitle =>
+      'Erscheint, wenn mehr als eine Art von Tabs offen ist: normal, privat oder isoliert';
+
+  @override
+  String get settings_tabViewTypeFilterKeywords =>
+      'Tab-Art, Filter, normal, privat, isoliert, Tab-Übersicht';
 
   @override
   String settings_trackerStatisticsTotal(int count, String date) {

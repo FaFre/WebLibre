@@ -34,10 +34,15 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
-/// [TabViewFilterController] without persistence.
+/// [TabViewFilterController] without persistence, starting at [initial].
 class _TestTabViewFilterController extends TabViewFilterController {
+  final TabViewFilterOptions? initial;
+
+  _TestTabViewFilterController([this.initial]);
+
   @override
-  TabViewFilterOptions build() => TabViewFilterOptions.withDefaults();
+  TabViewFilterOptions build() =>
+      initial ?? TabViewFilterOptions.withDefaults();
 }
 
 /// [SelectedContainer] without persistence: no container selected.
@@ -64,6 +69,7 @@ Future<void> _pumpTray(
   required bool actionsAtBottom,
   bool navigationBarOutsideFlutter = false,
   ValueNotifier<bool>? tabsShown,
+  TabViewFilterOptions? filterOptions,
 }) async {
   final scrolledUnder = ValueNotifier(false);
   addTearDown(scrolledUnder.dispose);
@@ -108,7 +114,7 @@ Future<void> _pumpTray(
         ),
         canManualTabReorderProvider.overrideWith((ref) => true),
         tabViewFilterControllerProvider.overrideWith(
-          _TestTabViewFilterController.new,
+          () => _TestTabViewFilterController(filterOptions),
         ),
         selectedContainerProvider.overrideWith(_TestSelectedContainer.new),
         // The filter row (container chips, Synced chip) is always built and
@@ -355,5 +361,118 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(_headerColor(tester), isNull);
+  });
+
+  group('"Filtered Tabs" in the tab actions menu', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    Future<void> pumpTray(
+      WidgetTester tester,
+      TabViewFilterOptions filterOptions,
+    ) async {
+      final scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+      // At the bottom, where the row outlives the header's rebuilds. The
+      // harness pins the reorder state, as a search does: nothing else
+      // rebuilds the row when the filter changes.
+      await _pumpTray(
+        tester,
+        scrollController: scrollController,
+        actionsAtBottom: true,
+        filterOptions: filterOptions,
+      );
+    }
+
+    /// Opens the menu's Close Tabs submenu and returns the item.
+    Future<MenuItemButton> openItem(WidgetTester tester) async {
+      await tester.tap(find.byTooltip(l10n.browser_tooltipTabActions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.browser_menuCloseTabs));
+      await tester.pumpAndSettle();
+      return tester.widget<MenuItemButton>(
+        find.widgetWithText(
+          MenuItemButton,
+          l10n.browser_closeSubmenuFilteredTabs,
+        ),
+      );
+    }
+
+    final privateOnly = TabViewFilterOptions.withDefaults().copyWith
+        .tabTypeFilter(TabTypeFilter.privateOnly);
+
+    testWidgets('is offered while the filter leaves tabs out', (tester) async {
+      await pumpTray(tester, privateOnly);
+
+      expect((await openItem(tester)).onPressed, isNotNull);
+    });
+
+    testWidgets('is not offered for a sort alone, which lists every tab', (
+      tester,
+    ) async {
+      await pumpTray(
+        tester,
+        TabViewFilterOptions.withDefaults().copyWith.sortType(
+          TabSortType.titleAsc,
+        ),
+      );
+
+      expect((await openItem(tester)).onPressed, isNull);
+    });
+
+    testWidgets('is withdrawn once the filter is cleared', (tester) async {
+      await pumpTray(tester, privateOnly);
+
+      await tester.tap(
+        find.widgetWithText(ChoiceChip, l10n.browser_tabTypeFilterAll),
+      );
+      await tester.pumpAndSettle();
+
+      expect((await openItem(tester)).onPressed, isNull);
+    });
+  });
+
+  testWidgets('the filter menu announces which of its options are on', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    await _pumpTray(
+      tester,
+      scrollController: scrollController,
+      actionsAtBottom: false,
+      filterOptions: TabViewFilterOptions.withDefaults().copyWith(
+        showHierarchicalTabs: false,
+      ),
+    );
+
+    await tester.tap(find.byTooltip(l10n.browser_tooltipFilterAndSort));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.text(l10n.browser_showTabTypeFilter)),
+      isSemantics(hasCheckedState: true, isChecked: true),
+    );
+    expect(
+      tester.getSemantics(find.text(l10n.browser_hierarchicalView)),
+      isSemantics(hasCheckedState: true, isChecked: false),
+    );
+
+    await tester.tap(find.text(l10n.browser_filterSort));
+    await tester.pumpAndSettle();
+
+    // Always on, and fixed, in the default manual order.
+    expect(
+      tester.getSemantics(find.text(l10n.browser_sortPinnedFirst)),
+      isSemantics(
+        hasCheckedState: true,
+        isChecked: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    // Before the end of the test, which fails on a live handle.
+    semantics.dispose();
   });
 }

@@ -4881,6 +4881,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get browser_tabTypeFilterIsolated => 'Изолированные';
 
   @override
+  String get browser_showTabTypeFilter => 'Показывать фильтр по типу вкладок';
+
+  @override
   String get browser_tabSortDefault => 'По умолчанию';
 
   @override
@@ -13813,6 +13816,18 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get settings_tabViewActionsAtBottomKeywords =>
       'внизу, большой палец, досягаемость, одной рукой, панель, обзор вкладок';
+
+  @override
+  String get settings_tabViewTypeFilterTitle =>
+      'Фильтр по типу вкладок в обзоре вкладок';
+
+  @override
+  String get settings_tabViewTypeFilterSubtitle =>
+      'Появляется, когда открыто несколько типов вкладок: обычные, приватные или изолированные';
+
+  @override
+  String get settings_tabViewTypeFilterKeywords =>
+      'тип вкладок, фильтр, обычные, приватные, изолированные, обзор вкладок';
 
   @override
   String settings_trackerStatisticsTotal(int count, String date) {

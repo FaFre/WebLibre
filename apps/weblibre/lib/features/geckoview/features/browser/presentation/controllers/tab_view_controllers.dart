@@ -106,6 +106,20 @@ bool effectiveShowHierarchicalTabs(Ref ref) {
   return shown && enabled;
 }
 
+/// The filter options as they apply. While the tab type filter is switched off
+/// ([GeneralSettings.tabTrayShowTypeFilter]) every kind of tab is listed; the
+/// stored selection is kept for when it is switched on again.
+@Riverpod(keepAlive: true)
+TabViewFilterOptions effectiveTabViewFilterOptions(Ref ref) {
+  final showTypeFilter = ref.watch(
+    generalSettingsWithDefaultsProvider.select((s) => s.tabTrayShowTypeFilter),
+  );
+  final options = ref.watch(tabViewFilterControllerProvider);
+  return showTypeFilter
+      ? options
+      : options.copyWith.tabTypeFilter(TabTypeFilter.all);
+}
+
 /// The layouts the view menu and the pinch cycle offer, in [order].
 List<TabsViewMode> offeredTabsViewModes({
   required bool treeShown,

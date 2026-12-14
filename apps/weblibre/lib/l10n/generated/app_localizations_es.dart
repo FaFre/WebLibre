@@ -4852,6 +4852,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get browser_tabTypeFilterIsolated => 'Aisladas';
 
   @override
+  String get browser_showTabTypeFilter =>
+      'Mostrar el filtro por tipo de pestaña';
+
+  @override
   String get browser_tabSortDefault => 'Predeterminado';
 
   @override
@@ -13758,6 +13762,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settings_tabViewActionsAtBottomKeywords =>
       'abajo, pulgar, alcance, una mano, barra de herramientas, vista de pestañas';
+
+  @override
+  String get settings_tabViewTypeFilterTitle =>
+      'Filtro por tipo de pestaña en la vista de pestañas';
+
+  @override
+  String get settings_tabViewTypeFilterSubtitle =>
+      'Aparece cuando hay abierto más de un tipo de pestaña: normal, privada o aislada';
+
+  @override
+  String get settings_tabViewTypeFilterKeywords =>
+      'tipo de pestaña, filtro, normal, privada, aislada, vista de pestañas';
 
   @override
   String settings_trackerStatisticsTotal(int count, String date) {

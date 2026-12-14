@@ -43,6 +43,7 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/ta
 import 'package:weblibre/features/geckoview/features/tabs/presentation/widgets/container_chips.dart';
 import 'package:weblibre/features/proxy/presentation/controllers/ensure_proxy_started.dart';
 import 'package:weblibre/features/sync/domain/repositories/sync.dart';
+import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
@@ -685,6 +686,11 @@ class _TabViewActionRow extends HookConsumerWidget {
                   (s) => s.isFeatureShown(FeatureId.tabsHierarchyDisplay),
                 ),
               );
+              final showTypeFilter = ref.watch(
+                generalSettingsWithDefaultsProvider.select(
+                  (s) => s.tabTrayShowTypeFilter,
+                ),
+              );
               // The tab-type filter shows itself in [_TabTypeFilterBar].
               final hasActiveFilter = filterOptions.copyWith
                   .tabTypeFilter(TabTypeFilter.all)
@@ -714,23 +720,24 @@ class _TabViewActionRow extends HookConsumerWidget {
                         ),
                       ),
                       const Divider(),
-                      MenuItemButton(
-                        leadingIcon: Icon(
-                          filterOptions.sortPinnedFirst ||
-                                  filterOptions.sortType.sortField == null
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
-                        ),
-                        onPressed: filterOptions.sortType.sortField == null
+                      // Checkbox items, so the checked state is announced.
+                      CheckboxMenuButton(
+                        // The default manual order always puts pinned tabs
+                        // first.
+                        value:
+                            filterOptions.sortPinnedFirst ||
+                            filterOptions.sortType.sortField == null,
+                        onChanged: filterOptions.sortType.sortField == null
                             ? null
-                            : () {
-                                ref
-                                    .read(
-                                      tabViewFilterControllerProvider.notifier,
-                                    )
-                                    .setSortPinnedFirst(
-                                      !filterOptions.sortPinnedFirst,
-                                    );
+                            : (value) {
+                                if (value != null) {
+                                  ref
+                                      .read(
+                                        tabViewFilterControllerProvider
+                                            .notifier,
+                                      )
+                                      .setSortPinnedFirst(value);
+                                }
                               },
                         child: Text(l10n.browser_sortPinnedFirst),
                       ),
@@ -738,21 +745,30 @@ class _TabViewActionRow extends HookConsumerWidget {
                     child: Text(l10n.browser_filterSort),
                   ),
                   if (hierarchyDisplayShown)
-                    MenuItemButton(
-                      leadingIcon: Icon(
-                        filterOptions.showHierarchicalTabs
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
-                      ),
-                      onPressed: () {
-                        ref
-                            .read(tabViewFilterControllerProvider.notifier)
-                            .setShowHierarchicalTabs(
-                              !filterOptions.showHierarchicalTabs,
-                            );
+                    CheckboxMenuButton(
+                      value: filterOptions.showHierarchicalTabs,
+                      onChanged: (value) {
+                        if (value != null) {
+                          ref
+                              .read(tabViewFilterControllerProvider.notifier)
+                              .setShowHierarchicalTabs(value);
+                        }
                       },
                       child: Text(l10n.browser_hierarchicalView),
                     ),
+                  CheckboxMenuButton(
+                    value: showTypeFilter,
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      await ref
+                          .read(generalSettingsRepositoryProvider.notifier)
+                          .updateSettings(
+                            (current) =>
+                                current.copyWith.tabTrayShowTypeFilter(value),
+                          );
+                    },
+                    child: Text(l10n.browser_showTabTypeFilter),
+                  ),
                   const Divider(),
                   // Date range picker
                   MenuItemButton(

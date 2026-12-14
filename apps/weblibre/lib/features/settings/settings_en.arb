@@ -4688,6 +4688,18 @@
   "@settings_tabViewActionsAtBottomKeywords": {
     "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
   },
+  "settings_tabViewTypeFilterTitle": "Tab Type Filter in Tab View",
+  "@settings_tabViewTypeFilterTitle": {
+    "description": "Switch: show the chips in the tab view that filter by tab kind (all, regular, private, isolated)."
+  },
+  "settings_tabViewTypeFilterSubtitle": "Shown when more than one kind of tab is open: regular, private or isolated",
+  "@settings_tabViewTypeFilterSubtitle": {
+    "description": "Explanation under that switch; also shown as a settings search result. Says when the filter appears while the switch is on."
+  },
+  "settings_tabViewTypeFilterKeywords": "tab type, filter, regular, private, isolated, chips, tab view",
+  "@settings_tabViewTypeFilterKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
   "settings_trackerStatisticsTotal": "{count, plural, =1{1 tracker blocked since {date}} other{{count} trackers blocked since {date}}}",
   "@settings_trackerStatisticsTotal": {
     "description": "Total under the tracker statistics switch. date is the day recording started, formatted like \"Oct 12, 2026\".",

@@ -59,7 +59,7 @@ typedef TabStateWithContainer = (TabState, ContainerData?);
 
 @Riverpod()
 bool canManualTabReorder(Ref ref) {
-  final filterOptions = ref.watch(tabViewFilterControllerProvider);
+  final filterOptions = ref.watch(effectiveTabViewFilterOptionsProvider);
 
   final hasActiveSearch = ref.watch(
     tabSearchRepositoryProvider(
@@ -1058,7 +1058,7 @@ EquatableValue<List<TabEntity>> seamlessFilteredTabEntities(
 
   final tabStates = ref.watch(tabStatesProvider);
 
-  final filterOptions = ref.watch(tabViewFilterControllerProvider);
+  final filterOptions = ref.watch(effectiveTabViewFilterOptionsProvider);
 
   final pinnedTabIds = ref.watch(
     watchPinnedTabIdsProvider.select(
@@ -1217,7 +1217,7 @@ EquatableValue<List<TabListItemEntity>> groupedTabListItems(
   // Reduced before it is compared, so the presentation scope does not rebuild
   // when the user changes a tray control that cannot affect it.
   final filterOptions = ref.watch(
-    tabViewFilterControllerProvider.select(
+    effectiveTabViewFilterOptionsProvider.select(
       (options) => scope.isTray ? options : options.toPresentationScope(),
     ),
   );

@@ -347,6 +347,7 @@
   "browser_tabTypeFilterRegular": "普通",
   "browser_tabTypeFilterPrivate": "隐私",
   "browser_tabTypeFilterIsolated": "隔离",
+  "browser_showTabTypeFilter": "显示标签页类型筛选",
   "browser_tabSortDefault": "默认",
   "browser_tabSortTitleAsc": "标题 A-Z",
   "browser_tabSortTitleDesc": "标题 Z-A",

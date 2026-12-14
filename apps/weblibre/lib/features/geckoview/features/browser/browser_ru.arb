@@ -347,6 +347,7 @@
   "browser_tabTypeFilterRegular": "Обычные",
   "browser_tabTypeFilterPrivate": "Приватные",
   "browser_tabTypeFilterIsolated": "Изолированные",
+  "browser_showTabTypeFilter": "Показывать фильтр по типу вкладок",
   "browser_tabSortDefault": "По умолчанию",
   "browser_tabSortTitleAsc": "Название А–Я",
   "browser_tabSortTitleDesc": "Название Я–А",

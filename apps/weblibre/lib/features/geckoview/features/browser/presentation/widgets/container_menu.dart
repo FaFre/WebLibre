@@ -155,6 +155,14 @@ class ContainerMenu extends HookConsumerWidget {
         (settings) => settings.isFeatureShown(FeatureId.tabsSleep),
       ),
     );
+    // Watched: nothing else need rebuild this menu when the filter changes
+    // (during a search the tray's reorder state stays put), and a stale
+    // "Filtered Tabs" would close every tab in the container.
+    final filtersTabs = ref.watch(
+      effectiveTabViewFilterOptionsProvider.select(
+        (options) => options.filtersTabs,
+      ),
+    );
 
     final container = this.container;
     final contextualIdentity = container?.metadata.contextualIdentity;
@@ -326,11 +334,9 @@ class ContainerMenu extends HookConsumerWidget {
               if (enableCloseFilteredTabs)
                 MenuItemButton(
                   leadingIcon: const Icon(MdiIcons.filterOutline),
-                  onPressed:
-                      enabled &&
-                          ref
-                              .read(tabViewFilterControllerProvider)
-                              .hasActiveFilter
+                  // Only while the filter leaves tabs out: a sort alone lists
+                  // every tab, and closing them all is "All Tabs", which asks.
+                  onPressed: enabled && filtersTabs
                       ? () async {
                           final filteredIds = await ref
                               .read(tabDataRepositoryProvider.notifier)

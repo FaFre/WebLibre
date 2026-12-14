@@ -4745,6 +4745,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browser_tabTypeFilterIsolated => 'Isolated';
 
   @override
+  String get browser_showTabTypeFilter => 'Show Tab Type Filter';
+
+  @override
   String get browser_tabSortDefault => 'Default';
 
   @override
@@ -13419,6 +13422,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settings_tabViewActionsAtBottomKeywords =>
       'bottom, thumb, reach, one hand, toolbar, tab view';
+
+  @override
+  String get settings_tabViewTypeFilterTitle => 'Tab Type Filter in Tab View';
+
+  @override
+  String get settings_tabViewTypeFilterSubtitle =>
+      'Shown when more than one kind of tab is open: regular, private or isolated';
+
+  @override
+  String get settings_tabViewTypeFilterKeywords =>
+      'tab type, filter, regular, private, isolated, chips, tab view';
 
   @override
   String settings_trackerStatisticsTotal(int count, String date) {

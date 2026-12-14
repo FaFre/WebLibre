@@ -73,12 +73,14 @@ List<Override> _overrides({
   TabsViewMode viewMode = TabsViewMode.list,
   TabType? selectedTabType,
   TabsTrayScope scope = TabsTrayScope.local,
+  bool showTypeFilter = true,
 }) => [
   generalSettingsWithDefaultsProvider.overrideWith(
     (ref) => GeneralSettings.withDefaults().copyWith(
       // The container chips and the AI suggestions button want a database.
       showContainerUi: false,
       enableLocalAiFeatures: false,
+      tabTrayShowTypeFilter: showTypeFilter,
     ),
   ),
   effectiveTabsTrayScopeProvider.overrideWith((ref) => scope),
@@ -113,13 +115,18 @@ void main() {
     WidgetTester tester, {
     required List<TabMode> openTabs,
     TabTypeFilter filter = TabTypeFilter.all,
+    bool showTypeFilter = true,
   }) async {
     final scrolledUnder = ValueNotifier(false);
     addTearDown(scrolledUnder.dispose);
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: _overrides(openTabs: openTabs, filter: filter),
+        overrides: _overrides(
+          openTabs: openTabs,
+          filter: filter,
+          showTypeFilter: showTypeFilter,
+        ),
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -184,6 +191,28 @@ void main() {
     expect(privateChip.selected, isTrue);
   });
 
+  testWidgets('switched off, hides the bar and lists every kind', (
+    tester,
+  ) async {
+    final container = await pumpHeader(
+      tester,
+      openTabs: const [RegularTabMode(), PrivateTabMode()],
+      filter: TabTypeFilter.privateOnly,
+      showTypeFilter: false,
+    );
+
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(
+      container.read(effectiveTabViewFilterOptionsProvider).tabTypeFilter,
+      TabTypeFilter.all,
+    );
+    // Kept for when the bar is switched on again.
+    expect(
+      container.read(tabViewFilterControllerProvider).tabTypeFilter,
+      TabTypeFilter.privateOnly,
+    );
+  });
+
   group('trayNewTabType', () {
     Future<TabType> newTabType(
       WidgetTester tester, {
@@ -191,6 +220,7 @@ void main() {
       TabsViewMode viewMode = TabsViewMode.list,
       TabType? selectedTabType = TabType.regular,
       TabsTrayScope scope = TabsTrayScope.local,
+      bool showTypeFilter = true,
     }) async {
       late TabType result;
 
@@ -204,6 +234,7 @@ void main() {
             viewMode: viewMode,
             selectedTabType: selectedTabType,
             scope: scope,
+            showTypeFilter: showTypeFilter,
           ),
           child: Consumer(
             builder: (context, ref, _) {
@@ -236,6 +267,19 @@ void main() {
           selectedTabType: TabType.private,
         ),
         TabType.private,
+      );
+    });
+
+    testWidgets('ignores the filter while its bar is switched off', (
+      tester,
+    ) async {
+      expect(
+        await newTabType(
+          tester,
+          filter: TabTypeFilter.privateOnly,
+          showTypeFilter: false,
+        ),
+        TabType.regular,
       );
     });
 

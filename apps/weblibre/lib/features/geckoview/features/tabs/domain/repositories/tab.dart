@@ -788,7 +788,7 @@ class TabDataRepository extends _$TabDataRepository {
 
   Future<List<String>> getFilteredTabIds(String? containerId) async {
     final db = ref.read(tabDatabaseProvider);
-    final filterOptions = ref.read(tabViewFilterControllerProvider);
+    final filterOptions = ref.read(effectiveTabViewFilterOptionsProvider);
     final tabStates = ref.read(tabStatesProvider);
 
     // Get all tab IDs in this container from DB

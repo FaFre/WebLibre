@@ -106,9 +106,12 @@ class TabViewFilterOptions with FastEquatable {
         quickInterval: null,
       );
 
-  bool get hasActiveFilter =>
+  bool get hasActiveFilter => filtersTabs || sortType != TabSortType.manual;
+
+  /// Whether [matchesTab] can leave tabs out: a tab type or a date filter is
+  /// set. A sort alone counts as [hasActiveFilter] but still lists every tab.
+  bool get filtersTabs =>
       tabTypeFilter != TabTypeFilter.all ||
-      sortType != TabSortType.manual ||
       dateRange != null ||
       quickInterval != null;
 
