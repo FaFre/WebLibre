@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- The upload review's icons, from Mozilla Components. Aliased here so its
+   - code can set them: this package's R class holds only its own resources. -->
+<resources>
+    <item name="weblibre_upload_review_ic_location" type="drawable">@drawable/mozac_ic_location_24</item>
+    <item name="weblibre_upload_review_ic_device" type="drawable">@drawable/mozac_ic_camera_24</item>
+    <item name="weblibre_upload_review_ic_identifiers" type="drawable">@drawable/mozac_ic_fingerprinter_24</item>
+    <item name="weblibre_upload_review_ic_other" type="drawable">@drawable/mozac_ic_information_24</item>
+    <item name="weblibre_upload_review_ic_warning" type="drawable">@drawable/mozac_ic_warning_24</item>
+    <item name="weblibre_upload_review_ic_image" type="drawable">@drawable/mozac_ic_image_24</item>
+</resources>

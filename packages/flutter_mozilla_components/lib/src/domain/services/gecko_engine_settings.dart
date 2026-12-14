@@ -206,6 +206,13 @@ class GeckoEngineSettingsService {
     return _api.setAppLocale(languageTag);
   }
 
+  /// Sets how images picked for upload are handled: reviewed for metadata
+  /// first (Ask), cleaned without asking (Remove automatically), or sent as
+  /// they are (Off). Native keeps it per profile.
+  Future<void> setUploadMetadataReviewMode(UploadMetadataReviewMode mode) {
+    return _api.setUploadMetadataReviewMode(mode);
+  }
+
   /// Sets whether to use external download managers for downloads.
   /// When enabled, downloads are forwarded to third-party apps like ADM, 1DM, AB DM.
   Future<void> setUseExternalDownloadManager(bool enabled) {

@@ -11381,6 +11381,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_httpsOnlyModePrivateOnlyLabel => 'Private mode only';
 
   @override
+  String get settings_privacySectionUploadsTitle => 'Uploads';
+
+  @override
+  String get settings_uploadMetadataReviewTitle => 'Image Metadata on Upload';
+
+  @override
+  String get settings_uploadMetadataReviewDescription =>
+      'Checks JPEG and PNG images for hidden details such as location before a website receives them. Videos and other files are not changed.';
+
+  @override
+  String get settings_indexUploadMetadataReviewSubtitle =>
+      'Remove hidden details such as location from images before uploading';
+
+  @override
+  String get settings_uploadMetadataReviewKeywords =>
+      'metadata, exif, gps, location, photo, image, picture, upload, privacy';
+
+  @override
+  String get settings_uploadMetadataReviewAskLabel => 'Ask';
+
+  @override
+  String get settings_uploadMetadataReviewRemoveAutomaticallyLabel =>
+      'Remove Automatically';
+
+  @override
+  String get settings_uploadMetadataReviewOffLabel => 'Off';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => 'Secure DNS';
 
   @override

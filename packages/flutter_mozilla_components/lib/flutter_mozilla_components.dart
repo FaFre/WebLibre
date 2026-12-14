@@ -208,6 +208,7 @@ export 'src/pigeons/gecko.g.dart'
         TranslationOptions,
         TranslationPair,
         UnknownHitResult,
+        UploadMetadataReviewMode,
         VideoHitResult,
         VisitInfo,
         VisitType,

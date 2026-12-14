@@ -20,8 +20,8 @@
 package eu.weblibre.flutter_mozilla_components.api
 
 import android.content.Context
-import android.os.StatFs
 import android.util.Log
+import eu.weblibre.flutter_mozilla_components.ext.availableBytes
 import eu.weblibre.flutter_mozilla_components.maintenance.MaintenanceParticipantHandler
 import eu.weblibre.flutter_mozilla_components.maintenance.ProfileExternalStorageParticipant
 import eu.weblibre.flutter_mozilla_components.maintenance.ProfileJobsParticipant
@@ -286,12 +286,9 @@ class GeckoProfileApiImpl(private val applicationContext: Context) : GeckoProfil
         }
     }
 
-    override fun getAvailableBytes(path: String): Long? = runCatching {
-        // StatFs answers for the filesystem the path lives on, which is what the
-        // preflight needs: the staged copy and the archive both land there.
-        val stat = StatFs(path)
-        stat.availableBlocksLong * stat.blockSizeLong
-    }.getOrNull()
+    // Answers for the filesystem the path lives on, which is what the
+    // preflight needs: the staged copy and the archive both land there.
+    override fun getAvailableBytes(path: String): Long? = File(path).availableBytes()
 
     /**
      * Opens the directory read-only and syncs its descriptor.

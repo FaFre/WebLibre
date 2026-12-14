@@ -28,4 +28,96 @@
         <item quantity="other">Повторите попытку через %d минуты.</item>
     </plurals>
 
+    <!-- Image upload review: shown before a website receives images picked for upload. -->
+    <string name="weblibre_upload_review_title">Проверка перед загрузкой</string>
+    <string name="weblibre_upload_review_intro">Выбранные изображения содержат скрытые сведения, которые сайт получит вместе с ними.</string>
+    <string name="weblibre_upload_review_intro_unchecked">Некоторые файлы не удалось проверить на скрытые сведения.</string>
+    <string name="weblibre_upload_review_preparing">Подготовка загрузки…</string>
+    <string name="weblibre_upload_review_remove">Удалить метаданные и продолжить</string>
+    <string name="weblibre_upload_review_use_originals">Использовать оригиналы</string>
+    <string name="weblibre_upload_review_no_space">Недостаточно свободного места в хранилище для подготовки этой загрузки.</string>
+    <string name="weblibre_upload_review_not_prepared">Не удалось подготовить эту загрузку.</string>
+    <string name="weblibre_upload_review_removal_renamed">При удалении метаданных будет отправлен как %1$s</string>
+    <string name="weblibre_upload_review_preview">Предпросмотр: %1$s</string>
+    <string name="weblibre_upload_review_state_non_image">Не изображение: отправляется без изменений</string>
+    <string name="weblibre_upload_review_state_clean">Скрытые сведения не найдены</string>
+    <string name="weblibre_upload_review_state_unsupported">Этот формат изображений пока нельзя проверить.</string>
+    <string name="weblibre_upload_review_state_unreadable">Не удалось прочитать этот файл.</string>
+    <string name="weblibre_upload_review_state_malformed">Изображение повреждено. Список может быть неполным.</string>
+    <string name="weblibre_upload_review_state_too_large">Слишком большой для проверки (%1$s).</string>
+    <string name="weblibre_upload_review_state_clean_failed">Не удалось надёжно удалить скрытые сведения.</string>
+    <string name="weblibre_upload_review_left_out">Не будет отправлен при удалении метаданных</string>
+    <string name="weblibre_upload_review_originals_renamed">При использовании оригиналов будет отправлен как %1$s</string>
+    <string name="weblibre_upload_review_originals_left_out">Не будет отправлен при использовании оригиналов</string>
+    <string name="weblibre_upload_review_left_out_always">Не будет отправлен в любом случае</string>
+    <string name="weblibre_upload_review_group_location">Местоположение</string>
+    <string name="weblibre_upload_review_group_time">Время</string>
+    <string name="weblibre_upload_review_group_device">Устройство</string>
+    <string name="weblibre_upload_review_group_identifiers">Идентификаторы</string>
+    <string name="weblibre_upload_review_group_other">Прочее</string>
+    <string name="weblibre_upload_review_coordinates">Координаты: %1$s, %2$s</string>
+    <string name="weblibre_upload_review_location_blanked">Стёрто Android: в файле нет координат</string>
+    <string name="weblibre_upload_review_latitude">Широта: %1$s</string>
+    <string name="weblibre_upload_review_longitude">Долгота: %1$s</string>
+    <string name="weblibre_upload_review_altitude">Высота: %1$s м</string>
+    <string name="weblibre_upload_review_time_original">Снято: %1$s</string>
+    <string name="weblibre_upload_review_time_digitized">Оцифровано: %1$s</string>
+    <string name="weblibre_upload_review_time_modified">Изменено: %1$s</string>
+    <string name="weblibre_upload_review_time_gps">Время GPS (UTC): %1$s</string>
+    <string name="weblibre_upload_review_time_with_offset">%1$s (UTC%2$s)</string>
+    <string name="weblibre_upload_review_make">Производитель камеры: %1$s</string>
+    <string name="weblibre_upload_review_model">Модель камеры: %1$s</string>
+    <string name="weblibre_upload_review_lens_make">Производитель объектива: %1$s</string>
+    <string name="weblibre_upload_review_lens_model">Модель объектива: %1$s</string>
+    <string name="weblibre_upload_review_software">Программа: %1$s</string>
+    <string name="weblibre_upload_review_body_serial">Серийный номер камеры: %1$s</string>
+    <string name="weblibre_upload_review_lens_serial">Серийный номер объектива: %1$s</string>
+    <string name="weblibre_upload_review_image_id">ID изображения: %1$s</string>
+    <string name="weblibre_upload_review_owner">Владелец: %1$s</string>
+    <string name="weblibre_upload_review_artist">Автор: %1$s</string>
+    <string name="weblibre_upload_review_copyright">Авторские права: %1$s</string>
+    <string name="weblibre_upload_review_preview_exif">Встроенная миниатюра (может показывать фото до обрезки или редактирования)</string>
+    <string name="weblibre_upload_review_preview_jfif">Миниатюра в заголовке изображения</string>
+    <string name="weblibre_upload_review_preview_jfxx">Миниатюра в расширении заголовка</string>
+    <string name="weblibre_upload_review_preview_mpf">Другие изображения, сохранённые после фото</string>
+    <string name="weblibre_upload_review_xmp">Метаданные XMP</string>
+    <string name="weblibre_upload_review_extended_xmp">Расширенные метаданные XMP</string>
+    <string name="weblibre_upload_review_iptc">Данные IPTC или Photoshop</string>
+    <string name="weblibre_upload_review_comment">Комментарий</string>
+    <string name="weblibre_upload_review_content_credentials">Учётные данные контента (C2PA)</string>
+    <string name="weblibre_upload_review_gain_map">HDR-карта усиления: при удалении фото сохранится, но потеряет дополнительную HDR-яркость</string>
+    <string name="weblibre_upload_review_appended_data">Данные после изображения, например видео живого фото</string>
+    <string name="weblibre_upload_review_png_time">Время последнего изменения</string>
+    <string name="weblibre_upload_review_other_metadata">Прочие метаданные</string>
+    <string name="weblibre_upload_review_png_text">Текстовое поле «%1$s»</string>
+    <plurals name="weblibre_upload_review_remove_leaving_out">
+        <item quantity="one">Удалить метаданные и продолжить без %d файла</item>
+        <item quantity="few">Удалить метаданные и продолжить без %d файлов</item>
+        <item quantity="many">Удалить метаданные и продолжить без %d файлов</item>
+        <item quantity="other">Удалить метаданные и продолжить без %d файла</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_other_exif">
+        <item quantity="one">Ещё %d поле EXIF</item>
+        <item quantity="few">Ещё %d поля EXIF</item>
+        <item quantity="many">Ещё %d полей EXIF</item>
+        <item quantity="other">Ещё %d поля EXIF</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_removed_automatically">
+        <item quantity="one">Метаданные удалены из %d изображения</item>
+        <item quantity="few">Метаданные удалены из %d изображений</item>
+        <item quantity="many">Метаданные удалены из %d изображений</item>
+        <item quantity="other">Метаданные удалены из %d изображения</item>
+    </plurals>
+    <string name="weblibre_upload_review_exif_field">%1$s: %2$s</string>
+    <string name="weblibre_upload_review_exif_unknown_tag">Неизвестный тег %1$s</string>
+    <string name="weblibre_upload_review_exif_unreferenced">Данные, на которые не ссылается ни одно поле</string>
+    <string name="weblibre_upload_review_not_listed">Остальное не показано</string>
+    <string name="weblibre_upload_review_show_fields">Показать поля</string>
+    <string name="weblibre_upload_review_hide_fields">Скрыть поля</string>
+    <plurals name="weblibre_upload_review_exif_bytes">
+        <item quantity="one">%s байт</item>
+        <item quantity="few">%s байта</item>
+        <item quantity="many">%s байт</item>
+        <item quantity="other">%s байта</item>
+    </plurals>
 </resources>

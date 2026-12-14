@@ -207,6 +207,26 @@ class EngineSettingsReplicationService
       },
     );
 
+    // Native code stores it per profile, so a Custom Tab or web app started
+    // before Dart reads the last value; pushed on every start, since a
+    // profile that has not committed yet drops the write.
+    ref.listen(
+      fireImmediately: true,
+      generalSettingsWithDefaultsProvider.select(
+        (settings) => settings.uploadMetadataReview,
+      ),
+      (previous, next) async {
+        await _service.setUploadMetadataReviewMode(next);
+      },
+      onError: (error, stackTrace) {
+        logger.e(
+          'Error listening to uploadMetadataReview',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      },
+    );
+
     ref.listen(
       fireImmediately: true,
       generalSettingsWithDefaultsProvider.select(

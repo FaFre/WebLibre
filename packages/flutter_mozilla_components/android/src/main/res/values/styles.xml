@@ -7,4 +7,10 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowAnimationStyle">@android:style/Animation</item>
     </style>
+
+    <!-- A file's preview in the upload review: the 12dp corners of its tile. -->
+    <style name="WebLibre.UploadReview.PreviewShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
 </resources>

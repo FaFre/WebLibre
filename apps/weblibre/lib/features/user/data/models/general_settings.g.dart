@@ -143,6 +143,10 @@ abstract class _$GeneralSettingsCWProxy {
 
   GeneralSettings useExternalDownloadManager(bool useExternalDownloadManager);
 
+  GeneralSettings uploadMetadataReview(
+    UploadMetadataReviewMode uploadMetadataReview,
+  );
+
   GeneralSettings downloadDirectoryUri(String? downloadDirectoryUri);
 
   GeneralSettings doubleBackCloseTab(bool doubleBackCloseTab);
@@ -331,6 +335,7 @@ abstract class _$GeneralSettingsCWProxy {
     bool pullToRefreshEnabled,
     double pullToRefreshTriggerDistance,
     bool useExternalDownloadManager,
+    UploadMetadataReviewMode uploadMetadataReview,
     String? downloadDirectoryUri,
     bool doubleBackCloseTab,
     Duration unassignedTabsAutoCleanInterval,
@@ -633,6 +638,11 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
       call(useExternalDownloadManager: useExternalDownloadManager);
 
   @override
+  GeneralSettings uploadMetadataReview(
+    UploadMetadataReviewMode uploadMetadataReview,
+  ) => call(uploadMetadataReview: uploadMetadataReview);
+
+  @override
   GeneralSettings downloadDirectoryUri(String? downloadDirectoryUri) =>
       call(downloadDirectoryUri: downloadDirectoryUri);
 
@@ -913,6 +923,7 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
     Object? pullToRefreshEnabled = const $CopyWithPlaceholder(),
     Object? pullToRefreshTriggerDistance = const $CopyWithPlaceholder(),
     Object? useExternalDownloadManager = const $CopyWithPlaceholder(),
+    Object? uploadMetadataReview = const $CopyWithPlaceholder(),
     Object? downloadDirectoryUri = const $CopyWithPlaceholder(),
     Object? doubleBackCloseTab = const $CopyWithPlaceholder(),
     Object? unassignedTabsAutoCleanInterval = const $CopyWithPlaceholder(),
@@ -1290,6 +1301,12 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
           ? _value.useExternalDownloadManager
           // ignore: cast_nullable_to_non_nullable
           : useExternalDownloadManager as bool,
+      uploadMetadataReview:
+          uploadMetadataReview == const $CopyWithPlaceholder() ||
+              uploadMetadataReview == null
+          ? _value.uploadMetadataReview
+          // ignore: cast_nullable_to_non_nullable
+          : uploadMetadataReview as UploadMetadataReviewMode,
       downloadDirectoryUri: downloadDirectoryUri == const $CopyWithPlaceholder()
           ? _value.downloadDirectoryUri
           // ignore: cast_nullable_to_non_nullable
@@ -1713,6 +1730,11 @@ GeneralSettings _$GeneralSettingsFromJson(
   pullToRefreshTriggerDistance: (json['pullToRefreshTriggerDistance'] as num?)
       ?.toDouble(),
   useExternalDownloadManager: json['useExternalDownloadManager'] as bool?,
+  uploadMetadataReview: $enumDecodeNullable(
+    _$UploadMetadataReviewModeEnumMap,
+    json['uploadMetadataReview'],
+    unknownValue: UploadMetadataReviewMode.ask,
+  ),
   downloadDirectoryUri: json['downloadDirectoryUri'] as String?,
   doubleBackCloseTab: json['doubleBackCloseTab'] as bool?,
   unassignedTabsAutoCleanInterval:
@@ -1874,6 +1896,8 @@ Map<String, dynamic> _$GeneralSettingsToJson(
   'pullToRefreshEnabled': instance.pullToRefreshEnabled,
   'pullToRefreshTriggerDistance': instance.pullToRefreshTriggerDistance,
   'useExternalDownloadManager': instance.useExternalDownloadManager,
+  'uploadMetadataReview':
+      _$UploadMetadataReviewModeEnumMap[instance.uploadMetadataReview]!,
   'downloadDirectoryUri': instance.downloadDirectoryUri,
   'doubleBackCloseTab': instance.doubleBackCloseTab,
   'unassignedTabsAutoCleanInterval':
@@ -2054,6 +2078,12 @@ const _$QuickTabSwitcherPlacementEnumMap = {
   QuickTabSwitcherPlacement.aboveAddressBar: 'aboveAddressBar',
   QuickTabSwitcherPlacement.belowAddressBar: 'belowAddressBar',
   QuickTabSwitcherPlacement.belowContextualBar: 'belowContextualBar',
+};
+
+const _$UploadMetadataReviewModeEnumMap = {
+  UploadMetadataReviewMode.ask: 'ask',
+  UploadMetadataReviewMode.removeAutomatically: 'removeAutomatically',
+  UploadMetadataReviewMode.off: 'off',
 };
 
 const _$TabChipCloseButtonModeEnumMap = {

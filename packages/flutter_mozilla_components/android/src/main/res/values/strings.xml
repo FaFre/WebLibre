@@ -116,4 +116,162 @@
     <string name="weblibre_frozen_window_open">Open WebLibre to resume</string>
     <!-- Notice in a custom tab window another app opened, when WebLibre did not load a page there because the site is assigned to one of the user's containers. %1$s is the site's host name, such as example.com. Its button ("Open in browser") opens the page's address in WebLibre as a new page; a form the page was sending is not sent again. Keep it short: the notice has two lines in a narrow window. -->
     <string name="weblibre_blocked_navigation_notice">%1$s can\'t open in this window</string>
+
+    <!-- Image upload review: shown before a website receives images picked for upload. -->
+    <!-- Title of the review shown before a website receives images the user picked for upload, when they carry hidden details (metadata) such as where and when a photo was taken, or can't be checked. -->
+    <string name="weblibre_upload_review_title">Review before uploading</string>
+    <!-- Under the title when at least one image carries metadata. -->
+    <string name="weblibre_upload_review_intro">The selected images contain hidden details the website would receive with them.</string>
+    <!-- Under the title when no image carries metadata, but some files could not be checked. -->
+    <string name="weblibre_upload_review_intro_unchecked">Some files could not be checked for hidden details.</string>
+    <!-- Shown while the picked files are copied and checked, and while the chosen files are put in place. -->
+    <string name="weblibre_upload_review_preparing">Preparing upload…</string>
+    <!-- Main button: removes the metadata from the images that can be cleaned, then sends every file that can be sent. -->
+    <string name="weblibre_upload_review_remove">Remove metadata and continue</string>
+    <!-- Button: sends every file exactly as selected, metadata included. -->
+    <string name="weblibre_upload_review_use_originals">Use originals</string>
+    <!-- Only Cancel is left: there was not enough free storage to copy the picked files. -->
+    <string name="weblibre_upload_review_no_space">There is not enough free storage to prepare this upload.</string>
+    <!-- Only Cancel is left: the files could not be prepared or handed to the website. -->
+    <string name="weblibre_upload_review_not_prepared">This upload could not be prepared.</string>
+    <!-- Under a file that "Remove metadata and continue" sends under another name (cleaned images get a neutral one). %1$s is the name it gets. -->
+    <string name="weblibre_upload_review_removal_renamed">Sent as %1$s if metadata is removed</string>
+    <!-- Description of a file's preview picture for screen readers. %1$s is the file name. -->
+    <string name="weblibre_upload_review_preview">Preview of %1$s</string>
+    <!-- Under a file that is not an image. -->
+    <string name="weblibre_upload_review_state_non_image">Not an image: sent unchanged</string>
+    <!-- Under an image in which nothing private was found. -->
+    <string name="weblibre_upload_review_state_clean">No hidden details found</string>
+    <!-- Under an image in a format (such as HEIC or WebP) that can carry metadata but can't be checked yet. -->
+    <string name="weblibre_upload_review_state_unsupported">This image format can\'t be checked yet.</string>
+    <!-- Under a file that could not be read. -->
+    <string name="weblibre_upload_review_state_unreadable">This file could not be read.</string>
+    <!-- Under a damaged image; what was found before the damage is still listed. -->
+    <string name="weblibre_upload_review_state_malformed">This image is damaged. What is listed may be incomplete.</string>
+    <!-- Under an image too large to check. %1$s is its size, such as 240 MB. -->
+    <string name="weblibre_upload_review_state_too_large">Too large to check (%1$s).</string>
+    <!-- Under an image whose metadata could not be removed with certainty. -->
+    <string name="weblibre_upload_review_state_clean_failed">The hidden details could not be removed safely.</string>
+    <!-- Under a file that "Remove metadata and continue" would not send. -->
+    <string name="weblibre_upload_review_left_out">Left out if metadata is removed</string>
+    <!-- Under a file that "Use originals" would send under another name, because the selection holds another file of the same name. %1$s is the name it gets. -->
+    <string name="weblibre_upload_review_originals_renamed">Sent as %1$s if originals are used</string>
+    <!-- Under a file that "Use originals" would not send, because it could not be read. -->
+    <string name="weblibre_upload_review_originals_left_out">Left out if originals are used</string>
+    <!-- Under a file that neither "Remove metadata and continue" nor "Use originals" would send. -->
+    <string name="weblibre_upload_review_left_out_always">Left out either way</string>
+    <!-- Heading of the rows about where a photo was taken. -->
+    <string name="weblibre_upload_review_group_location">Location</string>
+    <!-- Heading of the rows about when a photo was taken or changed. -->
+    <string name="weblibre_upload_review_group_time">Time</string>
+    <!-- Heading of the rows about the camera, lens and software. -->
+    <string name="weblibre_upload_review_group_device">Device</string>
+    <!-- Heading of the rows that identify the camera, the image or a person (serial numbers, owner). -->
+    <string name="weblibre_upload_review_group_identifiers">Identifiers</string>
+    <!-- Heading of the remaining rows. -->
+    <string name="weblibre_upload_review_group_other">Other</string>
+    <!-- GPS position stored in a photo. %1$s is the latitude, %2$s the longitude, in decimal degrees (negative: south or west). -->
+    <string name="weblibre_upload_review_coordinates">Coordinates: %1$s, %2$s</string>
+    <!-- Under Location, when the photo's GPS fields hold only zeros: Android blanked them before the browser received the file (it does so for apps without access to photo locations). -->
+    <string name="weblibre_upload_review_location_blanked">Blanked by Android: the file holds no coordinates</string>
+    <!-- %1$s is a latitude in decimal degrees (negative: south). -->
+    <string name="weblibre_upload_review_latitude">Latitude: %1$s</string>
+    <!-- %1$s is a longitude in decimal degrees (negative: west). -->
+    <string name="weblibre_upload_review_longitude">Longitude: %1$s</string>
+    <!-- %1$s is a number of meters, negative below sea level. -->
+    <string name="weblibre_upload_review_altitude">Altitude: %1$s m</string>
+    <!-- When the photo was taken. %1$s is a date and time. -->
+    <string name="weblibre_upload_review_time_original">Taken: %1$s</string>
+    <!-- When the photo was digitized. %1$s is a date and time. -->
+    <string name="weblibre_upload_review_time_digitized">Digitized: %1$s</string>
+    <!-- When the file was last changed. %1$s is a date and time. -->
+    <string name="weblibre_upload_review_time_modified">Modified: %1$s</string>
+    <!-- The time the GPS receiver recorded, in UTC. %1$s is a date and time. -->
+    <string name="weblibre_upload_review_time_gps">GPS time (UTC): %1$s</string>
+    <!-- A date and time with the time zone offset stored with it. %1$s is the date and time, %2$s the offset, such as +01:00. -->
+    <string name="weblibre_upload_review_time_with_offset">%1$s (UTC%2$s)</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_make">Camera maker: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_model">Camera model: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_lens_make">Lens maker: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_lens_model">Lens model: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_software">Software: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_body_serial">Camera serial number: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_lens_serial">Lens serial number: %1$s</string>
+    <!-- A unique ID of the image. %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_image_id">Image ID: %1$s</string>
+    <!-- The camera owner's name. %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_owner">Owner: %1$s</string>
+    <!-- The photographer's name. %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_artist">Artist: %1$s</string>
+    <!-- %1$s is the value stored in the image. -->
+    <string name="weblibre_upload_review_copyright">Copyright: %1$s</string>
+    <!-- A small preview picture stored inside the photo; it is not updated when the photo is cropped. -->
+    <string name="weblibre_upload_review_preview_exif">Embedded thumbnail (it may show the photo before it was cropped or edited)</string>
+    <!-- A small preview picture stored in the JPEG header. -->
+    <string name="weblibre_upload_review_preview_jfif">Thumbnail in the image header</string>
+    <!-- A small preview picture stored in an extension of the JPEG header. -->
+    <string name="weblibre_upload_review_preview_jfxx">Thumbnail in a header extension</string>
+    <!-- Further pictures stored after the photo in the same file. -->
+    <string name="weblibre_upload_review_preview_mpf">Further images stored after the photo</string>
+    <!-- A kind of metadata, shown by name only. -->
+    <string name="weblibre_upload_review_xmp">XMP metadata</string>
+    <!-- A kind of metadata, shown by name only. -->
+    <string name="weblibre_upload_review_extended_xmp">Extended XMP metadata</string>
+    <!-- A kind of metadata, shown by name only. -->
+    <string name="weblibre_upload_review_iptc">IPTC or Photoshop data</string>
+    <!-- A comment stored in the image. -->
+    <string name="weblibre_upload_review_comment">Comment</string>
+    <!-- C2PA Content Credentials: signed information about how the image was made. -->
+    <string name="weblibre_upload_review_content_credentials">Content Credentials (C2PA)</string>
+    <!-- An Ultra HDR gain map, which makes the photo brighter on HDR screens. -->
+    <string name="weblibre_upload_review_gain_map">HDR gain map: removing it keeps the photo but loses its extra HDR brightness</string>
+    <!-- Data stored after the end of the image. -->
+    <string name="weblibre_upload_review_appended_data">Data after the image, such as a motion photo\'s video</string>
+    <!-- The time a PNG image says it was last changed. -->
+    <string name="weblibre_upload_review_png_time">Last-modified time</string>
+    <!-- Metadata of another kind, shown by name only. -->
+    <string name="weblibre_upload_review_other_metadata">Other metadata</string>
+    <!-- A text field stored in a PNG image. %1$s is its name, such as parameters, under which image generators store their prompt. -->
+    <string name="weblibre_upload_review_png_text">Text field “%1$s”</string>
+    <!-- The main button when some files can't be cleaned and won't be sent. %d is how many. -->
+    <plurals name="weblibre_upload_review_remove_leaving_out">
+        <item quantity="one">Remove metadata and continue without %d file</item>
+        <item quantity="other">Remove metadata and continue without %d files</item>
+    </plurals>
+    <!-- EXIF fields that are removed but can't be shown. %d is how many. -->
+    <plurals name="weblibre_upload_review_other_exif">
+        <item quantity="one">%d other EXIF field</item>
+        <item quantity="other">%d other EXIF fields</item>
+    </plurals>
+    <!-- Shown briefly after "Remove automatically" removed metadata without asking. %d is how many images. -->
+    <plurals name="weblibre_upload_review_removed_automatically">
+        <item quantity="one">Metadata removed from %d image</item>
+        <item quantity="other">Metadata removed from %d images</item>
+    </plurals>
+    <!-- Read by screen readers for one EXIF field in the list under "N other EXIF fields", which shows the name and the value in two columns. %1$s is the field's technical name from the EXIF standard (ExposureTime, MakerNote), not translated; %2$s its value as stored. -->
+    <string name="weblibre_upload_review_exif_field">%1$s: %2$s</string>
+    <!-- Name of an EXIF field the standards don't define. %1$s is its number in hexadecimal, such as 0xABCD. -->
+    <string name="weblibre_upload_review_exif_unknown_tag">Unknown tag %1$s</string>
+    <!-- In the list of other EXIF fields: data inside the EXIF block that no field refers to. It is removed too. -->
+    <string name="weblibre_upload_review_exif_unreferenced">Data no field points to</string>
+    <!-- The last line of a list cut short: the image holds more of this kind of metadata than the review lists, as only a crafted file does. All of it is removed too. -->
+    <string name="weblibre_upload_review_not_listed">More not listed</string>
+    <!-- Accessibility action on the Other group's row with "N other EXIF fields": opens the list of those fields. -->
+    <string name="weblibre_upload_review_show_fields">Show fields</string>
+    <!-- Accessibility action on the Other group's row with "N other EXIF fields": closes the list of those fields. -->
+    <string name="weblibre_upload_review_hide_fields">Hide fields</string>
+    <!-- The value of an EXIF field that holds binary data, such as a maker note: its size. %s is the number of bytes, already formatted. -->
+    <plurals name="weblibre_upload_review_exif_bytes">
+        <item quantity="one">%s byte</item>
+        <item quantity="other">%s bytes</item>
+    </plurals>
+    <!-- The value column of an EXIF field that holds nothing. -->
+    <string name="weblibre_upload_review_exif_empty" translatable="false">—</string>
 </resources>

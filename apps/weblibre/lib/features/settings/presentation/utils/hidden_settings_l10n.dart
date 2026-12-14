@@ -27,6 +27,8 @@ extension HiddenSettingL10n on HiddenSetting {
     final l10n = AppLocalizations.of(context);
     return switch (this) {
       HiddenSetting.httpsOnly => l10n.settings_httpsOnlyModeTitle,
+      HiddenSetting.uploadMetadataReview =>
+        l10n.settings_uploadMetadataReviewTitle,
       HiddenSetting.globalPrivacyControl =>
         l10n.settings_globalPrivacyControlTitle,
       HiddenSetting.queryParameterStripping =>

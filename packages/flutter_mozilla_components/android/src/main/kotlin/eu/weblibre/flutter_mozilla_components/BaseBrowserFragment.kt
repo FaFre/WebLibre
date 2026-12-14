@@ -39,6 +39,7 @@ import eu.weblibre.flutter_mozilla_components.feature.KeyboardVisibilityFeature
 import eu.weblibre.flutter_mozilla_components.feature.PaneThumbnailsFeature
 import eu.weblibre.flutter_mozilla_components.feature.SplitAwareWindowFeature
 import eu.weblibre.flutter_mozilla_components.feature.PromptSheet
+import eu.weblibre.flutter_mozilla_components.feature.uploadreview.UploadReviewFeature
 import eu.weblibre.flutter_mozilla_components.feature.ReadabilityExtractFeature
 import eu.weblibre.flutter_mozilla_components.integration.ReaderViewIntegration
 import eu.weblibre.flutter_mozilla_components.pigeons.PullToRefreshSettings
@@ -98,6 +99,7 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
     private val shareResourceFeature = ViewBoundFeatureWrapper<ShareResourceFeature>()
     private val copyDownloadFeature = ViewBoundFeatureWrapper<CopyDownloadFeature>()
     private val downloadsFeature = ViewBoundFeatureWrapper<DownloadsFeature>()
+    private val uploadReviewFeature = ViewBoundFeatureWrapper<UploadReviewFeature>()
     // Native prompt for Custom Tab sessions with no Flutter engine.
     private val nativeAppLinkPromptFeature = ViewBoundFeatureWrapper<NativeAppLinkPromptFeature>()
     private val promptFeature = ViewBoundFeatureWrapper<PromptFeature>()
@@ -508,6 +510,20 @@ abstract class BaseBrowserFragment : Fragment(), UserInteractionHandler, Activit
                         gravity = Gravity.BOTTOM,
                         shouldWidthMatchParent = true,
                     ),
+                ),
+                owner = this,
+                view = view,
+            )
+
+            // The review of chosen images, for the tab this window displays.
+            uploadReviewFeature.set(
+                feature = UploadReviewFeature(
+                    store = components.core.store,
+                    reviews = components.core.uploadReviews,
+                    fragmentManager = childFragmentManager,
+                    customTabId = sessionId,
+                    // The CoordinatorLayout the auto mode's confirmation anchors to.
+                    rootView = view,
                 ),
                 owner = this,
                 view = view,

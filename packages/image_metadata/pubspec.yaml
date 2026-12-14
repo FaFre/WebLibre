@@ -1,0 +1,26 @@
+name: image_metadata
+description: "Reads and removes private metadata from JPEG and PNG files, natively. No Dart API."
+version: 0.0.1
+publish_to: 'none'
+resolution: workspace
+
+environment:
+  sdk: ^3.8.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  lint: ^2.14.0
+
+flutter:
+  # A plugin only so that Flutter's Gradle plugin wires the Android library
+  # into the plugins that depend on it (flutter_mozilla_components). The
+  # plugin class does nothing.
+  plugin:
+    platforms:
+      android:
+        package: eu.weblibre.image_metadata
+        pluginClass: ImageMetadataPlugin

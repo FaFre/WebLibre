@@ -4,12 +4,14 @@
 
 package eu.weblibre.flutter_mozilla_components.addons
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import eu.weblibre.flutter_mozilla_components.DownloadLocationPreference
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.feature.DownloadAppChooser
+import eu.weblibre.flutter_mozilla_components.feature.uploadreview.UploadReviewFeature
 import eu.weblibre.flutter_mozilla_components.services.DownloadService
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.CustomTabListAction
@@ -38,6 +40,7 @@ import mozilla.components.support.utils.DefaultDownloadFileUtils
 abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, UserInteractionHandler {
     private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
     private val downloadsFeature = ViewBoundFeatureWrapper<DownloadsFeature>()
+    private val uploadReviewFeature = ViewBoundFeatureWrapper<UploadReviewFeature>()
 
     protected val components by lazy {
         requireNotNull(GlobalComponents.components) { "Components not initialized" }
@@ -45,6 +48,9 @@ abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, User
 
     protected var session: SessionState? = null
     protected var engineSession: EngineSession? = null
+
+    /** Registered on [engineSession] from [initializeSession] until [onDestroyView]. */
+    private var navigation: AddonSessionNavigation? = null
     private var canGoBack: Boolean = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -61,6 +67,19 @@ abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, User
                         @Suppress("DEPRECATION")
                         requestPermissions(permissions, REQUEST_CODE_PROMPT_PERMISSIONS)
                     },
+                ),
+                owner = this,
+                view = view,
+            )
+
+            // An add-on's file input gets the same review as a page's.
+            uploadReviewFeature.set(
+                feature = UploadReviewFeature(
+                    store = components.core.store,
+                    reviews = components.core.uploadReviews,
+                    fragmentManager = childFragmentManager,
+                    customTabId = it.id,
+                    rootView = view,
                 ),
                 owner = this,
                 view = view,
@@ -117,6 +136,8 @@ abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, User
     }
 
     override fun onDestroyView() {
+        navigation?.let { engineSession?.unregister(it) }
+        navigation = null
         engineSession?.close()
         session?.let {
             components.core.store.dispatch(CustomTabListAction.RemoveCustomTabAction(it.id))
@@ -128,6 +149,20 @@ abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, User
         session?.let { session ->
             components.core.store.dispatch(
                 ContentAction.UpdatePromptRequestAction(session.id, promptRequest),
+            )
+        }
+    }
+
+    /**
+     * Gecko dismissed a prompt itself, for example because the page went away.
+     * This session has no `EngineObserver` (it is added to the store already
+     * linked), so this is what removes the prompt from the store, as
+     * `EngineObserver.onPromptDismissed` does for a tab.
+     */
+    override fun onPromptDismissed(promptRequest: PromptRequest) {
+        session?.let { session ->
+            components.core.store.dispatch(
+                ContentAction.ConsumePromptRequestAction(session.id, promptRequest),
             )
         }
     }
@@ -191,6 +226,7 @@ abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, User
     }
 
     protected fun initializeSession(fromEngineSession: EngineSession? = null) {
+        navigation?.let { previous -> engineSession?.unregister(previous) }
         engineSession = fromEngineSession ?: components.core.engine.createSession()
         session = createCustomTab(
             url = "",
@@ -199,6 +235,23 @@ abstract class AddonPopupBaseFragment : Fragment(), EngineSession.Observer, User
         components.core.store.dispatch(
             CustomTabListAction.AddCustomTabAction(session as CustomTabSessionState)
         )
+        // For the session's whole life, unlike this fragment's own registration
+        // (onStart to onStop); see AddonSessionNavigation.
+        navigation = AddonSessionNavigation(components.core.store, requireNotNull(session).id).also {
+            engineSession?.register(it)
+        }
+    }
+
+    /**
+     * The file chooser and camera are started through this fragment
+     * (`PromptFeature(fragment = this)`), so their results come back here and
+     * nowhere else: without this, a file input in an add-on popup or settings
+     * page never completes.
+     */
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    final override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (promptsFeature.onActivityResult(requestCode, data, resultCode)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     @Suppress("OVERRIDE_DEPRECATION")

@@ -7,6 +7,7 @@
 package eu.weblibre.flutter_mozilla_components.api
 
 import android.content.Context
+import eu.weblibre.flutter_mozilla_components.UploadMetadataPreference
 import eu.weblibre.flutter_mozilla_components.AppLocalePreference
 import eu.weblibre.flutter_mozilla_components.ColorSchemePreference
 import eu.weblibre.flutter_mozilla_components.DownloadManagerPreference
@@ -14,6 +15,7 @@ import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.feature.ReaderViewAppearanceFeature
 import eu.weblibre.flutter_mozilla_components.history.HistoryExclusions
 import eu.weblibre.flutter_mozilla_components.pigeons.BounceTrackingProtectionMode as PigeonBounceTrackingProtectionMode
+import eu.weblibre.flutter_mozilla_components.pigeons.UploadMetadataReviewMode
 import eu.weblibre.flutter_mozilla_components.pigeons.ColorScheme
 import eu.weblibre.flutter_mozilla_components.pigeons.CustomCookiePolicy
 import eu.weblibre.flutter_mozilla_components.pigeons.DohSettingsMode
@@ -423,6 +425,11 @@ class GeckoEngineSettingsApiImpl(
 
     override fun setAllowPrivateTabScreenshots(allow: Boolean) {
         GlobalComponents.allowPrivateTabScreenshots = allow
+    }
+
+    override fun setUploadMetadataReviewMode(mode: UploadMetadataReviewMode) {
+        val context = applicationContext ?: return
+        UploadMetadataPreference.write(context, mode)
     }
 
     override fun setUseExternalDownloadManager(enabled: Boolean) {

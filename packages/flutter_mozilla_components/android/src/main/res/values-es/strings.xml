@@ -24,4 +24,88 @@
         <item quantity="other">Vuelve a intentarlo en %d minutos.</item>
     </plurals>
 
+    <!-- Image upload review: shown before a website receives images picked for upload. -->
+    <string name="weblibre_upload_review_title">Revisar antes de subir</string>
+    <string name="weblibre_upload_review_intro">Las imágenes seleccionadas contienen datos ocultos que el sitio web recibiría con ellas.</string>
+    <string name="weblibre_upload_review_intro_unchecked">No se pudieron comprobar algunos archivos en busca de datos ocultos.</string>
+    <string name="weblibre_upload_review_preparing">Preparando la subida…</string>
+    <string name="weblibre_upload_review_remove">Quitar metadatos y continuar</string>
+    <string name="weblibre_upload_review_use_originals">Usar originales</string>
+    <string name="weblibre_upload_review_no_space">No hay suficiente almacenamiento libre para preparar esta subida.</string>
+    <string name="weblibre_upload_review_not_prepared">No se pudo preparar esta subida.</string>
+    <string name="weblibre_upload_review_removal_renamed">Se envía como %1$s si se quitan los metadatos</string>
+    <string name="weblibre_upload_review_preview">Vista previa de %1$s</string>
+    <string name="weblibre_upload_review_state_non_image">No es una imagen: se envía sin cambios</string>
+    <string name="weblibre_upload_review_state_clean">No se encontraron datos ocultos</string>
+    <string name="weblibre_upload_review_state_unsupported">Este formato de imagen aún no se puede comprobar.</string>
+    <string name="weblibre_upload_review_state_unreadable">No se pudo leer este archivo.</string>
+    <string name="weblibre_upload_review_state_malformed">Esta imagen está dañada. Puede que la lista esté incompleta.</string>
+    <string name="weblibre_upload_review_state_too_large">Demasiado grande para comprobarla (%1$s).</string>
+    <string name="weblibre_upload_review_state_clean_failed">No se pudieron quitar los datos ocultos de forma segura.</string>
+    <string name="weblibre_upload_review_left_out">Se omite si se quitan los metadatos</string>
+    <string name="weblibre_upload_review_originals_renamed">Se envía como %1$s si se usan los originales</string>
+    <string name="weblibre_upload_review_originals_left_out">Se omite si se usan los originales</string>
+    <string name="weblibre_upload_review_left_out_always">Se omite en ambos casos</string>
+    <string name="weblibre_upload_review_group_location">Ubicación</string>
+    <string name="weblibre_upload_review_group_time">Hora</string>
+    <string name="weblibre_upload_review_group_device">Dispositivo</string>
+    <string name="weblibre_upload_review_group_identifiers">Identificadores</string>
+    <string name="weblibre_upload_review_group_other">Otros</string>
+    <string name="weblibre_upload_review_coordinates">Coordenadas: %1$s, %2$s</string>
+    <string name="weblibre_upload_review_location_blanked">Borrada por Android: el archivo no contiene coordenadas</string>
+    <string name="weblibre_upload_review_latitude">Latitud: %1$s</string>
+    <string name="weblibre_upload_review_longitude">Longitud: %1$s</string>
+    <string name="weblibre_upload_review_altitude">Altitud: %1$s m</string>
+    <string name="weblibre_upload_review_time_original">Tomada: %1$s</string>
+    <string name="weblibre_upload_review_time_digitized">Digitalizada: %1$s</string>
+    <string name="weblibre_upload_review_time_modified">Modificada: %1$s</string>
+    <string name="weblibre_upload_review_time_gps">Hora GPS (UTC): %1$s</string>
+    <string name="weblibre_upload_review_time_with_offset">%1$s (UTC%2$s)</string>
+    <string name="weblibre_upload_review_make">Fabricante de la cámara: %1$s</string>
+    <string name="weblibre_upload_review_model">Modelo de la cámara: %1$s</string>
+    <string name="weblibre_upload_review_lens_make">Fabricante del objetivo: %1$s</string>
+    <string name="weblibre_upload_review_lens_model">Modelo del objetivo: %1$s</string>
+    <string name="weblibre_upload_review_software">Software: %1$s</string>
+    <string name="weblibre_upload_review_body_serial">Número de serie de la cámara: %1$s</string>
+    <string name="weblibre_upload_review_lens_serial">Número de serie del objetivo: %1$s</string>
+    <string name="weblibre_upload_review_image_id">ID de la imagen: %1$s</string>
+    <string name="weblibre_upload_review_owner">Propietario: %1$s</string>
+    <string name="weblibre_upload_review_artist">Autor: %1$s</string>
+    <string name="weblibre_upload_review_copyright">Copyright: %1$s</string>
+    <string name="weblibre_upload_review_preview_exif">Miniatura incrustada (puede mostrar la foto antes de recortarla o editarla)</string>
+    <string name="weblibre_upload_review_preview_jfif">Miniatura en la cabecera de la imagen</string>
+    <string name="weblibre_upload_review_preview_jfxx">Miniatura en una extensión de la cabecera</string>
+    <string name="weblibre_upload_review_preview_mpf">Otras imágenes guardadas tras la foto</string>
+    <string name="weblibre_upload_review_xmp">Metadatos XMP</string>
+    <string name="weblibre_upload_review_extended_xmp">Metadatos XMP extendidos</string>
+    <string name="weblibre_upload_review_iptc">Datos IPTC o de Photoshop</string>
+    <string name="weblibre_upload_review_comment">Comentario</string>
+    <string name="weblibre_upload_review_content_credentials">Credenciales de contenido (C2PA)</string>
+    <string name="weblibre_upload_review_gain_map">Mapa de ganancia HDR: al quitarlo se conserva la foto, pero se pierde el brillo HDR adicional</string>
+    <string name="weblibre_upload_review_appended_data">Datos tras la imagen, como el vídeo de una foto en movimiento</string>
+    <string name="weblibre_upload_review_png_time">Hora de la última modificación</string>
+    <string name="weblibre_upload_review_other_metadata">Otros metadatos</string>
+    <string name="weblibre_upload_review_png_text">Campo de texto «%1$s»</string>
+    <plurals name="weblibre_upload_review_remove_leaving_out">
+        <item quantity="one">Quitar metadatos y continuar sin %d archivo</item>
+        <item quantity="other">Quitar metadatos y continuar sin %d archivos</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_other_exif">
+        <item quantity="one">%d campo EXIF más</item>
+        <item quantity="other">%d campos EXIF más</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_removed_automatically">
+        <item quantity="one">Metadatos quitados de %d imagen</item>
+        <item quantity="other">Metadatos quitados de %d imágenes</item>
+    </plurals>
+    <string name="weblibre_upload_review_exif_field">%1$s: %2$s</string>
+    <string name="weblibre_upload_review_exif_unknown_tag">Etiqueta desconocida %1$s</string>
+    <string name="weblibre_upload_review_exif_unreferenced">Datos a los que no apunta ningún campo</string>
+    <string name="weblibre_upload_review_not_listed">Hay más sin listar</string>
+    <string name="weblibre_upload_review_show_fields">Mostrar campos</string>
+    <string name="weblibre_upload_review_hide_fields">Ocultar campos</string>
+    <plurals name="weblibre_upload_review_exif_bytes">
+        <item quantity="one">%s byte</item>
+        <item quantity="other">%s bytes</item>
+    </plurals>
 </resources>

@@ -22,4 +22,84 @@
         <item quantity="other">请在 %d 分钟后重试。</item>
     </plurals>
 
+    <!-- Image upload review: shown before a website receives images picked for upload. -->
+    <string name="weblibre_upload_review_title">上传前检查</string>
+    <string name="weblibre_upload_review_intro">所选图片包含隐藏信息，网站会随图片一起收到这些信息。</string>
+    <string name="weblibre_upload_review_intro_unchecked">部分文件无法检查是否含有隐藏信息。</string>
+    <string name="weblibre_upload_review_preparing">正在准备上传…</string>
+    <string name="weblibre_upload_review_remove">移除元数据并继续</string>
+    <string name="weblibre_upload_review_use_originals">使用原始文件</string>
+    <string name="weblibre_upload_review_no_space">可用存储空间不足，无法准备此次上传。</string>
+    <string name="weblibre_upload_review_not_prepared">无法准备此次上传。</string>
+    <string name="weblibre_upload_review_removal_renamed">移除元数据时以 %1$s 发送</string>
+    <string name="weblibre_upload_review_preview">%1$s 的预览</string>
+    <string name="weblibre_upload_review_state_non_image">不是图片：原样发送</string>
+    <string name="weblibre_upload_review_state_clean">未发现隐藏信息</string>
+    <string name="weblibre_upload_review_state_unsupported">暂时无法检查此图片格式。</string>
+    <string name="weblibre_upload_review_state_unreadable">无法读取此文件。</string>
+    <string name="weblibre_upload_review_state_malformed">此图片已损坏，列出的内容可能不完整。</string>
+    <string name="weblibre_upload_review_state_too_large">文件过大，无法检查（%1$s）。</string>
+    <string name="weblibre_upload_review_state_clean_failed">无法安全地移除隐藏信息。</string>
+    <string name="weblibre_upload_review_left_out">移除元数据时不会发送</string>
+    <string name="weblibre_upload_review_originals_renamed">使用原始文件时以 %1$s 发送</string>
+    <string name="weblibre_upload_review_originals_left_out">使用原始文件时不会发送</string>
+    <string name="weblibre_upload_review_left_out_always">两种方式下都不会发送</string>
+    <string name="weblibre_upload_review_group_location">位置</string>
+    <string name="weblibre_upload_review_group_time">时间</string>
+    <string name="weblibre_upload_review_group_device">设备</string>
+    <string name="weblibre_upload_review_group_identifiers">标识信息</string>
+    <string name="weblibre_upload_review_group_other">其他</string>
+    <string name="weblibre_upload_review_coordinates">坐标：%1$s, %2$s</string>
+    <string name="weblibre_upload_review_location_blanked">已被 Android 清除：文件中没有坐标</string>
+    <string name="weblibre_upload_review_latitude">纬度：%1$s</string>
+    <string name="weblibre_upload_review_longitude">经度：%1$s</string>
+    <string name="weblibre_upload_review_altitude">海拔：%1$s 米</string>
+    <string name="weblibre_upload_review_time_original">拍摄时间：%1$s</string>
+    <string name="weblibre_upload_review_time_digitized">数字化时间：%1$s</string>
+    <string name="weblibre_upload_review_time_modified">修改时间：%1$s</string>
+    <string name="weblibre_upload_review_time_gps">GPS 时间（UTC）：%1$s</string>
+    <string name="weblibre_upload_review_time_with_offset">%1$s（UTC%2$s）</string>
+    <string name="weblibre_upload_review_make">相机制造商：%1$s</string>
+    <string name="weblibre_upload_review_model">相机型号：%1$s</string>
+    <string name="weblibre_upload_review_lens_make">镜头制造商：%1$s</string>
+    <string name="weblibre_upload_review_lens_model">镜头型号：%1$s</string>
+    <string name="weblibre_upload_review_software">软件：%1$s</string>
+    <string name="weblibre_upload_review_body_serial">相机序列号：%1$s</string>
+    <string name="weblibre_upload_review_lens_serial">镜头序列号：%1$s</string>
+    <string name="weblibre_upload_review_image_id">图片 ID：%1$s</string>
+    <string name="weblibre_upload_review_owner">所有者：%1$s</string>
+    <string name="weblibre_upload_review_artist">作者：%1$s</string>
+    <string name="weblibre_upload_review_copyright">版权：%1$s</string>
+    <string name="weblibre_upload_review_preview_exif">嵌入的缩略图（可能显示裁剪或编辑前的照片）</string>
+    <string name="weblibre_upload_review_preview_jfif">图片头部中的缩略图</string>
+    <string name="weblibre_upload_review_preview_jfxx">头部扩展中的缩略图</string>
+    <string name="weblibre_upload_review_preview_mpf">照片之后存储的其他图片</string>
+    <string name="weblibre_upload_review_xmp">XMP 元数据</string>
+    <string name="weblibre_upload_review_extended_xmp">扩展 XMP 元数据</string>
+    <string name="weblibre_upload_review_iptc">IPTC 或 Photoshop 数据</string>
+    <string name="weblibre_upload_review_comment">注释</string>
+    <string name="weblibre_upload_review_content_credentials">内容凭据（C2PA）</string>
+    <string name="weblibre_upload_review_gain_map">HDR 增益图：移除后照片保留，但会失去额外的 HDR 亮度</string>
+    <string name="weblibre_upload_review_appended_data">图片之后的数据，例如动态照片的视频</string>
+    <string name="weblibre_upload_review_png_time">最后修改时间</string>
+    <string name="weblibre_upload_review_other_metadata">其他元数据</string>
+    <string name="weblibre_upload_review_png_text">文本字段“%1$s”</string>
+    <plurals name="weblibre_upload_review_remove_leaving_out">
+        <item quantity="other">移除元数据并继续（不包含 %d 个文件）</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_other_exif">
+        <item quantity="other">另外 %d 个 EXIF 字段</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_removed_automatically">
+        <item quantity="other">已从 %d 张图片中移除元数据</item>
+    </plurals>
+    <string name="weblibre_upload_review_exif_field">%1$s：%2$s</string>
+    <string name="weblibre_upload_review_exif_unknown_tag">未知标签 %1$s</string>
+    <string name="weblibre_upload_review_exif_unreferenced">没有字段指向的数据</string>
+    <string name="weblibre_upload_review_not_listed">更多内容未列出</string>
+    <string name="weblibre_upload_review_show_fields">显示字段</string>
+    <string name="weblibre_upload_review_hide_fields">隐藏字段</string>
+    <plurals name="weblibre_upload_review_exif_bytes">
+        <item quantity="other">%s 字节</item>
+    </plurals>
 </resources>

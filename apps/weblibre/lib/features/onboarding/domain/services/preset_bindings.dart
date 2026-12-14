@@ -148,6 +148,12 @@ final Map<FeatureId, PresetBinding> presetBindings = {
         _enabled(FeatureId.privacyHttpsOnly, token) &&
         EngineSettings.withDefaults().httpsOnlyMode == HttpsOnlyMode.enabled,
   ),
+  FeatureId.privacyUploadMetadataReview: CodeDefaultPresetBinding(
+    (token) =>
+        _enabled(FeatureId.privacyUploadMetadataReview, token) &&
+        GeneralSettings.withDefaults().uploadMetadataReview ==
+            UploadMetadataReviewMode.ask,
+  ),
   FeatureId.privacyGpc: CodeDefaultPresetBinding(
     (token) =>
         EngineSettings.withDefaults().globalPrivacyControlEnabled ==

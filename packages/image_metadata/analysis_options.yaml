@@ -1,0 +1,13 @@
+# Analysis options for image_metadata package
+# Includes root configuration from monorepo
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+include: ../../analysis_options.yaml

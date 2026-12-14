@@ -35,6 +35,7 @@ import 'package:weblibre/features/intent_gatekeeper/domain/services/package_labe
 import 'package:weblibre/features/settings/domain/hidden_settings.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/web_engine_hardening_group.dart';
+import 'package:weblibre/features/settings/presentation/utils/upload_metadata_review_mode_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/sections.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/features/user/data/models/engine_settings.dart';
@@ -165,6 +166,21 @@ List<SettingsSectionDefinition> privacySecuritySettingsSections(
           keywords: settingsKeywords(l10n.settings_indexDnsOverHttpsKeywords),
           opensScreen: true,
           child: const _DnsTile(),
+        ),
+      ],
+    ),
+    SettingsSectionDefinition(
+      title: l10n.settings_privacySectionUploadsTitle,
+      entries: [
+        SettingsEntryDefinition(
+          title: l10n.settings_uploadMetadataReviewTitle,
+          feature: FeatureId.privacyBasicSwitches,
+          subtitle: l10n.settings_indexUploadMetadataReviewSubtitle,
+          keywords: settingsKeywords(
+            l10n.settings_uploadMetadataReviewKeywords,
+          ),
+          hiddenSettings: const [HiddenSetting.uploadMetadataReview],
+          child: const _UploadMetadataReviewSection(),
         ),
       ],
     ),
@@ -829,6 +845,54 @@ class _HttpsOnlyModeSection extends HookConsumerWidget {
                     .save(
                       (currentSettings) =>
                           currentSettings.copyWith.httpsOnlyMode(value.first),
+                    );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UploadMetadataReviewSection extends HookConsumerWidget {
+  const _UploadMetadataReviewSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(
+      storedGeneralSettingsProvider.select((s) => s.uploadMetadataReview),
+    );
+    final l10n = AppLocalizations.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            title: Text(l10n.settings_uploadMetadataReviewTitle),
+            subtitle: Text(l10n.settings_uploadMetadataReviewDescription),
+            leading: const Icon(Icons.hide_image_outlined),
+            contentPadding: EdgeInsets.zero,
+          ),
+          Center(
+            child: SegmentedButton<UploadMetadataReviewMode>(
+              segments: [
+                for (final value in UploadMetadataReviewMode.values)
+                  ButtonSegment(
+                    value: value,
+                    label: Text(value.label(context)),
+                  ),
+              ],
+              selected: {mode},
+              onSelectionChanged: (value) async {
+                await ref
+                    .read(saveGeneralSettingsControllerProvider.notifier)
+                    .save(
+                      (currentSettings) => currentSettings.copyWith
+                          .uploadMetadataReview(value.first),
                     );
               },
             ),

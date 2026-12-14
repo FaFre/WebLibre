@@ -21,7 +21,7 @@ import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
-    show AppLinksMode;
+    show AppLinksMode, UploadMetadataReviewMode;
 import 'package:json_annotation/json_annotation.dart';
 import 'package:weblibre/core/design/window_size_class.dart';
 import 'package:weblibre/core/routing/routes.dart';
@@ -561,6 +561,13 @@ class GeneralSettings with FastEquatable {
   final double pullToRefreshTriggerDistance;
   final bool useExternalDownloadManager;
 
+  /// How images picked for upload are reviewed before a site receives them.
+  /// Replicated to native code, which stores it per profile. Defaults to
+  /// [UploadMetadataReviewMode.ask]; see [tabBarPosition] for why an unknown
+  /// value must not throw.
+  @JsonKey(unknownEnumValue: UploadMetadataReviewMode.ask)
+  final UploadMetadataReviewMode uploadMetadataReview;
+
   /// Where downloads are saved: a Storage Access Framework tree URI
   /// (`content://…`) the app holds a persisted write grant for, or null for the
   /// system's public Downloads folder.
@@ -789,6 +796,7 @@ class GeneralSettings with FastEquatable {
     required this.pullToRefreshEnabled,
     required this.pullToRefreshTriggerDistance,
     required this.useExternalDownloadManager,
+    required this.uploadMetadataReview,
     required this.downloadDirectoryUri,
     required this.doubleBackCloseTab,
     required this.unassignedTabsAutoCleanInterval,
@@ -897,6 +905,7 @@ class GeneralSettings with FastEquatable {
     bool? pullToRefreshEnabled,
     double? pullToRefreshTriggerDistance,
     bool? useExternalDownloadManager,
+    UploadMetadataReviewMode? uploadMetadataReview,
     this.downloadDirectoryUri,
     bool? doubleBackCloseTab,
     Duration? unassignedTabsAutoCleanInterval,
@@ -1022,6 +1031,8 @@ class GeneralSettings with FastEquatable {
        pullToRefreshTriggerDistance =
            pullToRefreshTriggerDistance ?? defaultPullToRefreshTriggerDistance,
        useExternalDownloadManager = useExternalDownloadManager ?? false,
+       uploadMetadataReview =
+           uploadMetadataReview ?? UploadMetadataReviewMode.ask,
        doubleBackCloseTab = doubleBackCloseTab ?? true,
        unassignedTabsAutoCleanInterval =
            unassignedTabsAutoCleanInterval ?? Duration.zero,
@@ -1151,6 +1162,11 @@ class GeneralSettings with FastEquatable {
     final defaults = GeneralSettings.withDefaults();
     var settings = this;
 
+    if (!isFeatureShown(FeatureId.privacyBasicSwitches)) {
+      settings = settings.copyWith(
+        uploadMetadataReview: defaults.uploadMetadataReview,
+      );
+    }
     if (!isFeatureShown(FeatureId.urlCleanerReviewAndReferral)) {
       settings = settings.copyWith(
         urlCleanerAutoApply: defaults.urlCleanerAutoApply,
@@ -1591,6 +1607,7 @@ class GeneralSettings with FastEquatable {
     pullToRefreshEnabled,
     pullToRefreshTriggerDistance,
     useExternalDownloadManager,
+    uploadMetadataReview,
     downloadDirectoryUri,
     doubleBackCloseTab,
     unassignedTabsAutoCleanInterval,

@@ -18640,6 +18640,54 @@ abstract class AppLocalizations {
   /// **'Private mode only'**
   String get settings_httpsOnlyModePrivateOnlyLabel;
 
+  /// Section heading on the privacy & security screen, for what happens to files picked for upload to a website.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads'**
+  String get settings_privacySectionUploadsTitle;
+
+  /// Title of the choice of what happens to hidden details in images (metadata such as where and when a photo was taken, and with which device) when the user picks them for upload to a website.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Metadata on Upload'**
+  String get settings_uploadMetadataReviewTitle;
+
+  /// Explanation under the Image Metadata on Upload title. Only JPEG and PNG images are checked; say that videos and other files stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks JPEG and PNG images for hidden details such as location before a website receives them. Videos and other files are not changed.'**
+  String get settings_uploadMetadataReviewDescription;
+
+  /// Summary of the Image Metadata on Upload setting, shown as a settings search result.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove hidden details such as location from images before uploading'**
+  String get settings_indexUploadMetadataReviewSubtitle;
+
+  /// Comma-separated search terms for this setting. Not displayed; include synonyms users might type.
+  ///
+  /// In en, this message translates to:
+  /// **'metadata, exif, gps, location, photo, image, picture, upload, privacy'**
+  String get settings_uploadMetadataReviewKeywords;
+
+  /// Image metadata option: show what was found and let the user choose before the website receives the images. One of three segments sharing a single row on a phone: keep it to one or two short words.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get settings_uploadMetadataReviewAskLabel;
+
+  /// Image metadata option: remove the hidden details without asking (it asks only when an image can't be cleaned). One of three segments sharing a single row on a phone: keep it to one or two short words.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Automatically'**
+  String get settings_uploadMetadataReviewRemoveAutomaticallyLabel;
+
+  /// Image metadata option: images are uploaded as they are, without being checked. One of three segments sharing a single row on a phone: keep it to one or two short words.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settings_uploadMetadataReviewOffLabel;
+
   /// Row that opens the secure DNS settings. Secure DNS is DNS over HTTPS: encrypted lookups of website addresses. Use the plain term people know from their phone or other browsers.
   ///
   /// In en, this message translates to:

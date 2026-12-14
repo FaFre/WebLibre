@@ -6,6 +6,7 @@
 
 package eu.weblibre.flutter_mozilla_components.components
 
+import eu.weblibre.flutter_mozilla_components.UploadMetadataPreference
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.SharedPreferences
@@ -42,6 +43,7 @@ import eu.weblibre.flutter_mozilla_components.middleware.SaveToPDFMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.SplitSurvivorMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.TabCloseGuardMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.TabUploadsMiddleware
+import eu.weblibre.flutter_mozilla_components.feature.uploadreview.UploadReviewCoordinator
 import eu.weblibre.flutter_mozilla_components.middleware.WebExtensionActiveTabMiddleware
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
 import eu.weblibre.flutter_mozilla_components.lifecycle.ContainerFreeze
@@ -355,6 +357,8 @@ class Core(
      * components without tearing them down. Creates nothing.
      */
     fun retireLifecycle() {
+        // A review belongs to this store's tabs; the next store has its own.
+        if (uploadReviewsLazy.isInitialized()) uploadReviews.retire()
         tabSleepSchedulerInstance?.retire()
         containerFreezeSchedulerInstance?.retire()
         // Before the tab lifecycle: a freeze writes `failed` while its teardown
@@ -362,6 +366,17 @@ class Core(
         containerFreezeInstance?.retire()
         tabLifecycleInstance?.retire()
     }
+
+    private val uploadReviewsLazy = lazy {
+        UploadReviewCoordinator(
+            components.profileApplicationContext.rootApplicationContext,
+            // Where TabUploadsMiddleware keeps each tab's chosen files.
+            cacheDir = { components.profileApplicationContext.rootApplicationContext.cacheDir },
+        )
+    }
+
+    /** Reviews of chosen images before a page receives them, one per tab of [store]. */
+    val uploadReviews: UploadReviewCoordinator by uploadReviewsLazy
 
     @OptIn(FlowPreview::class)
     val store by lazy {
@@ -434,9 +449,12 @@ class Core(
                 PromptMiddleware(),
                 SaveToPDFMiddleware(pageOutputTracker),
                 // Uploads are copied into the activity's cache, never a profile's.
-                TabUploadsMiddleware({
-                    components.profileApplicationContext.rootApplicationContext.cacheDir
-                }),
+                TabUploadsMiddleware(
+                    cacheDir = { components.profileApplicationContext.rootApplicationContext.cacheDir },
+                    reviews = uploadReviews,
+                    // The user's choice, replicated from Dart; Ask until set.
+                    mode = { UploadMetadataPreference.read(components.profileApplicationContext) },
+                ),
                 LastMediaAccessMiddleware(),
                 // Keep parity with Fenix: do not initialize translations on store init.
                 // EngineObserver will dispatch InitTranslationsBrowserState after first completed page load.

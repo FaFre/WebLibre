@@ -22,4 +22,84 @@
         <item quantity="other">Coba lagi dalam %d menit.</item>
     </plurals>
 
+    <!-- Image upload review: shown before a website receives images picked for upload. -->
+    <string name="weblibre_upload_review_title">Periksa sebelum mengunggah</string>
+    <string name="weblibre_upload_review_intro">Gambar yang dipilih berisi detail tersembunyi yang akan diterima situs web bersama gambar tersebut.</string>
+    <string name="weblibre_upload_review_intro_unchecked">Beberapa berkas tidak dapat diperiksa untuk detail tersembunyi.</string>
+    <string name="weblibre_upload_review_preparing">Menyiapkan unggahan…</string>
+    <string name="weblibre_upload_review_remove">Hapus metadata dan lanjutkan</string>
+    <string name="weblibre_upload_review_use_originals">Gunakan berkas asli</string>
+    <string name="weblibre_upload_review_no_space">Ruang penyimpanan tidak cukup untuk menyiapkan unggahan ini.</string>
+    <string name="weblibre_upload_review_not_prepared">Unggahan ini tidak dapat disiapkan.</string>
+    <string name="weblibre_upload_review_removal_renamed">Dikirim sebagai %1$s jika metadata dihapus</string>
+    <string name="weblibre_upload_review_preview">Pratinjau %1$s</string>
+    <string name="weblibre_upload_review_state_non_image">Bukan gambar: dikirim tanpa perubahan</string>
+    <string name="weblibre_upload_review_state_clean">Tidak ditemukan detail tersembunyi</string>
+    <string name="weblibre_upload_review_state_unsupported">Format gambar ini belum dapat diperiksa.</string>
+    <string name="weblibre_upload_review_state_unreadable">Berkas ini tidak dapat dibaca.</string>
+    <string name="weblibre_upload_review_state_malformed">Gambar ini rusak. Daftar ini mungkin tidak lengkap.</string>
+    <string name="weblibre_upload_review_state_too_large">Terlalu besar untuk diperiksa (%1$s).</string>
+    <string name="weblibre_upload_review_state_clean_failed">Detail tersembunyi tidak dapat dihapus dengan aman.</string>
+    <string name="weblibre_upload_review_left_out">Tidak disertakan jika metadata dihapus</string>
+    <string name="weblibre_upload_review_originals_renamed">Dikirim sebagai %1$s jika berkas asli digunakan</string>
+    <string name="weblibre_upload_review_originals_left_out">Tidak disertakan jika berkas asli digunakan</string>
+    <string name="weblibre_upload_review_left_out_always">Tidak disertakan pada kedua pilihan</string>
+    <string name="weblibre_upload_review_group_location">Lokasi</string>
+    <string name="weblibre_upload_review_group_time">Waktu</string>
+    <string name="weblibre_upload_review_group_device">Perangkat</string>
+    <string name="weblibre_upload_review_group_identifiers">Pengenal</string>
+    <string name="weblibre_upload_review_group_other">Lainnya</string>
+    <string name="weblibre_upload_review_coordinates">Koordinat: %1$s, %2$s</string>
+    <string name="weblibre_upload_review_location_blanked">Dikosongkan oleh Android: berkas tidak berisi koordinat</string>
+    <string name="weblibre_upload_review_latitude">Lintang: %1$s</string>
+    <string name="weblibre_upload_review_longitude">Bujur: %1$s</string>
+    <string name="weblibre_upload_review_altitude">Ketinggian: %1$s m</string>
+    <string name="weblibre_upload_review_time_original">Diambil: %1$s</string>
+    <string name="weblibre_upload_review_time_digitized">Didigitalkan: %1$s</string>
+    <string name="weblibre_upload_review_time_modified">Diubah: %1$s</string>
+    <string name="weblibre_upload_review_time_gps">Waktu GPS (UTC): %1$s</string>
+    <string name="weblibre_upload_review_time_with_offset">%1$s (UTC%2$s)</string>
+    <string name="weblibre_upload_review_make">Produsen kamera: %1$s</string>
+    <string name="weblibre_upload_review_model">Model kamera: %1$s</string>
+    <string name="weblibre_upload_review_lens_make">Produsen lensa: %1$s</string>
+    <string name="weblibre_upload_review_lens_model">Model lensa: %1$s</string>
+    <string name="weblibre_upload_review_software">Perangkat lunak: %1$s</string>
+    <string name="weblibre_upload_review_body_serial">Nomor seri kamera: %1$s</string>
+    <string name="weblibre_upload_review_lens_serial">Nomor seri lensa: %1$s</string>
+    <string name="weblibre_upload_review_image_id">ID gambar: %1$s</string>
+    <string name="weblibre_upload_review_owner">Pemilik: %1$s</string>
+    <string name="weblibre_upload_review_artist">Fotografer: %1$s</string>
+    <string name="weblibre_upload_review_copyright">Hak cipta: %1$s</string>
+    <string name="weblibre_upload_review_preview_exif">Gambar mini tersemat (mungkin menampilkan foto sebelum dipotong atau diedit)</string>
+    <string name="weblibre_upload_review_preview_jfif">Gambar mini di header gambar</string>
+    <string name="weblibre_upload_review_preview_jfxx">Gambar mini di ekstensi header</string>
+    <string name="weblibre_upload_review_preview_mpf">Gambar lain yang tersimpan setelah foto</string>
+    <string name="weblibre_upload_review_xmp">Metadata XMP</string>
+    <string name="weblibre_upload_review_extended_xmp">Metadata XMP tambahan</string>
+    <string name="weblibre_upload_review_iptc">Data IPTC atau Photoshop</string>
+    <string name="weblibre_upload_review_comment">Komentar</string>
+    <string name="weblibre_upload_review_content_credentials">Content Credentials (C2PA)</string>
+    <string name="weblibre_upload_review_gain_map">Gain map HDR: menghapusnya tetap mempertahankan foto, tetapi kecerahan HDR tambahannya hilang</string>
+    <string name="weblibre_upload_review_appended_data">Data setelah gambar, seperti video dari foto bergerak</string>
+    <string name="weblibre_upload_review_png_time">Waktu perubahan terakhir</string>
+    <string name="weblibre_upload_review_other_metadata">Metadata lainnya</string>
+    <string name="weblibre_upload_review_png_text">Kolom teks “%1$s”</string>
+    <plurals name="weblibre_upload_review_remove_leaving_out">
+        <item quantity="other">Hapus metadata dan lanjutkan tanpa %d berkas</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_other_exif">
+        <item quantity="other">%d kolom EXIF lainnya</item>
+    </plurals>
+    <plurals name="weblibre_upload_review_removed_automatically">
+        <item quantity="other">Metadata dihapus dari %d gambar</item>
+    </plurals>
+    <string name="weblibre_upload_review_exif_field">%1$s: %2$s</string>
+    <string name="weblibre_upload_review_exif_unknown_tag">Tag tidak dikenal %1$s</string>
+    <string name="weblibre_upload_review_exif_unreferenced">Data yang tidak dirujuk kolom mana pun</string>
+    <string name="weblibre_upload_review_not_listed">Lainnya tidak dicantumkan</string>
+    <string name="weblibre_upload_review_show_fields">Tampilkan kolom</string>
+    <string name="weblibre_upload_review_hide_fields">Sembunyikan kolom</string>
+    <plurals name="weblibre_upload_review_exif_bytes">
+        <item quantity="other">%s byte</item>
+    </plurals>
 </resources>

@@ -77,6 +77,20 @@ void main() {
       expect(snapshot.suspended, isEmpty);
     });
 
+    test('a changed upload metadata review is suspended while the privacy '
+        'switches are hidden', () {
+      final general = _hide(
+        GeneralSettings.withDefaults(
+          uploadMetadataReview: UploadMetadataReviewMode.off,
+        ),
+        VisibilitySwitch.privacyAdvanced,
+      );
+      expect(
+        _snapshot(general: general).suspended,
+        contains(HiddenSetting.uploadMetadataReview),
+      );
+    });
+
     test('a change of a hidden feature is suspended', () {
       final snapshot = _snapshot(
         general: _hide(

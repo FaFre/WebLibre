@@ -1038,6 +1038,19 @@ enum AppLinksMode {
   never,
 }
 
+/// How images picked for upload are handled before a website receives them
+/// (JPEG and PNG; other files are never changed).
+enum UploadMetadataReviewMode {
+  /// Show the review when an image carries metadata or can't be checked.
+  ask,
+
+  /// Remove metadata without asking; ask only when an image can't be cleaned.
+  removeAutomatically,
+
+  /// No review: the picked files go as Android Components copies them.
+  off,
+}
+
 /// Cookie blocking policy for Custom tracking protection mode.
 /// Note: These only apply when blockCookies is true.
 enum CustomCookiePolicy {
@@ -1696,6 +1709,11 @@ abstract class GeckoEngineSettingsApi {
   /// follows the system. Custom Tab and PWA windows show their own UI in it.
   /// It does not change the languages websites are asked for.
   void setAppLocale(String? languageTag);
+
+  /// How images picked for upload are reviewed. Stored natively and
+  /// profile-scoped, so a Custom Tab or web app window started before Dart
+  /// reads the last value; Dart replicates it on every start.
+  void setUploadMetadataReviewMode(UploadMetadataReviewMode mode);
 
   /// Sets whether to use external download managers for downloads.
   /// When enabled, downloads are forwarded to third-party apps like ADM, 1DM, AB DM.

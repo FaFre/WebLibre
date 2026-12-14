@@ -145,6 +145,13 @@ enum FeatureId {
     FeaturePolicy.locked(initial: PresetValues.all(PolicyToken.enabled)),
   ),
 
+  /// Images picked for upload are reviewed for hidden metadata (location,
+  /// time, device) before a website receives them
+  privacyUploadMetadataReview(
+    'privacy.upload_metadata_review',
+    FeaturePolicy.locked(initial: PresetValues.all(PolicyToken.enabled)),
+  ),
+
   /// Global Privacy Control signal sent
   privacyGpc(
     'privacy.gpc',
@@ -195,7 +202,7 @@ enum FeatureId {
   ),
 
   /// Switches for HTTPS-Only mode / GPC / query stripping / bounce tracking /
-  /// third-party redirect blocking
+  /// third-party redirect blocking, and the image metadata on upload mode
   privacyBasicSwitches(
     'privacy.basic_switches',
     FeaturePolicy.guarded([VisibilitySwitch.privacyAdvanced]),

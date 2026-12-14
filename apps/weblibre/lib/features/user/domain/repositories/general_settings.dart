@@ -137,6 +137,7 @@ const generalSettingColumnTypes = <String, DriftSqlType>{
   'blockExternalAppsEnabled': DriftSqlType.bool,
   'customTabsEnabled': DriftSqlType.bool,
   'appLinksMode': DriftSqlType.string,
+  'uploadMetadataReview': DriftSqlType.string,
   'appLinkMarketplaceFallback': DriftSqlType.bool,
   'appLinkAuthExceptionsEnabled': DriftSqlType.bool,
   'appLinkBlockWhilePrompting': DriftSqlType.bool,

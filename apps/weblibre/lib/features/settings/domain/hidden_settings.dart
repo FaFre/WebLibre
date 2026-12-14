@@ -242,6 +242,7 @@ enum HiddenSetting {
   globalPrivacyControl(FeatureId.privacyBasicSwitches, _gpc),
   queryParameterStripping(FeatureId.privacyBasicSwitches, _queryStripping),
   bounceTrackingProtection(FeatureId.privacyBasicSwitches, _bounceTracking),
+  uploadMetadataReview(FeatureId.privacyBasicSwitches, _uploadMetadataReview),
   trackingProtection(
     FeatureId.privacyTrackingProtectionLevel,
     _trackingProtection,
@@ -323,6 +324,8 @@ enum HiddenSetting {
 Object? _httpsOnly(SettingsSnapshot s) => s.engine.httpsOnlyMode;
 Object? _gpc(SettingsSnapshot s) => s.engine.globalPrivacyControlEnabled;
 Object? _queryStripping(SettingsSnapshot s) => s.engine.queryParameterStripping;
+Object? _uploadMetadataReview(SettingsSnapshot s) =>
+    s.general.uploadMetadataReview;
 Object? _bounceTracking(SettingsSnapshot s) =>
     s.engine.bounceTrackingProtectionMode;
 Object? _trackingProtection(SettingsSnapshot s) =>

@@ -12,6 +12,10 @@ dependencies:
   collection: ^1.19.1
   flutter:
     sdk: flutter
+  # Native only: its Kotlin format code (upload metadata review). Flutter's
+  # Gradle plugin adds it to this plugin's Android dependencies.
+  image_metadata:
+    path: ../image_metadata
   rxdart: ^0.28.0
 
 dev_dependencies:

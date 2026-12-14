@@ -2,7 +2,7 @@ group = "eu.weblibre.flutter_mozilla_components"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    ext.mozillaComponentsVersion = '160.0'
+    ext.mozillaComponentsVersion = '160.0.1'
     // Its own version: fennec-components publishes unifiedpush-ac with a patch
     // level (SubscriptionsDB.updateEndpoint fix), and Android Components'
     // metadata still asks for 160.0. Keep in step with fennec-components'
