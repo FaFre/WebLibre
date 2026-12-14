@@ -3649,6 +3649,31 @@ void main() {
       );
     });
 
+    // S1 (pre-ship run 2026-12-10): reloaded at once, a container of 40
+    // sites or isolated groups started 40 content processes, and the 41st
+    // aborted the app (GeckoView has 40).
+    test('reopens its tabs without loading them: each loads when it is first '
+        'shown', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('a', containerId: 'work');
+      await addTab('b', containerId: 'work');
+      await addTab(
+        'iso',
+        containerId: 'work',
+        mode: TabMode.isolated('iso1_g'),
+      );
+      lifecycle.restrict('work', ['ctx-work', 'iso1_g']);
+
+      await repository().closeAndReopenContainerTabs(
+        (await db.containerDao.getContainerData('work').getSingleOrNull())!,
+        await containerTabs('work'),
+        whileClosed: (_) async {},
+      );
+
+      expect(native.added, hasLength(3));
+      expect(native.added.map((tab) => tab.startLoading), everyElement(false));
+    });
+
     test('no tab moves while a step that needs the tabs where they are '
         'runs', () async {
       await addContainer('work');

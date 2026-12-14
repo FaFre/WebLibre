@@ -117,4 +117,27 @@
         <item quantity="one">%s Byte</item>
         <item quantity="other">%s Byte</item>
     </plurals>
+
+    <string name="weblibre_launch_waiting_title">Private Verbindung wird aufgebaut</string>
+    <string name="weblibre_launch_waiting_message">%1$s wird über einen Proxy geleitet, den nur WebLibre starten kann.</string>
+    <string name="weblibre_launch_waiting_message_generic">Dies wird über einen Proxy geleitet, den nur WebLibre starten kann.</string>
+    <string name="weblibre_launch_progress_description">WebLibre wird gestartet</string>
+
+    <string name="weblibre_launch_step_starting">WebLibre wird gestartet …</string>
+    <string name="weblibre_launch_step_preparing">Profil wird vorbereitet …</string>
+    <string name="weblibre_launch_step_browser">Browser-Engine wird gestartet …</string>
+    <string name="weblibre_launch_step_routing">Verbindung zum Proxy wird hergestellt …</string>
+
+    <string name="weblibre_launch_blocked_title">Proxy läuft nicht</string>
+    <string name="weblibre_launch_slow_title">Dauert länger als erwartet</string>
+    <string name="weblibre_launch_failed_title">WebLibre konnte nicht starten</string>
+
+    <string name="weblibre_launch_blocked_message">%1$s wird über einen Proxy geleitet, der gerade nicht läuft. Von hier aus lässt er sich nicht starten.\n\nIm Browser öffnen, um die Abfrage zum Starten dieses Proxys zu erhalten.</string>
+    <string name="weblibre_launch_slow_message">%1$s wird über einen Proxy geleitet, und WebLibre startete noch, als das Warten hier endete.\n\nEin erneuter Versuch klappt meist – der erste Start nach einem Update dauert länger. Der andere Weg führt über den Browser, der auch zeigt, was gerade passiert.</string>
+    <string name="weblibre_launch_failed_message">%1$s wird über einen Proxy geleitet, und WebLibre konnte den Teil von sich nicht starten, der ihn betreibt.\n\nIm Browser öffnen, um zu sehen, was schiefgelaufen ist.</string>
+
+    <string name="weblibre_launch_action_try_again">Erneut versuchen</string>
+    <string name="weblibre_launch_action_open_in_browser">Im Browser öffnen</string>
+    <string name="weblibre_launch_action_cancel">Abbrechen</string>
+    <string name="weblibre_launch_action_close">Schließen</string>
 </resources>

@@ -499,12 +499,16 @@ class _MainWidget extends HookConsumerWidget {
       // which a Dart run this one replaced may have started: held by the
       // membership gate as this run's own are, and opens, moves, restores and
       // notification taps into that storage wait until they are known.
+      // Native answers only once `initialize()` below has set up its API:
+      // asked before, the read fails and the waits sit out a retry (S4).
       final browserData = ref.read(browserDataServiceProvider.notifier);
+      final browserInitialized = Completer<void>();
       ref
           .read(containerMembershipGateProvider.notifier)
           .recoverClears(
             browserData.unsettledClears,
             settled: (contextId) => browserData.untilClearsSettled([contextId]),
+            readable: browserInitialized.future,
           );
 
       // Container freeze: seeds the membership gate from native's registry,
@@ -629,6 +633,9 @@ class _MainWidget extends HookConsumerWidget {
           stackTrace: s,
         );
         rethrow;
+      } finally {
+        // Failed too: the read then fails and is asked again, as before.
+        browserInitialized.complete();
       }
 
       // Takes the launch backlog from the host, and claims what the broker held

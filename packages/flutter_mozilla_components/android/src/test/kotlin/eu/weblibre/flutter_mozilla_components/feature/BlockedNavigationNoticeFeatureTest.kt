@@ -125,6 +125,20 @@ class BlockedNavigationNoticeFeatureTest {
         assertNull(BlockedCustomTabNavigations.take(SESSION))
     }
 
+    // S2 (pre-ship run 2026-12-10): the text was German, its button English.
+    @Test
+    @Config(sdk = [28], qualifiers = "de")
+    fun `in a German UI the notice and its button are German`() {
+        BlockedCustomTabNavigations.put(SESSION, URL)
+        feature.start()
+        settle()
+
+        val action = activity.window.decorView
+            .findViewById<TextView>(com.google.android.material.R.id.snackbar_action)
+        assertEquals(true, texts().any { it == "assigned.example kann in diesem Fenster nicht geöffnet werden" })
+        assertEquals("Im Browser öffnen", action.text.toString())
+    }
+
     private companion object {
         const val SESSION = "ct"
         const val URL = "https://assigned.example/page"

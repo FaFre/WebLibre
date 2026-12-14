@@ -34,9 +34,11 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
-/// Records the mode of every tab it is asked to open.
+/// Records the mode of every tab it is asked to open, and whether it was to
+/// load at once.
 class _Tabs extends TabRepository {
   final modes = <TabMode>[];
+  final startLoading = <bool>[];
 
   @override
   void build() {}
@@ -62,6 +64,7 @@ class _Tabs extends TabRepository {
     String? routeOf,
   }) async {
     modes.add(tabMode);
+    this.startLoading.add(startLoading);
     return 'tab-${modes.length}';
   }
 }
@@ -174,6 +177,24 @@ void main() {
           tabs.modes.every((mode) => (mode == TabMode.private) == private),
           isTrue,
         );
+      });
+
+      // S1 (pre-ship run 2026-12-10): loaded at once, every site starts its
+      // own content process, and the 41st aborts the app (GeckoView has 40).
+      testWidgets('the tabs open without loading: each loads when it is '
+          'first shown', (tester) async {
+        final tabs = _Tabs();
+        await tester.pumpWidget(
+          _openButton(tabs, many, private: private, onConfirmed: () {}),
+        );
+
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        expect(tabs.startLoading, hasLength(11));
+        expect(tabs.startLoading, everyElement(isFalse));
       });
 
       testWidgets('ten selected open without asking', (tester) async {

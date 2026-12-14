@@ -350,6 +350,33 @@ void main() {
       expect(reads, 2);
     });
 
+    // S4 (pre-ship run 2026-12-10): read before native's API was up, the
+    // first read failed at every start, and the waits sat out the retry.
+    test('asking for the clears a replaced Dart run left running only once '
+        'native can answer, changes waiting until then', () async {
+      final readable = Completer<void>();
+      var reads = 0;
+      gate().recoverClears(
+        () async {
+          reads++;
+          return [(contextId: 'ctx-work', containerId: 'work')];
+        },
+        settled: (_) => Completer<void>().future,
+        readable: readable.future,
+      );
+
+      Object? first;
+      final waiting = openInto('work').then((result) => first = result);
+      await pumpEventQueue();
+      expect(reads, 0);
+      expect(first, isNull);
+
+      readable.complete();
+      await waiting;
+      expect(reads, 1);
+      expect(first, isA<ContainerStorageClearingException>());
+    });
+
     test(
       'one "Clear data" of a container at a time, from close to reopen',
       () async {

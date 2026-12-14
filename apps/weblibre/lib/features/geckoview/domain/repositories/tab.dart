@@ -1540,7 +1540,10 @@ class TabRepository extends _$TabRepository {
   /// [closeAndReopenContainerTabs]: in its isolation group, else in
   /// [contextId], the container's storage, and under the nearest of its
   /// ancestors that did not close, so the restored hierarchy names no closed
-  /// tab.
+  /// tab. Not loaded: each loads when it is first shown, as a restored tab
+  /// does. All loading at once, a container of 40 sites or isolated groups
+  /// starts 40 content processes, and the 41st aborts the app: GeckoView has
+  /// 40.
   static AddTabParams _reopenParams(
     TabSummary tab,
     List<TabSummary> tabs,
@@ -1554,7 +1557,7 @@ class TabRepository extends _$TabRepository {
 
     return AddTabParams(
       url: tab.url.toString(),
-      startLoading: true,
+      startLoading: false,
       parentId: parentId,
       private: tab.tabMode == TabModeDbValue.private,
       flags: LoadUrlFlags.NONE.toValue(),

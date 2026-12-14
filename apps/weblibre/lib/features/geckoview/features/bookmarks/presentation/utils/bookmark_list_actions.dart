@@ -294,6 +294,10 @@ Future<void> _openInBackground(
       () => tabRepository.addTab(
         url: entry.url,
         selectTab: false,
+        // Each loads when it is first shown, as a restored tab does. Loaded
+        // at once, every site (and every isolated group) starts its own
+        // content process, and the 41st aborts the app: GeckoView has 40.
+        startLoading: false,
         // Unrelated bookmarks, each in a group of its own when isolated.
         tabMode: _ownGroup(tabMode),
         parentIsReferrer: false,

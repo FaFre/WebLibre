@@ -560,13 +560,17 @@ class ContainerMembershipGate extends _$ContainerMembershipGate {
   /// clear may not run alongside wait until this is done: one taken before
   /// it would not see the clear. A [read] that fails is tried again after
   /// [retryDelay], however long that takes: taken for none running, it
-  /// would let them through.
+  /// would let them through. The first [read] waits for [readable], when
+  /// given: asked before native can answer, it would only fail, and the
+  /// changes waiting would wait out a [retryDelay] at every start (S4).
   void recoverClears(
     Future<List<({String contextId, String? containerId})>> Function() read, {
     required Future<void> Function(String contextId) settled,
+    Future<void>? readable,
     Duration retryDelay = const Duration(seconds: 1),
   }) {
     _clearsRecovered = () async {
+      await readable;
       while (ref.mounted) {
         try {
           for (final (:contextId, :containerId) in await read()) {
