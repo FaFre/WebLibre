@@ -57,6 +57,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.StartupIntentRecord
 import eu.weblibre.flutter_mozilla_components.startup.BootstrapStage
 import eu.weblibre.flutter_mozilla_components.startup.DartAccessOwner
 import eu.weblibre.flutter_mozilla_components.startup.DartStartupProgress
+import eu.weblibre.flutter_mozilla_components.startup.QueuedLaunchFileProvider
 import eu.weblibre.flutter_mozilla_components.startup.DartProfileAccess
 import eu.weblibre.flutter_mozilla_components.startup.ProfilePromptMode
 import eu.weblibre.flutter_mozilla_components.startup.RestartCoordinator
@@ -459,6 +460,9 @@ class GeckoProfileApiImpl(private val applicationContext: Context) : GeckoProfil
         runCatching {
             StartupIntentBroker.release(StartupPaths(applicationContext), entryId, engineId)
         }.getOrDefault(false)
+
+    override fun queuedLaunchContentUri(path: String): String? =
+        QueuedLaunchFileProvider.contentUriFor(applicationContext, path)
 
     override fun claimProfileAccess(
         ownerType: ProfileStartupOwnerType,

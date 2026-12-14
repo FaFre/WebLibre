@@ -18,13 +18,13 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:async';
+import 'dart:io';
 
-import 'package:mime/mime.dart' as mime;
-import 'package:nullability/nullability.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:simple_intent_receiver/simple_intent_receiver.dart';
-import 'package:uri_to_file/uri_to_file.dart' as uri_to_file;
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/startup/startup_bootstrap.dart';
 import 'package:weblibre/data/models/received_intent_parameter.dart';
@@ -36,29 +36,72 @@ import 'package:weblibre/features/share_intent/domain/services/brokered_intents.
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/domain/services/profile_restart_request.dart';
+import 'package:weblibre/utils/input_classification.dart';
+import 'package:weblibre/utils/uri_input_parser.dart';
+import 'package:weblibre/utils/uri_policy.dart';
 
 part 'sharing_intent.g.dart';
 
 const _alwaysAllowPackageExtra = 'eu.weblibre.gatekeeper.always_allow_package';
 
+const _pdfMimeType = 'application/pdf';
+
+/// What a launch carries to open, and whether the sending app handed it over
+/// as a file ([isFile]) rather than as a link or text.
+typedef _LaunchPayload = ({String value, bool isFile});
+
 /// What a launch carries to open: the link, the shared text or file, or the
 /// text to search for. Null for anything else.
+///
+/// Whether it is a file follows from where it came from, never from what it
+/// reads: only a `VIEW` intent's data and a shared stream carry the grant to
+/// one. Text another app sends or the user selects stays text even when it
+/// reads `content://…`, and opening it as a file would read whatever this app
+/// can reach on the sender's say-so.
 ///
 /// Never throws. Extras are whatever the sending app put there, and this also
 /// classifies launches during startup, where a throw would stop the app before
 /// its UI mounts.
-String? _launchPayload(Intent intent) => switch (intent.action) {
-  'android.intent.action.PROCESS_TEXT' => _stringExtra(
-    intent,
-    'android.intent.extra.PROCESS_TEXT',
+_LaunchPayload? _launchPayload(Intent intent) => switch (intent.action) {
+  'android.intent.action.PROCESS_TEXT' => _text(
+    _stringExtra(intent, 'android.intent.extra.PROCESS_TEXT'),
   ),
-  'android.intent.action.WEB_SEARCH' => _stringExtra(intent, 'query'),
-  'android.intent.action.VIEW' => intent.data,
+  'android.intent.action.WEB_SEARCH' => _text(_stringExtra(intent, 'query')),
+  'android.intent.action.VIEW' => switch (intent.data) {
+    final String data => (value: data, isFile: _namesFile(data)),
+    null => null,
+  },
   'android.intent.action.SEND' =>
-    _stringExtra(intent, 'android.intent.extra.STREAM') ??
-        _stringExtra(intent, 'android.intent.extra.TEXT'),
+    _sharedPdf(intent) ??
+        _text(_stringExtra(intent, 'android.intent.extra.TEXT')),
   _ => null,
 };
+
+_LaunchPayload? _text(String? value) =>
+    value == null ? null : (value: value, isFile: false);
+
+/// Whether [value] names a file: a `content:` grant, which may open, or a
+/// `file:` path, which is dropped rather than searched for.
+bool _namesFile(String value) =>
+    hasAllowedScheme(value, {kSchemeContent.name, kSchemeFile.name});
+
+/// The shared stream, when the sender declares it a PDF, the one file type the
+/// browser opens.
+///
+/// The share filter only takes text, so this is a sender naming the browser
+/// for a PDF. Any other stream is a file the browser does not open, and what is
+/// shared is the text that came with it, often a link.
+_LaunchPayload? _sharedPdf(Intent intent) {
+  if (intent.mimeType?.toLowerCase() != _pdfMimeType) return null;
+
+  return switch (_stringExtra(intent, 'android.intent.extra.STREAM')) {
+    final String stream when _namesFile(stream) => (
+      value: stream,
+      isFile: true,
+    ),
+    _ => null,
+  };
+}
 
 /// [key]'s extra when it is a string; null when missing or of any other type.
 String? _stringExtra(Intent intent, String key) => switch (intent.extra[key]) {
@@ -161,68 +204,56 @@ Future<void> _forwardSharingIntent(
     return;
   }
 
-  final data = _launchPayload(intent);
-
-  // Extract container context from shortcut intents.
-  final contextId = shortcutContextId;
-
-  if (data != null) {
-    if (uri_to_file.isUriSupported(data)) {
-      var path = data;
-      if (p.extension(data).whenNotEmpty == null) {
-        if (intent.mimeType.whenNotEmpty != null) {
-          final ext = mime.extensionFromMime(intent.mimeType!);
-          if (ext != null) {
-            path = p.setExtension(path, '.$ext');
-          } else {
-            logger.w(
-              'Could not determine file extension for: ${intent.mimeType}',
-            );
-          }
-        } else {
-          logger.w('Received intent without extension and mime type $path');
-        }
-      }
-
-      try {
-        final file = await uri_to_file.toFile(path);
-        final mimeType = mime.lookupMimeType(file.path);
-        switch (mimeType) {
-          case 'application/pdf':
-            forward(
-              ReceivedIntentParameter(
-                path,
-                null,
-                contextId: contextId,
-                containerMode: containerMode,
-              ),
-            );
-          default:
-            logger.w('Unhandled mime type: $mimeType');
-        }
-      } catch (e) {
-        logger.e('Failed to convert URI to file: $e');
-        // Fallback: pass the original URI
-        forward(
-          ReceivedIntentParameter(
-            data,
-            null,
-            contextId: contextId,
-            containerMode: containerMode,
-          ),
-        );
-      }
-    } else {
-      forward(
-        ReceivedIntentParameter(
-          data,
-          null,
-          contextId: contextId,
-          containerMode: containerMode,
-        ),
-      );
-    }
+  final parameter = receivedIntentParameterOf(
+    intent,
+    // Extract container context from shortcut intents.
+    contextId: shortcutContextId,
+    containerMode: containerMode,
+  );
+  if (parameter != null) {
+    forward(parameter);
   }
+}
+
+/// What [intent] opens once the gatekeeper let it through. Null when it
+/// carries nothing to open, or a file the browser does not open.
+///
+/// A file opens only as a `content:` URI, as it was granted, uncopied. The
+/// engine reads one only when this app may read it and it starts like a PDF
+/// (GeckoView's `ContentInputStream`), so it decides that for itself, from the
+/// bytes rather than from a name or a declared type. A launch queued during
+/// startup arrives the same way: its copy is served by the app's own provider
+/// (`BrokeredPayloads`).
+///
+/// A `file:` path is dropped: the engine refuses `file:` loads (Android
+/// Components' `GeckoEngineSession.BLOCKED_SCHEMES`), and searching for it
+/// would send the path of the user's file to the search engine.
+@visibleForTesting
+ReceivedIntentParameter? receivedIntentParameterOf(
+  Intent intent, {
+  String? contextId,
+  IntentContainerMode containerMode = IntentContainerMode.useSelected,
+}) {
+  final payload = _launchPayload(intent);
+  if (payload == null) return null;
+
+  if (payload.isFile &&
+      parseSharedIntentUrl(payload.value, policy: SchemePolicy.localFile) ==
+          null) {
+    logger.w(
+      'Not opening a file from ${intent.fromPackageName ?? 'unknown app'}: '
+      'not one the browser opens',
+    );
+    return null;
+  }
+
+  return ReceivedIntentParameter(
+    payload.value,
+    null,
+    contextId: contextId,
+    containerMode: containerMode,
+    isLocalFile: payload.isFile,
+  );
 }
 
 /// Native intent receiver, consumed only by [intentBus]. Sharing and account
@@ -428,8 +459,26 @@ Raw<StreamController<Intent>> unopenedSharingIntents(Ref ref) {
   return controller;
 }
 
+/// Deletes the copies this pipeline used to make of every file it opened, only
+/// to read the file's name (the `uri_to_file` package, since removed). Nothing
+/// ever deleted them, and they are the user's documents.
+Future<void> _deleteLegacyFileCopies() async {
+  try {
+    final copies = Directory(
+      p.join((await getTemporaryDirectory()).path, 'uri_to_file'),
+    );
+    if (await copies.exists()) {
+      await copies.delete(recursive: true);
+    }
+  } catch (error) {
+    logger.w('Could not delete old copies of opened files: $error');
+  }
+}
+
 @Riverpod(keepAlive: true)
 Raw<Stream<ReceivedIntentParameter>> sharingIntentStream(Ref ref) {
+  unawaited(_deleteLegacyFileCopies());
+
   final intents = ref.watch(allIntentsProvider);
   final gatekeeper = ref.watch(intentGatekeeperProvider.notifier);
   final settingsRepository = ref.watch(

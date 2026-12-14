@@ -22,7 +22,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:simple_intent_receiver/simple_intent_receiver.dart' as sir;
 import 'package:weblibre/core/startup/startup_paths.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/providers/intent.dart';
+import 'package:weblibre/features/share_intent/domain/entities/shared_content.dart';
 import 'package:weblibre/features/share_intent/domain/services/brokered_intents.dart';
+import 'package:weblibre/features/share_intent/domain/services/sharing_intent.dart';
 
 /// Records what the broker was asked to do.
 class _FakeProfileApi implements GeckoProfileApi {
@@ -59,6 +62,23 @@ class _FakeProfileApi implements GeckoProfileApi {
   Future<bool> releaseStartupIntent(String entryId, String engineId) async {
     released.add(entryId);
     return true;
+  }
+
+  /// The copies the provider was asked to serve, by the URI it gave each.
+  final served = <String, String>{};
+
+  /// Whether the provider serves the copies it is asked about.
+  bool serves = true;
+
+  @override
+  Future<String?> queuedLaunchContentUri(String path) async {
+    if (!serves) return null;
+
+    final uri =
+        'content://test.queued_launches/queued/'
+        '${p.basename(p.dirname(path))}/${p.basename(path)}';
+    served[uri] = path;
+    return uri;
   }
 
   @override
@@ -274,6 +294,54 @@ void main() {
       if (root.existsSync()) await root.delete(recursive: true);
     });
 
+    test('a PDF queued to view opens as the copy this process took over, '
+        'served as content:', () async {
+      // Staged by native, taken over here, then the sharing pipeline. As a
+      // `file:` address it was searched for, and then opened a tab whose load
+      // Android Components aborts: it refuses `file:`.
+      final uri = await stage('a', 'data', '%PDF-1.7');
+      final api = _FakeProfileApi([record('a', dataUri: uri)]);
+
+      sir.Intent? delivered;
+      await drain(api, (intent) async => delivered = intent);
+
+      final served = delivered!.data!;
+      expect(Uri.parse(served).scheme, 'content');
+      expect(File(api.served[served]!).readAsStringSync(), '%PDF-1.7');
+      expect(p.isWithin(home.path, api.served[served]!), isTrue);
+
+      final opened = sharedContentOf(receivedIntentParameterOf(delivered!)!);
+      expect(opened, isA<SharedUrl>());
+      expect((opened! as SharedUrl).verbatimUrl, served);
+    });
+
+    test('a copy the provider does not serve keeps its file: address, which '
+        'nothing opens', () async {
+      final uri = await stage('a', 'data', '%PDF-1.7');
+      final api = _FakeProfileApi([record('a', dataUri: uri)])..serves = false;
+
+      sir.Intent? delivered;
+      await drain(api, (intent) async => delivered = intent);
+
+      expect(Uri.parse(delivered!.data!).scheme, 'file');
+      expect(receivedIntentParameterOf(delivered!), isNull);
+    });
+
+    test('a file: URI with a fragment is delivered as it came, not retried '
+        'until it expires', () async {
+      // `toFilePath` throws for a fragment or a query, which failed the
+      // delivery and put the launch back on the queue, every time.
+      final uri = '${File(p.join(root.path, 'Report.pdf')).uri}#page=2';
+      final api = _FakeProfileApi([record('a', dataUri: uri)]);
+
+      String? delivered;
+      await drain(api, (intent) async => delivered = intent.data);
+
+      expect(delivered, uri);
+      expect(api.acknowledged, ['a']);
+      expect(api.released, isEmpty);
+    });
+
     test('a staged share survives the acknowledgement that deletes it', () async {
       // The bug: acknowledging tells native to delete the payload directory, and
       // the consumers downstream of `deliver` are asynchronous — the sharing
@@ -293,7 +361,7 @@ void main() {
       expect(delivered, isNot(uri));
 
       // What native deletes on acknowledgement is an empty directory.
-      final adopted = File(Uri.parse(delivered!).toFilePath());
+      final adopted = File(api.served[delivered]!);
       expect(adopted.readAsStringSync(), '%PDF-1.7');
       expect(p.isWithin(home.path, adopted.path), isTrue);
     });
@@ -306,10 +374,7 @@ void main() {
       await drain(api, (intent) async => delivered = intent.data);
 
       expect(delivered, isNot(uri));
-      expect(
-        File(Uri.parse(delivered!).toFilePath()).readAsStringSync(),
-        'bytes',
-      );
+      expect(File(api.served[delivered]!).readAsStringSync(), 'bytes');
     });
 
     test('the broker keeps its copy until the entry is retired', () async {
@@ -352,10 +417,7 @@ void main() {
       });
 
       expect(retry.acknowledged, ['a']);
-      expect(
-        File(Uri.parse(delivered!).toFilePath()).readAsStringSync(),
-        '%PDF-1.7',
-      );
+      expect(File(retry.served[delivered]!).readAsStringSync(), '%PDF-1.7');
     });
 
     test('a file this process did not stage is left where it is', () async {

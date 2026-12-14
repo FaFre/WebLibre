@@ -14,5 +14,19 @@
         android:name="eu.weblibre.flutter_mozilla_components.addons.WebExtensionPromptInitializer"
         android:value="androidx.startup" />
     </provider>
+
+    <!-- The copies of files shared with launches queued during startup, for the
+         engine to open as content: (it refuses file:). Not exported, and
+         nothing is ever granted: FileProvider refuses to start without
+         grantUriPermissions. See QueuedLaunchFileProvider. -->
+    <provider
+      android:name="eu.weblibre.flutter_mozilla_components.startup.QueuedLaunchFileProvider"
+      android:authorities="${applicationId}.queued_launches"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/queued_launch_paths" />
+    </provider>
   </application>
 </manifest>

@@ -383,6 +383,10 @@ class TabRepository extends _$TabRepository {
 
   /// Opens a tab and returns its id.
   ///
+  /// [verbatimUrl] is what the engine loads instead of [url]'s serialisation,
+  /// for a file another app granted (`SharedUrl.verbatimUrl`); [url] decides
+  /// everything on this side.
+  ///
   /// [onCreated] is called with that id as soon as the engine has created the
   /// tab, before its row is written and, for a selected tab, before the
   /// selected container follows it.
@@ -405,6 +409,7 @@ class TabRepository extends _$TabRepository {
   Future<String> addTab({
     required TabMode tabMode,
     Uri? url,
+    String? verbatimUrl,
     required bool selectTab,
     bool startLoading = true,
     String? parentId,
@@ -499,6 +504,7 @@ class TabRepository extends _$TabRepository {
               engineAsked = true;
               final tabId = await _tabsService.addTab(
                 url: url,
+                verbatimUrl: verbatimUrl,
                 selectTab: selectTab,
                 startLoading: startLoading,
                 parentId: validatedParentId,

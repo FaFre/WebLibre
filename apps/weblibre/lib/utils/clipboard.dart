@@ -18,9 +18,23 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'package:flutter/services.dart';
-import 'package:weblibre/utils/uri_parser.dart';
+import 'package:weblibre/utils/uri_input_parser.dart';
+import 'package:weblibre/utils/uri_policy.dart';
 
+/// The web link on the clipboard, offered to open in a new tab.
+///
+/// http(s) only: a copied `content:`, `file:` or `moz-extension:` URI is not
+/// a page the browser can open from a link (another app's `content:` grant
+/// does not reach this process).
 Future<Uri?> tryGetUriFromClipboard({bool eagerParsing = true}) async {
   final data = await Clipboard.getData('text/plain');
-  return tryParseUrl(data?.text, eagerParsing: eagerParsing);
+  return parseClipboardUrl(data?.text, eagerParsing: eagerParsing);
 }
+
+/// [tryGetUriFromClipboard]'s parsing of the clipboard [text].
+Uri? parseClipboardUrl(String? text, {bool eagerParsing = true}) =>
+    parseUserInputUrl(
+      text,
+      policy: SchemePolicy.strictHttpOnly,
+      allowSchemelessHosts: eagerParsing,
+    );

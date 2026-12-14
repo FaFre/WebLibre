@@ -19,6 +19,7 @@
  */
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:nullability/nullability.dart';
 import 'package:riverpod/riverpod.dart' show ProviderSubscription;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -35,16 +36,28 @@ import 'package:weblibre/features/share_intent/domain/services/sharing_intent.da
 
 part 'intent.g.dart';
 
+/// What [parameter]'s content opens: a link, text to search for, or a local
+/// file; null for a file that is not one the browser opens.
+@visibleForTesting
+SharedContent? sharedContentOf(ReceivedIntentParameter parameter) =>
+    parameter.content.mapNotNull(
+      (content) => parameter.isLocalFile
+          ? SharedContent.localFile(
+              content,
+              contextId: parameter.contextId,
+              containerMode: parameter.containerMode,
+            )
+          : SharedContent.parse(
+              content,
+              contextId: parameter.contextId,
+              containerMode: parameter.containerMode,
+            ),
+    );
+
 final _contentParserTransformer =
     StreamTransformer<ReceivedIntentParameter, SharedContent>.fromHandlers(
       handleData: (parameter, sink) {
-        final parsed = parameter.content.mapNotNull(
-          (content) => SharedContent.parse(
-            content,
-            contextId: parameter.contextId,
-            containerMode: parameter.containerMode,
-          ),
-        );
+        final parsed = sharedContentOf(parameter);
 
         if (parsed != null) {
           sink.add(parsed);

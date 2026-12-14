@@ -91,6 +91,7 @@ class _RecordingTabRepository extends TabRepository {
   Future<String> addTab({
     required TabMode tabMode,
     Uri? url,
+    String? verbatimUrl,
     required bool selectTab,
     bool startLoading = true,
     String? parentId,

@@ -275,9 +275,16 @@ class OpenSharedContentRoute extends GoRouteData with $OpenSharedContentRoute {
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
+    final url = Uri.tryParse(sharedUrl) ?? Uri.parse('about:blank');
+
     return BottomSheetPage(
       builder: (_) => OpenSharedContent(
-        sharedUrl: Uri.tryParse(sharedUrl) ?? Uri.parse('about:blank'),
+        sharedUrl: url,
+        // A file opens by the address it was handed over by, which [Uri]
+        // rewrites (`SharedUrl.verbatimUrl`).
+        verbatimUrl: SchemePolicy.localFile.allows(url.scheme)
+            ? sharedUrl
+            : null,
         contextId: contextId,
         containerMode: IntentContainerMode.fromWireValue(
           containerMode,

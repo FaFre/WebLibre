@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- QueuedLaunchFileProvider's only root: the copies Dart's BrokeredPayloads
+     takes over for queued launches, `<cacheDir>/brokered_launches/`
+     (`_adoptedPayloadsDirName` in brokered_intents.dart). Nothing wider: what
+     is under a root, the engine can read. -->
+<paths>
+    <cache-path name="queued" path="brokered_launches/" />
+</paths>

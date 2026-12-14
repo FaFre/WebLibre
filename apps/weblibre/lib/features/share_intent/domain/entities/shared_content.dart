@@ -20,6 +20,8 @@
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:weblibre/features/share_intent/domain/entities/intent_container_mode.dart';
 import 'package:weblibre/utils/input_classification.dart';
+import 'package:weblibre/utils/uri_input_parser.dart';
+import 'package:weblibre/utils/uri_policy.dart';
 
 sealed class SharedContent with FastEquatable {
   final String? contextId;
@@ -30,6 +32,8 @@ sealed class SharedContent with FastEquatable {
     this.containerMode = IntentContainerMode.useSelected,
   });
 
+  /// A link or text another app sent: it opens only as an http(s) link and is
+  /// otherwise text to search for.
   factory SharedContent.parse(
     String content, {
     String? contextId,
@@ -46,6 +50,27 @@ sealed class SharedContent with FastEquatable {
     }
   }
 
+  /// A file the intent pipeline let through as one to open, a `content:`
+  /// address ([SchemePolicy.localFile]). Null for anything else: a file's
+  /// address names the user's file, and is never text to search for.
+  ///
+  /// The address goes to the engine as it was sent ([SharedUrl.verbatimUrl]).
+  static SharedUrl? localFile(
+    String content, {
+    String? contextId,
+    IntentContainerMode containerMode = IntentContainerMode.useSelected,
+  }) {
+    final uri = parseSharedIntentUrl(content, policy: SchemePolicy.localFile);
+    if (uri == null) return null;
+
+    return SharedUrl(
+      uri,
+      verbatimUrl: normalizeInput(content),
+      contextId: contextId,
+      containerMode: containerMode,
+    );
+  }
+
   @override
   List<Object?> get hashParameters => [contextId, containerMode];
 }
@@ -53,13 +78,26 @@ sealed class SharedContent with FastEquatable {
 final class SharedUrl extends SharedContent {
   final Uri url;
 
-  SharedUrl(this.url, {super.contextId, super.containerMode});
+  /// [url] as the sending app wrote it, for the engine to load in place of
+  /// [url]'s serialisation. Set for a local file only.
+  ///
+  /// Dart's [Uri] lowercases a host and rewrites escapes. A web server does not
+  /// mind, but Android matches a `content:` authority and the grant on its URI
+  /// exactly: `com.mi.android.globalFileexplorer.myprovider` lowercased names
+  /// no provider at all. Everything on this side still reads [url].
+  final String? verbatimUrl;
+
+  SharedUrl(this.url, {this.verbatimUrl, super.contextId, super.containerMode});
 
   @override
-  String toString() => url.toString();
+  String toString() => verbatimUrl ?? url.toString();
 
   @override
-  List<Object?> get hashParameters => [url, ...super.hashParameters];
+  List<Object?> get hashParameters => [
+    url,
+    verbatimUrl,
+    ...super.hashParameters,
+  ];
 }
 
 final class SharedText extends SharedContent {

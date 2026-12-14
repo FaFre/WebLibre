@@ -44,6 +44,11 @@ const allSupportedSchemes = [
 
 const httpOnlySchemes = [kSchemeHttp, kSchemeHttps];
 
+/// A file another app hands over opens only as `content:`: its grant, or the
+/// app's own provider serving the copy of one queued during startup. Android
+/// Components refuses every `file:` load (bug 1684761).
+const localFileSchemes = [kSchemeContent];
+
 bool schemeRequiresAuthority(String scheme) {
   return allSupportedSchemes.any(
     (s) => s.name == scheme && s.requiresAuthority,
@@ -55,6 +60,10 @@ enum SchemePolicy {
   strictHttpOnly,
   sharedIntent,
   internalIntent,
+
+  /// A file another app handed over as one (a `VIEW` intent's data, a shared
+  /// stream), never text it sent: only [localFileSchemes].
+  localFile,
 }
 
 extension SchemePolicyX on SchemePolicy {
@@ -63,6 +72,7 @@ extension SchemePolicyX on SchemePolicy {
     SchemePolicy.strictHttpOnly => httpOnlySchemes,
     SchemePolicy.sharedIntent => httpOnlySchemes,
     SchemePolicy.internalIntent => allSupportedSchemes,
+    SchemePolicy.localFile => localFileSchemes,
   };
 
   Set<String> get allowedSchemes => _schemes.map((s) => s.name).toSet();

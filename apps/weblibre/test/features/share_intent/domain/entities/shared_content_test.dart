@@ -41,5 +41,53 @@ void main() {
 
       expect(parsed, isA<SharedText>());
     });
+
+    test('a content or file address shared as text stays text', () {
+      expect(
+        SharedContent.parse(
+          'content://com.android.providers.downloads.documents/document/1',
+        ),
+        isA<SharedText>(),
+      );
+      expect(
+        SharedContent.parse('file:///sdcard/Download/a.pdf'),
+        isA<SharedText>(),
+      );
+    });
+  });
+
+  group('SharedContent.localFile', () {
+    test('opens a content address', () {
+      const content =
+          'content://com.android.providers.downloads.documents/document/msf%3A1234';
+
+      expect(SharedContent.localFile(content)?.url, Uri.parse(content));
+    });
+
+    test('keeps the address as it was sent, for the engine', () {
+      // Uri lowercases the authority, which Android matches exactly.
+      const sent =
+          'content://com.mi.android.globalFileexplorer.myprovider/'
+          'external_files/Download/Report.pdf';
+
+      final shared = SharedContent.localFile(sent)!;
+
+      expect(shared.url.toString(), isNot(sent));
+      expect(shared.verbatimUrl, sent);
+    });
+
+    test('is nothing rather than text for anything else', () {
+      // A file's address is never searched for.
+      for (final content in [
+        // The engine refuses file: loads.
+        'file:///data/user/0/eu.weblibre/cache/x/data',
+        'https://weblibre.eu',
+        'moz-extension://abc/x.pdf',
+        'content://',
+        'not an address',
+      ]) {
+        expect(SharedContent.localFile(content), isNull, reason: content);
+      }
+    });
   });
 }

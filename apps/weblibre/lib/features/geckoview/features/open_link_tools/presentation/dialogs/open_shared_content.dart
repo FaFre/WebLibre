@@ -60,6 +60,11 @@ import 'package:weblibre/utils/ui_helper.dart';
 
 class OpenSharedContent extends HookConsumerWidget {
   final Uri sharedUrl;
+
+  /// [sharedUrl] as it was handed over, for a file: shown as it is, and
+  /// opened by it while the field still holds it (`SharedUrl.verbatimUrl`).
+  final String? verbatimUrl;
+
   final String? contextId;
   final IntentContainerMode containerMode;
 
@@ -81,6 +86,7 @@ class OpenSharedContent extends HookConsumerWidget {
   const OpenSharedContent({
     super.key,
     required this.sharedUrl,
+    this.verbatimUrl,
     this.contextId,
     this.containerMode = IntentContainerMode.useSelected,
     this.back = OpenedTabBack.leaveApp,
@@ -92,7 +98,9 @@ class OpenSharedContent extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final formKey = useMemoized(() => GlobalKey<FormState>());
-    final textController = useTextEditingController(text: sharedUrl.toString());
+    final textController = useTextEditingController(
+      text: verbatimUrl ?? sharedUrl.toString(),
+    );
     final appColors = AppColors.of(context);
 
     final globalSelectedContainer = ref.watch(
@@ -276,6 +284,11 @@ class OpenSharedContent extends HookConsumerWidget {
       if (context.mounted && (route?.isCurrent ?? false)) context.pop(true);
     }
 
+    // The file as it was handed over, while the field holds it unedited; an
+    // edited address opens as parsed, like any typed one.
+    String? unchangedVerbatimUrl() =>
+        textController.text == verbatimUrl ? verbatimUrl : null;
+
     Future<void> openTab(TabMode tabMode) async {
       if (formKey.currentState?.validate() == true) {
         final parsedUrl = parseValidatedUrl(
@@ -293,6 +306,7 @@ class OpenSharedContent extends HookConsumerWidget {
               .read(tabRepositoryProvider.notifier)
               .addTab(
                 url: parsedUrl,
+                verbatimUrl: unchangedVerbatimUrl(),
                 tabMode: tabMode,
                 containerSelection: selectedContainer.value == null
                     ? const TabContainerSelection.unassigned()
@@ -334,8 +348,13 @@ class OpenSharedContent extends HookConsumerWidget {
         // Opens the window, unless the sheet was dismissed meanwhile: then
         // nothing opens. Asked last before the launch, as a dismissed sheet
         // stays mounted through its exit animation.
+        // Read with [parsedUrl], which the field may no longer hold once
+        // the custom tab is launched.
+        final verbatim = unchangedVerbatimUrl();
+
         Future<String?> launch() => exclusions.openCustomTab(
           url: parsedUrl,
+          verbatimUrl: verbatim,
           private: tabMode is PrivateTabMode,
           contextId: contextId,
           containerIds: containerIds,

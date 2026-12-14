@@ -125,9 +125,11 @@ class HistoryExclusionGenerations extends _$HistoryExclusionGenerations {
   /// now, ordered among the snapshots ([GeckoBrowserService.openInCustomTab]),
   /// as a container passed in may be older than the snapshots native has had
   /// since. Completes with the tab's id, or with null, opening nothing, when
-  /// [stillWanted] says no once that is read.
+  /// [stillWanted] says no once that is read. [verbatimUrl] is loaded in place
+  /// of [url]'s serialisation (`TabRepository.addTab`).
   Future<String?> openCustomTab({
     required Uri url,
+    String? verbatimUrl,
     required bool private,
     required String? contextId,
     required List<String> containerIds,
@@ -137,6 +139,7 @@ class HistoryExclusionGenerations extends _$HistoryExclusionGenerations {
     if (!(stillWanted?.call() ?? true)) return null;
     return await GeckoBrowserService().openInCustomTab(
       url: url,
+      verbatimUrl: verbatimUrl,
       private: private,
       contextId: contextId,
       containerIds: containerIds,

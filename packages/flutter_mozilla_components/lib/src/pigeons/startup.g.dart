@@ -1450,6 +1450,33 @@ class GeckoProfileApi {
     return pigeonVar_replyValue! as bool;
   }
 
+  /// The `content:` URI the engine opens the file at [path] by: a copy the app
+  /// took over of a file shared with a queued launch
+  /// (`QueuedLaunchFileProvider`). Null when [path] is not one of those copies.
+  ///
+  /// The engine refuses `file:` loads, and only this side knows the provider's
+  /// authority and how it encodes a path.
+  Future<String?> queuedLaunchContentUri(String path) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoProfileApi.queuedLaunchContentUri$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[path],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
   Future<String?> getCommittedProfileId() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoProfileApi.getCommittedProfileId$pigeonVar_messageChannelSuffix';

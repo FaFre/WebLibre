@@ -115,9 +115,6 @@ dependencies:
   synchronized: ^3.5.0
   text_scroll: ^0.2.1
   timeago: ^3.7.1
-  uri_to_file:
-    git:
-      url: https://github.com/FaFre/uri-to-file.git
   url_launcher: ^6.3.3
   uuid: ^4.6.0
   web_socket_channel: ^3.0.3

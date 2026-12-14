@@ -186,6 +186,11 @@ class GeckoProfileService {
   Future<bool> releaseStartupIntent(String entryId, String engineId) =>
       _api.releaseStartupIntent(entryId, engineId);
 
+  /// The `content:` URI the engine opens the copy at [path] by, a file taken
+  /// over for a queued launch; null when [path] is not one of those copies.
+  Future<String?> queuedLaunchContentUri(String path) =>
+      _api.queuedLaunchContentUri(path);
+
   /// Claims the right for this isolate to hold profile state open.
   Future<bool> claimProfileAccess({
     required ProfileStartupOwnerType ownerType,

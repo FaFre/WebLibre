@@ -218,6 +218,9 @@ class _FakeProfileApi implements GeckoProfileApi {
       true;
 
   @override
+  Future<String?> queuedLaunchContentUri(String path) async => null;
+
+  @override
   Future<List<String>> listMaintenanceParticipants() async => const [];
 
   @override

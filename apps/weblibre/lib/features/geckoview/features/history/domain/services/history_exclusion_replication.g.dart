@@ -82,7 +82,7 @@ final class HistoryExclusionGenerationsProvider
 }
 
 String _$historyExclusionGenerationsHash() =>
-    r'f6caf70a2535ff9c6629b31dfdd969dc3a030174';
+    r'184b6771bffa3779b124574ac3134f9d4e09bd47';
 
 /// Orders the reads of whether containers are excluded from history, so that
 /// native can tell a snapshot read before a Custom Tab opened from one read

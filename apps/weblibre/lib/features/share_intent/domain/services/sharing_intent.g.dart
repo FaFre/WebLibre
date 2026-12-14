@@ -470,7 +470,7 @@ final class SharingIntentStreamProvider
 }
 
 String _$sharingIntentStreamHash() =>
-    r'912751de09d538bd631520955e7405444e626387';
+    r'4600554e70ff8063d8c9fd03f2625cfb4bd6b1aa';
 
 /// Stream of account callback handoff codes extracted from deep link intents.
 

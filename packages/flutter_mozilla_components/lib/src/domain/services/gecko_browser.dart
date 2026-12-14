@@ -69,8 +69,11 @@ class GeckoBrowserService {
   /// Opens [url] in a Custom Tab that stays out of history while any of
   /// [containerIds] is excluded. [excludeFromHistory] is whether one is now,
   /// from the read at [exclusionOrder]. Completes with the window's tab id.
+  /// [verbatimUrl] is loaded in place of [url]'s serialisation, as in
+  /// `GeckoTabService.addTab`.
   Future<String> openInCustomTab({
     required Uri url,
+    String? verbatimUrl,
     required bool private,
     String? contextId,
     required List<String> containerIds,
@@ -78,7 +81,7 @@ class GeckoBrowserService {
     required HistoryExclusionReadOrder? exclusionOrder,
   }) {
     return _api.openInCustomTab(
-      url: url.toString(),
+      url: verbatimUrl ?? url.toString(),
       private: private,
       contextId: contextId,
       containerIds: containerIds,

@@ -719,6 +719,7 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                       context,
                       () => tabs.addTab(
                         url: sharedContent.url,
+                        verbatimUrl: sharedContent.verbatimUrl,
                         tabMode: tabMode,
                         launchedFromIntent: true,
                         selectTab: true,
@@ -784,7 +785,9 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                 pushed = switch (sharedContent) {
                   SharedUrl() => router.push(
                     OpenSharedContentRoute(
-                      sharedUrl: sharedContent.url.toString(),
+                      sharedUrl:
+                          sharedContent.verbatimUrl ??
+                          sharedContent.url.toString(),
                       contextId: sharedContent.contextId,
                       containerMode:
                           sharedContent.containerMode.queryValueOrNull,

@@ -93,8 +93,13 @@ class GeckoTabService {
     return _api.removeUnsavedTab(tabId: tabId);
   }
 
+  /// [verbatimUrl] is loaded in place of [url]'s serialisation, for an address
+  /// that must reach the engine as it was written: Dart's [Uri] lowercases a
+  /// host and rewrites escapes, and Android matches a `content:` authority
+  /// and its grant exactly.
   Future<String> addTab({
     Uri? url,
+    String? verbatimUrl,
     bool selectTab = true,
     bool startLoading = true,
     String? parentId,
@@ -109,7 +114,7 @@ class GeckoTabService {
     String? isolationHoldId,
   }) {
     return _api.addTab(
-      url: (url ?? Uri.parse('about:blank')).toString(),
+      url: verbatimUrl ?? (url ?? Uri.parse('about:blank')).toString(),
       selectTab: selectTab,
       startLoading: startLoading,
       parentId: parentId,

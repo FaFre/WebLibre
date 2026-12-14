@@ -1032,6 +1032,15 @@ interface GeckoProfileApi {
   fun acknowledgeStartupIntent(entryId: String, engineId: String): Boolean
   /** Hands a claimed launch back undelivered, for another engine or another run. */
   fun releaseStartupIntent(entryId: String, engineId: String): Boolean
+  /**
+   * The `content:` URI the engine opens the file at [path] by: a copy the app
+   * took over of a file shared with a queued launch
+   * (`QueuedLaunchFileProvider`). Null when [path] is not one of those copies.
+   *
+   * The engine refuses `file:` loads, and only this side knows the provider's
+   * authority and how it encodes a path.
+   */
+  fun queuedLaunchContentUri(path: String): String?
   fun getCommittedProfileId(): String?
   fun getBoundProfileFolder(): String?
   /**
@@ -1569,6 +1578,23 @@ interface GeckoProfileApi {
             val engineIdArg = args[1] as String
             val wrapped: List<Any?> = try {
               listOf(api.releaseStartupIntent(entryIdArg, engineIdArg))
+            } catch (exception: Throwable) {
+              StartupPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoProfileApi.queuedLaunchContentUri$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val pathArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.queuedLaunchContentUri(pathArg))
             } catch (exception: Throwable) {
               StartupPigeonUtils.wrapError(exception)
             }

@@ -83,6 +83,8 @@ class _NoShorteners extends UrlUnshortenerService {
 }
 
 typedef _Opened = ({
+  Uri? url,
+  String? verbatimUrl,
   TabContainerSelection containerSelection,
   bool launchedFromIntent,
   TabBackBehavior? onBackBehavior,
@@ -101,6 +103,7 @@ class _RecordingTabs extends TabRepository {
   Future<String> addTab({
     required TabMode tabMode,
     Uri? url,
+    String? verbatimUrl,
     required bool selectTab,
     bool startLoading = true,
     String? parentId,
@@ -118,6 +121,8 @@ class _RecordingTabs extends TabRepository {
     String? routeOf,
   }) async {
     opened.add((
+      url: url,
+      verbatimUrl: verbatimUrl,
       containerSelection: containerSelection,
       launchedFromIntent: launchedFromIntent,
       onBackBehavior: onBackBehavior,
@@ -126,12 +131,14 @@ class _RecordingTabs extends TabRepository {
   }
 }
 
-/// Opens `https://work.example/` from the sheet as [sheet] is configured,
-/// with "Open in new tab", and returns what was asked of the tab repository.
+/// Opens [shared] (`https://work.example/` by default) from the sheet as
+/// [sheet] is configured, with "Open in new tab", and returns what was asked
+/// of the tab repository.
 Future<_Opened> _openFromSheet(
   WidgetTester tester,
-  OpenSharedContent Function(Uri url) sheet,
-) async {
+  OpenSharedContent Function(Uri url) sheet, {
+  String shared = 'https://work.example/',
+}) async {
   tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
     const BasicMessageChannel<Object?>(_resolveAppLink, _codec),
     (message) async => <Object?>[null],
@@ -153,7 +160,7 @@ Future<_Opened> _openFromSheet(
           GoRoute(
             path: 'sheet',
             builder: (context, state) =>
-                Scaffold(body: sheet(Uri.parse('https://work.example/'))),
+                Scaffold(body: sheet(Uri.parse(shared))),
           ),
         ],
       ),
@@ -223,6 +230,25 @@ void main() {
     expect(_containerOf(opened.containerSelection)?.id, 'work');
     expect(opened.launchedFromIntent, isTrue);
     expect(opened.onBackBehavior, isNull);
+    // A link opens as parsed.
+    expect(opened.verbatimUrl, isNull);
+  });
+
+  testWidgets('a file another app hands over opens by the address it sent, '
+      'which Uri would lowercase', (tester) async {
+    // Android matches a content authority and the grant on its URI exactly;
+    // lowercased, this one names no provider at all.
+    const sent =
+        'content://com.mi.android.globalFileexplorer.myprovider/'
+        'external_files/Download/Report.pdf';
+
+    final opened = await _openFromSheet(
+      tester,
+      (url) => OpenSharedContent(sharedUrl: url, verbatimUrl: sent),
+      shared: sent,
+    );
+
+    expect(opened.verbatimUrl, sent);
   });
 
   testWidgets('a bookmark asked about on Home keeps the container Home shows '

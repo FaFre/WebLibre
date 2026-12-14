@@ -117,6 +117,7 @@ Future<int> deliverClaimedLaunches(
 
   final payloads = BrokeredPayloads(
     claimedEntryIds: launches.map((launch) => launch.entryId).toSet(),
+    contentUriFor: api.queuedLaunchContentUri,
     startupPaths: startupPaths,
     home: payloadHome,
   );
@@ -173,6 +174,9 @@ const _extraStream = 'android.intent.extra.STREAM';
 
 /// Directory name under the app's temporary directory that adopted payloads
 /// land in. Its own directory so the sweep below can never reach anything else.
+///
+/// Also the one root `QueuedLaunchFileProvider` serves
+/// (`res/xml/queued_launch_paths.xml` in `flutter_mozilla_components`).
 const _adoptedPayloadsDirName = 'brokered_launches';
 
 /// Takes over the bytes a queued launch points at, before the broker deletes them.
@@ -192,20 +196,33 @@ const _adoptedPayloadsDirName = 'brokered_launches';
 /// how a retry recovers. The duplicate lasts from here to the acknowledgement a
 /// few awaits later, and is capped by the broker's 32 MB staging limit.
 ///
+/// **Handed on as `content:`.** The copy is a file in this app's cache, and the
+/// engine refuses every `file:` load (Android Components'
+/// `GeckoEngineSession.BLOCKED_SCHEMES`). It opens one the app's own
+/// `QueuedLaunchFileProvider` serves, as it opens a live share's grant: read only
+/// when it starts like a PDF. A copy the provider does not serve keeps its
+/// `file:` address, which the sharing pipeline drops.
+///
 /// Only files that actually live under the broker's payload root are touched;
 /// anything else is left exactly as it arrived, because a `file:` URI this process
 /// did not stage is not this process's to copy.
 class BrokeredPayloads {
   BrokeredPayloads({
     required this.claimedEntryIds,
+    required Future<String?> Function(String path) contentUriFor,
     StartupPaths? startupPaths,
     Future<Directory> Function()? home,
-  }) : _startupPaths = startupPaths,
+  }) : _contentUriFor = contentUriFor,
+       _startupPaths = startupPaths,
        _home = home ?? _defaultHome;
 
   /// Entries this drain is responsible for. Anything else found in the adopted
   /// directory belongs to a run that is over, and is swept.
   final Set<String> claimedEntryIds;
+
+  /// The `content:` URI the engine opens a copy by
+  /// (`GeckoProfileService.queuedLaunchContentUri`).
+  final Future<String?> Function(String path) _contentUriFor;
 
   final StartupPaths? _startupPaths;
   final Future<Directory> Function() _home;
@@ -216,7 +233,8 @@ class BrokeredPayloads {
     p.join((await getTemporaryDirectory()).path, _adoptedPayloadsDirName),
   );
 
-  /// Rewrites [intent]'s file references to point at bytes this process owns.
+  /// Rewrites [intent]'s file references to `content:` URIs of bytes this
+  /// process owns.
   ///
   /// Nothing is resolved, created or swept for a launch that references no staged
   /// file, which is nearly all of them — so the common path never touches the
@@ -251,7 +269,12 @@ class BrokeredPayloads {
     // than having to reason about what the last one got through.
     final target = await source.copy(p.join(directory.path, name));
 
-    return target.uri.toString();
+    final served = await _contentUriFor(target.path);
+    if (served == null) {
+      logger.e("The provider does not serve a queued launch's copy");
+      return target.uri.toString();
+    }
+    return served;
   }
 
   /// The file [uri] names, if the broker staged it.
@@ -266,9 +289,13 @@ class BrokeredPayloads {
         (filesystem.isGlobalPathsReady ? filesystem.startupPaths : null);
     if (paths == null) return null;
 
-    // A `file:` URI with an authority is not a local path, and asking for one
-    // would throw rather than answer.
-    if (parsed.host.isNotEmpty) return null;
+    // Not a local path, and asking for one throws rather than answers: a
+    // `file:` URI with an authority, a query or a fragment (`#page=2`). The
+    // broker stages to plain paths, so none of these is its copy. Thrown, the
+    // delivery failed, and the launch went back on the queue until it expired.
+    if (parsed.host.isNotEmpty || parsed.hasQuery || parsed.hasFragment) {
+      return null;
+    }
 
     final path = parsed.toFilePath();
     if (!p.isWithin(paths.startupIntentPayloadsDir.path, path)) return null;

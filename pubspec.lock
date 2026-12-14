@@ -1758,15 +1758,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
-  uri_to_file:
-    dependency: transitive
-    description:
-      path: "."
-      ref: HEAD
-      resolved-ref: c0e48f216d1bb5ee6b3ec6dc8ec13341c336ce29
-      url: "https://github.com/FaFre/uri-to-file.git"
-    source: git
-    version: "1.0.0"
   url_launcher:
     dependency: transitive
     description:

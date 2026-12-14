@@ -26,13 +26,26 @@ class ReceivedIntentParameter with FastEquatable {
   final String? contextId;
   final IntentContainerMode containerMode;
 
+  /// Whether [content] is a file another app handed over as one, which the
+  /// sharing pipeline let through to open, rather than a link or text it sent.
+  /// Only then may it be a `content:` address (`SchemePolicy.localFile`), and
+  /// it is then never text to search for.
+  final bool isLocalFile;
+
   ReceivedIntentParameter(
     this.content,
     this.tool, {
     this.contextId,
     this.containerMode = IntentContainerMode.useSelected,
+    this.isLocalFile = false,
   });
 
   @override
-  List<Object?> get hashParameters => [content, tool, contextId, containerMode];
+  List<Object?> get hashParameters => [
+    content,
+    tool,
+    contextId,
+    containerMode,
+    isLocalFile,
+  ];
 }

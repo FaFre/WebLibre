@@ -442,6 +442,14 @@ abstract class GeckoProfileApi {
   /// Hands a claimed launch back undelivered, for another engine or another run.
   bool releaseStartupIntent(String entryId, String engineId);
 
+  /// The `content:` URI the engine opens the file at [path] by: a copy the app
+  /// took over of a file shared with a queued launch
+  /// (`QueuedLaunchFileProvider`). Null when [path] is not one of those copies.
+  ///
+  /// The engine refuses `file:` loads, and only this side knows the provider's
+  /// authority and how it encodes a path.
+  String? queuedLaunchContentUri(String path);
+
   String? getCommittedProfileId();
 
   String? getBoundProfileFolder();
