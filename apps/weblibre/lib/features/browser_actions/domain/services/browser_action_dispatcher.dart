@@ -71,6 +71,7 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart'
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/utils/background_tab_open.dart';
 import 'package:weblibre/features/gestures/domain/repositories/gesture_settings.dart';
 import 'package:weblibre/features/proxy/domain/providers/connection_activity.dart';
@@ -376,12 +377,16 @@ class BrowserActionDispatcher extends _$BrowserActionDispatcher {
         final containerData = await ref
             .read(tabDataRepositoryProvider.notifier)
             .getContainerForCopy(pageTabId);
-        final duplicateId = await tabRepository.duplicateTab(
-          selectTabId: pageTabId,
-          containerData: containerData,
-          selectTab: false,
+        // A duplicate of an isolated tab brings a context of its own, which a
+        // frozen container refuses (D19).
+        final duplicateId = await _resumingFrozen(
+          () => tabRepository.duplicateTab(
+            selectTabId: pageTabId,
+            containerData: containerData,
+            selectTab: false,
+          ),
         );
-        await _handleBackgroundTabOpened(duplicateId);
+        if (duplicateId != null) await _handleBackgroundTabOpened(duplicateId);
       case BrowserAction.nextTab:
         await tabRepository.selectNextTab(pageTabId);
       case BrowserAction.previousTab:
@@ -757,6 +762,26 @@ class BrowserActionDispatcher extends _$BrowserActionDispatcher {
     await _handleBackgroundTabOpened(privateTabId);
   }
 
+  /// Runs [open]. When a frozen container refuses the tab it opens, asks
+  /// "Resume {container} and open?" and, once it is resumed, runs [open] once
+  /// more. Null when the user cancelled or the Resume did not finish (the
+  /// answer says so). A second refusal is thrown, and [run] says it.
+  ///
+  /// The screens' `openUnlessContainerRefuses` does the same, but says a
+  /// refusal with a widget's messenger; an action says it with
+  /// [_showFeedback], as [run] does.
+  Future<T?> _resumingFrozen<T>(Future<T> Function() open) async {
+    try {
+      return await open();
+    } on ContainerFrozenException catch (refusal) {
+      final freeze = ref.read(containerFreezeServiceProvider.notifier);
+      if (!await freeze.resumeToOpen(refusal.containerId) || !ref.mounted) {
+        return null;
+      }
+      return await open();
+    }
+  }
+
   /// Follows up on a tab opened in the background the way the menu does:
   /// "New tab opened" with Switch, or switching at once, as the user chose.
   /// The new tab can look just like the one it came from, so selecting it
@@ -829,18 +854,37 @@ class BrowserActionDispatcher extends _$BrowserActionDispatcher {
     if (!ref.mounted) return;
 
     final tabData = ref.read(tabDataRepositoryProvider.notifier);
-    final ContainerMoveResult result;
+    final String? targetId;
+    final Future<ContainerMoveResult> Function() move;
     switch (selection) {
       case ContainerSelectionSelected(:final containerId):
         final containerData = await ref
             .read(containerRepositoryProvider.notifier)
             .getContainerData(containerId);
         if (containerData == null) return;
-        result = await tabData.assignContainer(tabId, containerData);
+        targetId = containerData.id;
+        move = () => tabData.assignContainer(tabId, containerData);
       case ContainerSelectionUnassigned():
-        result = await tabData.unassignContainer(tabId);
+        targetId = null;
+        move = () => tabData.unassignContainer(tabId);
       case null:
         return;
+    }
+    var result = await move();
+    // A tab moves neither into nor out of a frozen container (D19): the one
+    // that refused is asked to resume, and the tab moves once more, as the
+    // screens do (`moveTabResumingFrozen`). Cancelled, the answer says so.
+    if (result == ContainerMoveResult.containerFrozen && ref.mounted) {
+      switch (await ref
+          .read(containerFreezeServiceProvider.notifier)
+          .resumeToMove(tabId, targetId)) {
+        case true:
+          result = await move();
+        case false:
+          return;
+        case null:
+          break;
+      }
     }
     switch (result) {
       case ContainerMoveResult.moved:

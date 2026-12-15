@@ -409,9 +409,17 @@ final class ResumeAndOpenRequest {
   /// The tab to wake with the container; null when the page opens in a new
   /// tab once it is resumed.
   final String? tabId;
+
+  /// Whether the container is resumed for a tab to move into or out of it,
+  /// rather than for a page to open there: the question says "move".
+  final bool moveTab;
   final Completer<bool> _answer = Completer();
 
-  ResumeAndOpenRequest({required this.containerId, this.tabId});
+  ResumeAndOpenRequest({
+    required this.containerId,
+    this.tabId,
+    this.moveTab = false,
+  });
 
   /// Completes with the answer: whether the container was resumed.
   Future<bool> get answered => _answer.future;

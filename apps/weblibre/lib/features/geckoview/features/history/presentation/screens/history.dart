@@ -402,6 +402,7 @@ class _HistoryEntryMenu extends HookConsumerWidget {
               // A site assigned to a container being deleted is refused.
               final tabId = await openUnlessContainerRefuses(
                 context,
+                ref.read,
                 () => repo.addTab(
                   url: Uri.parse(item.url),
                   tabMode: TabMode.regular,
@@ -1074,6 +1075,7 @@ class HistoryScreen extends HookConsumerWidget {
                                   final tabId =
                                       await openUnlessContainerRefuses(
                                         context,
+                                        ref.read,
                                         () => tabs.addTab(
                                           url: Uri.parse(item.url),
                                           tabMode: TabMode.regular,

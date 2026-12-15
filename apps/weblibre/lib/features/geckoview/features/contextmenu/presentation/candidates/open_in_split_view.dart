@@ -63,10 +63,16 @@ class OpenInSplitView extends ConsumerWidget {
         if (url == null) return;
         final onError = splitErrorReporter(context);
         // Started before the dialog closes, while its ref is still usable;
-        // the work itself does not depend on the dialog. A frozen container,
-        // or one being deleted, refuses the new tab (D19).
+        // the work itself does not depend on the dialog. A container being
+        // deleted refuses the new tab. A freeze does not: the tab takes its
+        // source's mode and storage, which the source's container holds, and
+        // a regular one goes into its site's container, which holds a regular
+        // tab while frozen. Only a gate that could not read the registry
+        // refuses it as frozen, which restricts every container; asked again
+        // after a Resume, this ref is gone by then, and nothing opens.
         final opening = openUnlessContainerRefuses(
           context,
+          ref.read,
           () => openLinkInSplitView(
             ref,
             sourceTabId: sourceTabId,

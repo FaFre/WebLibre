@@ -17,8 +17,10 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'package:flutter_hooks/flutter_hooks.dart' show ObjectRef;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/providers/provider_read.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_lock_l10n.dart';
@@ -28,6 +30,7 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/providers/conta
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/dialogs/delete_container_dialog.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_freeze_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
@@ -147,21 +150,56 @@ Future<void> _refuseForLockedTabs(
   if (context.mounted) const TabViewRoute().go(context);
 }
 
-/// Runs [open], which opens a tab into a container. When the container
-/// refuses it, says why and returns null: a frozen one ("Resume the container
-/// first": a new isolated tab, or a duplicate of one, would bring a context
-/// of its own into it, D19), or one being deleted.
+/// Runs [open], which opens a tab into a container.
 ///
-/// The message is resolved from [context] before [open] runs, so it still
-/// shows when the menu or dialog that asked has closed in the meantime.
+/// A frozen container refuses a new isolated tab, or a duplicate of one: it
+/// would bring a context of its own into it, which the freeze does not cover
+/// (D19). Then this asks "Resume {container} and open?"
+/// ([ContainerFreezeService.resumeToOpen]) and, once the container is
+/// resumed, runs [open] once more, unless [stillWanted] says by then that
+/// nothing should open. Cancelled, nothing opens (the answer says so).
+///
+/// Any other refusal, and a second one after the Resume, says why and
+/// returns null: a frozen container ("Resume the container first"), or one
+/// being deleted.
+///
+/// [open] runs twice after a Resume: what it needs is read before, and what
+/// must happen once, such as closing the menu that asked, is not done in it
+/// a second time.
+///
+/// [resuming], when given, is set from the moment "Resume and open?" is asked
+/// until the open it confirmed has run. A refusal meanwhile opens nothing and
+/// asks nothing: one question for the opens that share it.
+///
+/// The message and the freeze service are resolved from [context] and [read]
+/// before [open] runs, so they still serve when the menu or dialog that asked
+/// has closed in the meantime.
 Future<T?> openUnlessContainerRefuses<T>(
   BuildContext context,
-  Future<T> Function() open,
-) async {
+  ProviderRead read,
+  Future<T> Function() open, {
+  bool Function()? stillWanted,
+  ObjectRef<bool>? resuming,
+}) async {
   final l10n = AppLocalizations.of(context);
   final showInfo = ui_helper.infoMessengerFor(context);
+  final freeze = read(containerFreezeServiceProvider.notifier);
+  bool wanted() => stillWanted?.call() ?? true;
   try {
-    return await open();
+    try {
+      return await open();
+    } on ContainerFrozenException catch (refusal) {
+      if ((resuming?.value ?? false) || !wanted()) return null;
+      resuming?.value = true;
+      try {
+        if (!await freeze.resumeToOpen(refusal.containerId) || !wanted()) {
+          return null;
+        }
+        return await open();
+      } finally {
+        resuming?.value = false;
+      }
+    }
   } on ContainerRefusedTabException catch (refusal) {
     showInfo(refusal.describe(l10n));
     return null;

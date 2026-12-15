@@ -148,6 +148,7 @@ class RecentlyClosedTabTile extends HookConsumerWidget {
       final router = GoRouter.of(context);
       final tabId = await openUnlessContainerRefuses(
         context,
+        ref.read,
         () => ref
             .read(recentlyClosedTabsRepositoryProvider.notifier)
             .restore(entry, selectTab: true),
@@ -165,6 +166,7 @@ class RecentlyClosedTabTile extends HookConsumerWidget {
       final tabRepository = ref.read(tabRepositoryProvider.notifier);
       final tabId = await openUnlessContainerRefuses(
         context,
+        ref.read,
         () => ref
             .read(recentlyClosedTabsRepositoryProvider.notifier)
             .restore(entry, selectTab: false),

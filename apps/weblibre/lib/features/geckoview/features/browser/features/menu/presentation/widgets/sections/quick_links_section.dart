@@ -117,9 +117,15 @@ class QuickLinksSection extends ConsumerWidget {
       case MenuItemType.smallWeb:
         final smallWeb = ref.read(smallWebModeControllerProvider.notifier);
         // Resolved before the menu closes: an isolated Small Web tab can be
-        // refused by its container, and says so after the menu is gone.
-        await openUnlessContainerRefuses(context, () {
-          Navigator.pop(context);
+        // refused by its container, and says so after the menu is gone. The
+        // menu closes once, though entering runs again after "Resume and
+        // open".
+        var menuOpen = true;
+        await openUnlessContainerRefuses(context, ref.read, () {
+          if (menuOpen) {
+            menuOpen = false;
+            Navigator.pop(context);
+          }
           return smallWeb.enter();
         });
       case MenuItemType.clearData:

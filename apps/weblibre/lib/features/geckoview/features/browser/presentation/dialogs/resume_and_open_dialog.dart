@@ -23,11 +23,14 @@ import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 /// "Resume {container} and open?" before a navigation into a tab of the
-/// frozen container [containerName], or a page its freeze would refuse. True
-/// for Resume and open; false for Cancel or when dismissed.
+/// frozen container [containerName], or a page its freeze would refuse; with
+/// [moveTab], "Resume {container} to move this tab?" before a tab moves into
+/// or out of it. True for the Resume button; false for Cancel or when
+/// dismissed.
 Future<bool> showResumeAndOpenDialog(
   BuildContext context, {
   required String containerName,
+  bool moveTab = false,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -36,7 +39,11 @@ Future<bool> showResumeAndOpenDialog(
       final l10n = AppLocalizations.of(context);
       return AlertDialog(
         icon: const Icon(MdiIcons.play),
-        title: Text(l10n.browser_resumeAndOpenTitle(containerName)),
+        title: Text(
+          moveTab
+              ? l10n.browser_resumeToMoveTitle(containerName)
+              : l10n.browser_resumeAndOpenTitle(containerName),
+        ),
         content: Text(l10n.browser_resumeAndOpenContent),
         actions: [
           TextButton(
@@ -45,7 +52,9 @@ Future<bool> showResumeAndOpenDialog(
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.browser_resumeAndOpen),
+            child: Text(
+              moveTab ? l10n.browser_resumeAndMove : l10n.browser_resumeAndOpen,
+            ),
           ),
         ],
       );

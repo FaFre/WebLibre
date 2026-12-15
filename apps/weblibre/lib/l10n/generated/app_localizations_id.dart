@@ -4539,6 +4539,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak ada yang dibuka. Kontainer tetap dibekukan.';
 
   @override
+  String browser_resumeToMoveTitle(String container) {
+    return 'Resume $container to move this tab?';
+  }
+
+  @override
+  String get browser_resumeAndMove => 'Resume and move';
+
+  @override
+  String get browser_resumeToMoveCancelled =>
+      'Tab not moved. The container stays frozen.';
+
+  @override
   String get browser_containerFrozenToBeSafeLabel =>
       'Dibekukan demi keamanan setelah catatan rusak';
 

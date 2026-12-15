@@ -66,9 +66,14 @@ class CertificateTile extends HookConsumerWidget {
       // Before onClose, which can take this widget and its ref away.
       final tabs = ref.read(tabRepositoryProvider.notifier);
 
-      // The refusal message is resolved before onClose as well.
-      await openUnlessContainerRefuses(context, () {
-        onClose();
+      // The refusal message is resolved before onClose as well. Closed once,
+      // though the viewer is asked for again after "Resume and open".
+      var open = true;
+      await openUnlessContainerRefuses(context, ref.read, () {
+        if (open) {
+          open = false;
+          onClose();
+        }
         return tabs.addTab(
           url: certificateViewerUri(derCertificate),
           parentId: tabState.id,

@@ -51,11 +51,12 @@ Future<String?> cloneTabAs(
     IsolatedTabMode() => false,
   };
 
-  return await openUnlessContainerRefuses(context, () async {
-    final containerData = await read(
-      tab_data.tabDataRepositoryProvider.notifier,
-    ).getContainerForCopy(tabId);
-    final repository = read(tabRepositoryProvider.notifier);
+  // Read now: the copy is asked for again after "Resume and open", when the
+  // menu that asked may be gone.
+  final tabData = read(tab_data.tabDataRepositoryProvider.notifier);
+  final repository = read(tabRepositoryProvider.notifier);
+  return await openUnlessContainerRefuses(context, read, () async {
+    final containerData = await tabData.getContainerForCopy(tabId);
     return duplicate
         ? await repository.duplicateTab(
             selectTabId: tabId,

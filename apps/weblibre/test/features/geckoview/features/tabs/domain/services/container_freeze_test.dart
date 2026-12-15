@@ -1873,6 +1873,7 @@ void main() {
       await pumpEventQueue();
       expect(requests.single.containerId, 'work');
       expect(requests.single.tabId, 't1');
+      expect(requests.single.moveTab, isFalse);
 
       requests.single.complete(resumed: true);
       expect(await mayRun, isTrue);
@@ -1916,6 +1917,112 @@ void main() {
 
       expect(await service().resumeForNavigation('t1'), isFalse);
     });
+
+    test('a move refused by a frozen container asks about the container '
+        'the tab joins', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('t1', containerId: 'home');
+      native.restrict('work', ['ctx-work']);
+      final requests = <ResumeAndOpenRequest>[];
+      addTearDown(service().answerResumeAndOpenWith(requests.add));
+
+      final mayMove = service().resumeToMove('t1', 'work');
+      await pumpEventQueue();
+      expect(requests.single.containerId, 'work');
+      expect(requests.single.tabId, isNull);
+      // Asked as a move: the dialog says "move".
+      expect(requests.single.moveTab, isTrue);
+
+      requests.single.complete(resumed: true);
+      expect(await mayMove, isTrue);
+    });
+
+    test('a move out of a frozen container asks about the container the tab '
+        'leaves', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('t1', containerId: 'work');
+      native.restrict('work', ['ctx-work']);
+      final requests = <ResumeAndOpenRequest>[];
+      addTearDown(
+        service().answerResumeAndOpenWith((request) {
+          requests.add(request);
+          request.complete(resumed: false);
+        }),
+      );
+
+      expect(await service().resumeToMove('t1', null), isFalse);
+      expect(requests.single.containerId, 'work');
+    });
+
+    test('a move between two frozen containers asks about both, the one '
+        'the tab joins first, and may run once both resumed', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('t1', containerId: 'home');
+      native
+        ..restrict('work', ['ctx-work'])
+        ..restrict('home', ['ctx-home']);
+      final requests = <ResumeAndOpenRequest>[];
+      addTearDown(service().answerResumeAndOpenWith(requests.add));
+
+      final mayMove = service().resumeToMove('t1', 'work');
+      await pumpEventQueue();
+      expect(requests.map((request) => request.containerId), ['work']);
+
+      requests.last.complete(resumed: true);
+      await pumpEventQueue();
+      expect(requests.map((request) => request.containerId), ['work', 'home']);
+
+      requests.last.complete(resumed: true);
+      expect(await mayMove, isTrue);
+    });
+
+    test('a move between two frozen containers stops at the first that '
+        'stays frozen', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addContainer('home', contextId: 'ctx-home');
+      await addTab('t1', containerId: 'home');
+      native
+        ..restrict('work', ['ctx-work'])
+        ..restrict('home', ['ctx-home']);
+      final requests = <ResumeAndOpenRequest>[];
+      addTearDown(
+        service().answerResumeAndOpenWith((request) {
+          requests.add(request);
+          request.complete(resumed: false);
+        }),
+      );
+
+      expect(await service().resumeToMove('t1', 'work'), isFalse);
+      expect(requests.map((request) => request.containerId), ['work']);
+    });
+
+    test('a move into the frozen container the tab is in asks nothing: it '
+        'would move nothing', () async {
+      await addContainer('work', contextId: 'ctx-work');
+      await addTab('t1', containerId: 'work');
+      native.restrict('work', ['ctx-work']);
+      final requests = <ResumeAndOpenRequest>[];
+      addTearDown(service().answerResumeAndOpenWith(requests.add));
+
+      expect(await service().resumeToMove('t1', 'work'), isNull);
+      expect(requests, isEmpty);
+    });
+
+    test(
+      'a move whose containers are no longer restricted asks nothing',
+      () async {
+        await addContainer('work', contextId: 'ctx-work');
+        await addContainer('home', contextId: 'ctx-home');
+        await addTab('t1', containerId: 'home');
+        final requests = <ResumeAndOpenRequest>[];
+        addTearDown(service().answerResumeAndOpenWith(requests.add));
+
+        expect(await service().resumeToMove('t1', 'work'), isNull);
+        expect(requests, isEmpty);
+      },
+    );
 
     test('only the newest screen is asked', () async {
       await addContainer('work', contextId: 'ctx-work');

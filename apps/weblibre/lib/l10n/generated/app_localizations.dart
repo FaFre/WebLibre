@@ -7177,7 +7177,7 @@ abstract class AppLocalizations {
   /// **'Resume {container} and open?'**
   String browser_resumeAndOpenTitle(String container);
 
-  /// Text of the dialog shown when the user tries to load a page in a tab of a frozen container.
+  /// Text of the dialog shown when the user tries to load a page in a tab of a frozen container, or to move a tab into or out of a frozen container.
   ///
   /// In en, this message translates to:
   /// **'This container is frozen, so nothing in it loads until it is resumed.'**
@@ -7194,6 +7194,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing was opened. The container stays frozen.'**
   String get browser_resumeAndOpenCancelled;
+
+  /// Title of the dialog shown when the user tries to move a tab into or out of a frozen container, which a frozen container refuses. container is the frozen container's name, chosen by the user. A move between two frozen containers asks this once for each.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume {container} to move this tab?'**
+  String browser_resumeToMoveTitle(String container);
+
+  /// Confirm button of the dialog shown when the user tries to move a tab into or out of a frozen container: resume the container, then move the tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume and move'**
+  String get browser_resumeAndMove;
+
+  /// Short message at the bottom of the screen after the user cancelled the dialog asking to resume a frozen container to move a tab. The tab stays in the container it was in.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab not moved. The container stays frozen.'**
+  String get browser_resumeToMoveCancelled;
 
   /// State of a container under its Resume entry and on the containers screen, when WebLibre froze it itself because its record of frozen containers was found damaged. The user resumes it when they want its sites to run again.
   ///

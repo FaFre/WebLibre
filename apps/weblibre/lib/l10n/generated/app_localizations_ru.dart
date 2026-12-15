@@ -4675,6 +4675,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ничего не открыто. Контейнер остаётся замороженным.';
 
   @override
+  String browser_resumeToMoveTitle(String container) {
+    return 'Resume $container to move this tab?';
+  }
+
+  @override
+  String get browser_resumeAndMove => 'Resume and move';
+
+  @override
+  String get browser_resumeToMoveCancelled =>
+      'Tab not moved. The container stays frozen.';
+
+  @override
   String get browser_containerFrozenToBeSafeLabel =>
       'Заморожен в целях безопасности после повреждения записи';
 

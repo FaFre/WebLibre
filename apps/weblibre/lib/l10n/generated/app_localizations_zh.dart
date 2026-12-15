@@ -4150,6 +4150,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_resumeAndOpenCancelled => '未打开任何内容。容器仍保持冻结。';
 
   @override
+  String browser_resumeToMoveTitle(String container) {
+    return 'Resume $container to move this tab?';
+  }
+
+  @override
+  String get browser_resumeAndMove => 'Resume and move';
+
+  @override
+  String get browser_resumeToMoveCancelled =>
+      'Tab not moved. The container stays frozen.';
+
+  @override
   String get browser_containerFrozenToBeSafeLabel => '因记录损坏，为安全起见已冻结';
 
   @override

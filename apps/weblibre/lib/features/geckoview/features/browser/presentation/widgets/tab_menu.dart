@@ -31,7 +31,6 @@ import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/geckoview/domain/controllers/bottom_sheet.dart';
-import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/providers/desktop_mode.dart';
 import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
@@ -337,35 +336,46 @@ class TabMenu extends HookConsumerWidget {
                     final selection = await const ContainerSelectionRoute()
                         .push<ContainerSelectionResult?>(context);
 
-                    ContainerMoveResult? moved;
+                    final tabData = ref.read(
+                      tabDataRepositoryProvider.notifier,
+                    );
                     switch (selection) {
                       case ContainerSelectionSelected(:final containerId):
                         final containerData = await ref
                             .read(containerRepositoryProvider.notifier)
                             .getContainerData(containerId);
 
-                        if (containerData != null) {
+                        if (containerData != null && context.mounted) {
                           final tabState = ref.read(
                             tabStateProvider(selectedTabId),
                           )!;
 
-                          moved = await ref
-                              .read(tabDataRepositoryProvider.notifier)
-                              .assignContainer(tabState.id, containerData);
+                          await moveTabResumingFrozen(
+                            context,
+                            ref.read,
+                            tabId: tabState.id,
+                            targetId: containerData.id,
+                            move: () => tabData.assignContainer(
+                              tabState.id,
+                              containerData,
+                            ),
+                          );
                         }
                       case ContainerSelectionUnassigned():
+                        if (!context.mounted) return;
                         final tabState = ref.read(
                           tabStateProvider(selectedTabId),
                         )!;
 
-                        moved = await ref
-                            .read(tabDataRepositoryProvider.notifier)
-                            .unassignContainer(tabState.id);
+                        await moveTabResumingFrozen(
+                          context,
+                          ref.read,
+                          tabId: tabState.id,
+                          targetId: null,
+                          move: () => tabData.unassignContainer(tabState.id),
+                        );
                       case null:
                         break;
-                    }
-                    if (moved != null && context.mounted) {
-                      showContainerMoveResult(context, moved);
                     }
                   },
                 ),
@@ -462,13 +472,17 @@ class TabMenu extends HookConsumerWidget {
                   child: Text(l10n.browser_menuUnassignContainer),
                   onPressed: () async {
                     final tabState = ref.read(tabStateProvider(selectedTabId))!;
+                    final tabData = ref.read(
+                      tabDataRepositoryProvider.notifier,
+                    );
 
-                    final moved = await ref
-                        .read(tabDataRepositoryProvider.notifier)
-                        .unassignContainer(tabState.id);
-                    if (context.mounted) {
-                      showContainerMoveResult(context, moved);
-                    }
+                    await moveTabResumingFrozen(
+                      context,
+                      ref.read,
+                      tabId: tabState.id,
+                      targetId: null,
+                      move: () => tabData.unassignContainer(tabState.id),
+                    );
                   },
                 ),
               ),

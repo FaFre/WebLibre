@@ -268,16 +268,19 @@ class FeedArticleScreen extends HookConsumerWidget {
                                   .read(generalSettingsWithDefaultsProvider)
                                   .effectiveDefaultCreateTabType,
                             );
+                            // Read now: opened again after "Resume and open".
+                            final tabs = ref.read(
+                              tabRepositoryProvider.notifier,
+                            );
 
                             final tabId = await openUnlessContainerRefuses(
                               context,
-                              () => ref
-                                  .read(tabRepositoryProvider.notifier)
-                                  .addTab(
-                                    url: url,
-                                    tabMode: tabMode,
-                                    selectTab: true,
-                                  ),
+                              ref.read,
+                              () => tabs.addTab(
+                                url: url,
+                                tabMode: tabMode,
+                                selectTab: true,
+                              ),
                             );
 
                             if (tabId != null && context.mounted) {

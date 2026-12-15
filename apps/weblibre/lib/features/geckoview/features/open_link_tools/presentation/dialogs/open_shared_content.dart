@@ -116,6 +116,10 @@ class OpenSharedContent extends HookConsumerWidget {
           : null,
     );
     final containerSelectionTouched = useRef(false);
+    // Set from the moment "Resume and open?" is asked until the open it
+    // confirmed has run (`openUnlessContainerRefuses`): one prompt per sheet.
+    // A tap on either open button meanwhile does nothing.
+    final resumingFrozen = useRef(false);
     final defaultTabType = ref.read(
       generalSettingsWithDefaultsProvider.select(
         (value) => value.effectiveDefaultCreateTabType,
@@ -296,7 +300,23 @@ class OpenSharedContent extends HookConsumerWidget {
     String? unchangedVerbatimUrl() =>
         textController.text == verbatimUrl ? verbatimUrl : null;
 
+    // Opens with [open], asking to resume a frozen container that refuses
+    // it (`openUnlessContainerRefuses`). Opened again after the Resume only
+    // while the sheet is still the current route: dismissed, it opens
+    // nothing.
+    Future<T?> openUnlessRefused<T>(
+      ModalRoute<Object?>? route,
+      Future<T> Function() open,
+    ) => openUnlessContainerRefuses(
+      context,
+      ref.read,
+      open,
+      stillWanted: () => context.mounted && (route?.isCurrent ?? false),
+      resuming: resumingFrozen,
+    );
+
     Future<void> openTab(TabMode tabMode) async {
+      if (resumingFrozen.value) return;
       if (formKey.currentState?.validate() == true) {
         final parsedUrl = parseValidatedUrl(
           textController.text,
@@ -306,24 +326,30 @@ class OpenSharedContent extends HookConsumerWidget {
           return;
         }
 
+        // Fixed at the tap and read before the awaits: a retry after
+        // "Resume and open" opens what the user confirmed, though the sheet
+        // can be edited while the Resume runs.
         final route = ModalRoute.of(context);
-        final tabId = await openUnlessContainerRefuses(
-          context,
-          () => ref
-              .read(tabRepositoryProvider.notifier)
-              .addTab(
-                url: parsedUrl,
-                verbatimUrl: unchangedVerbatimUrl(),
-                tabMode: tabMode,
-                containerSelection: selectedContainer.value == null
-                    ? const TabContainerSelection.unassigned()
-                    : TabContainerSelection.specific(selectedContainer.value!),
-                launchedFromIntent: back == OpenedTabBack.leaveApp,
-                onBackBehavior: back == OpenedTabBack.browserHome
-                    ? const ReturnToBrowserHomeTabBackBehavior()
-                    : null,
-                selectTab: true,
-              ),
+        final tabs = ref.read(tabRepositoryProvider.notifier);
+        final verbatim = unchangedVerbatimUrl();
+        final container = selectedContainer.value;
+        final containerSelection = container == null
+            ? const TabContainerSelection.unassigned()
+            : TabContainerSelection.specific(container);
+
+        final tabId = await openUnlessRefused(
+          route,
+          () => tabs.addTab(
+            url: parsedUrl,
+            verbatimUrl: verbatim,
+            tabMode: tabMode,
+            containerSelection: containerSelection,
+            launchedFromIntent: back == OpenedTabBack.leaveApp,
+            onBackBehavior: back == OpenedTabBack.browserHome
+                ? const ReturnToBrowserHomeTabBackBehavior()
+                : null,
+            selectTab: true,
+          ),
         );
 
         if (tabId != null) closeIfCurrent(route, SharedContentOpened.tab);
@@ -331,6 +357,7 @@ class OpenSharedContent extends HookConsumerWidget {
     }
 
     Future<void> openCustomTab(TabMode tabMode) async {
+      if (resumingFrozen.value) return;
       if (formKey.currentState?.validate() == true) {
         final parsedUrl = parseValidatedUrl(
           textController.text,
@@ -372,8 +399,8 @@ class OpenSharedContent extends HookConsumerWidget {
         // finds the window. An isolated one brings a new isolation context,
         // held by native and routed by its container, if any, before it
         // loads.
-        final opened = await openUnlessContainerRefuses(
-          context,
+        final opened = await openUnlessRefused(
+          route,
           () => tabMode is IsolatedTabMode
               ? tabs.openIsolatedCustomTab(
                   contextId!,

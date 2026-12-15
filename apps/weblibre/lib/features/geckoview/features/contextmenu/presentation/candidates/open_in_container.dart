@@ -135,6 +135,7 @@ class OpenInContainer extends HookConsumerWidget {
         // A new isolated tab, which a frozen container refuses (D19).
         final tabId = await openUnlessContainerRefuses(
           context,
+          ref.read,
           () => tabs.addTab(
             url: hitResult.tryGetLink(),
             parentId: currentTab?.id,

@@ -23,6 +23,7 @@ import 'package:weblibre/core/providers/provider_read.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_lock_l10n.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
@@ -99,6 +100,42 @@ void showTabLockedMessage(
       },
     ),
   );
+}
+
+/// Moves tab [tabId] with [move] into container [targetId] (null: out of its
+/// container), and tells the user why when it did not
+/// ([showContainerMoveResult]).
+///
+/// A tab moves neither into nor out of a frozen container (D19). Then this
+/// asks "Resume {container} and open?" for the one that refused
+/// ([ContainerFreezeService.resumeToMove]) and, once it is resumed, moves
+/// once more; cancelled, the answer says that nothing changed. [move] runs
+/// twice then: it reads what it needs before, and does nothing else.
+///
+/// The freeze service is read from [read] before the move, so the question
+/// is still asked when the menu that moved the tab has closed meanwhile.
+Future<ContainerMoveResult> moveTabResumingFrozen(
+  BuildContext context,
+  ProviderRead read, {
+  required String tabId,
+  required String? targetId,
+  required Future<ContainerMoveResult> Function() move,
+}) async {
+  final freeze = read(containerFreezeServiceProvider.notifier);
+  var result = await move();
+  if (result == ContainerMoveResult.containerFrozen) {
+    switch (await freeze.resumeToMove(tabId, targetId)) {
+      case true:
+        result = await move();
+      case false:
+        // The answer said that nothing changed.
+        return result;
+      case null:
+        break;
+    }
+  }
+  if (context.mounted) showContainerMoveResult(context, result);
+  return result;
 }
 
 /// Tells the user why a tab did not move to another container, when it did

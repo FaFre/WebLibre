@@ -310,15 +310,16 @@ Future<void> _cloneCurrentTabMode(
 
   if (!context.mounted) return;
 
+  // Read now: duplicated again after "Resume and open".
+  final tabs = ref.read(tabRepositoryProvider.notifier);
   final tabId = await openUnlessContainerRefuses(
     context,
-    () => ref
-        .read(tabRepositoryProvider.notifier)
-        .duplicateTab(
-          selectTabId: selectedTabId,
-          containerData: containerData,
-          selectTab: false,
-        ),
+    ref.read,
+    () => tabs.duplicateTab(
+      selectTabId: selectedTabId,
+      containerData: containerData,
+      selectTab: false,
+    ),
   );
 
   if (tabId != null && context.mounted) {

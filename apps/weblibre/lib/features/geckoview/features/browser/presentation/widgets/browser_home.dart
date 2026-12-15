@@ -105,27 +105,31 @@ class BrowserHome extends ConsumerWidget {
 
     /// Opens [uri] in a new tab, a [tabMode] one or else the default kind.
     Future<void> openFromHome(Uri uri, {TabMode? tabMode}) async {
+      // Fixed at the tap: opened again, the same tab, after "Resume and
+      // open".
+      final tabs = ref.read(tabRepositoryProvider.notifier);
+      final mode =
+          tabMode ??
+          _tabModeFor(
+            ref
+                .read(generalSettingsWithDefaultsProvider)
+                .effectiveDefaultCreateTabType,
+          );
+      final containerSelection = homeContainer();
       await openUnlessContainerRefuses(
         context,
-        () => ref
-            .read(tabRepositoryProvider.notifier)
-            .addTab(
-              url: uri,
-              tabMode:
-                  tabMode ??
-                  _tabModeFor(
-                    ref
-                        .read(generalSettingsWithDefaultsProvider)
-                        .effectiveDefaultCreateTabType,
-                  ),
-              selectTab: true,
-              containerSelection: homeContainer(),
-              // Home is where this tab came from, so that is where back
-              // leads once it runs out of page history — a shortcut used to
-              // be a one-way trip (#623). Covers every module that opens an
-              // address from here, not just the shortcuts grid.
-              onBackBehavior: const ReturnToBrowserHomeTabBackBehavior(),
-            ),
+        ref.read,
+        () => tabs.addTab(
+          url: uri,
+          tabMode: mode,
+          selectTab: true,
+          containerSelection: containerSelection,
+          // Home is where this tab came from, so that is where back
+          // leads once it runs out of page history — a shortcut used to
+          // be a one-way trip (#623). Covers every module that opens an
+          // address from here, not just the shortcuts grid.
+          onBackBehavior: const ReturnToBrowserHomeTabBackBehavior(),
+        ),
       );
     }
 

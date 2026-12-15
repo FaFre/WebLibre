@@ -128,7 +128,9 @@ class BookmarkFolderTile extends HookConsumerWidget {
                 MenuItemButton(
                   leadingIcon: const Icon(MdiIcons.tabPlus),
                   child: Text(l10n.bookmarks_actionOpenAll),
-                  onPressed: () => openAllInFolder(context, ref.read, folder),
+                  // Outlives this row: a large folder loads for a while.
+                  onPressed: () =>
+                      openAllInFolder(context, ref.container.read, folder),
                 ),
                 if (!isRoot) ...[
                   MenuItemButton(

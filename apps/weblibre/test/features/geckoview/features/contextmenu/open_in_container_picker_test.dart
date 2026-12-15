@@ -17,9 +17,12 @@ import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/gecko_inference.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+
+import '../tabs/presentation/utils/no_container_freezes.dart';
 
 class _Tabs extends TabRepository {
   final opened = <(TabMode, TabContainerSelection)>[];
@@ -94,6 +97,7 @@ Future<_Tabs> _pumpMenu(WidgetTester tester, TabMode pageMode) async {
               : TabState.$default(tabId).copyWith(tabMode: pageMode),
         ),
         tabRepositoryProvider.overrideWith(() => tabs),
+        containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
         generalSettingsWithDefaultsProvider.overrideWith(
           (ref) => GeneralSettings.withDefaults(),
         ),

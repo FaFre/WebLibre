@@ -59,12 +59,17 @@ class TabDragContainerTarget extends HookConsumerWidget {
         overlayController.hide();
 
         final tabData = ref.read(tabDataRepositoryProvider.notifier);
-        final moved = container != null
-            ? await tabData.assignContainer(details.data.tabId, container!)
-            : await tabData.unassignContainer(details.data.tabId);
-        if (context.mounted) {
-          showContainerMoveResult(context, moved);
-        }
+        final tabId = details.data.tabId;
+        final target = container;
+        await moveTabResumingFrozen(
+          context,
+          ref.read,
+          tabId: tabId,
+          targetId: target?.id,
+          move: () => target != null
+              ? tabData.assignContainer(tabId, target)
+              : tabData.unassignContainer(tabId),
+        );
       },
       builder: (context, candidateData, rejectedData) {
         return OverlayPortal(

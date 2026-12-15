@@ -28,9 +28,11 @@ import 'package:weblibre/features/geckoview/domain/entities/tab_container_select
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/web_search/presentation/open_in_new_tab.dart';
 import 'package:weblibre/presentation/widgets/browser_sheet_surface.dart';
 
+import '../../../tabs/presentation/utils/no_container_freezes.dart';
 import '../../domain/services/browser_reveal_harness.dart';
 
 const _openedInBackground = 'New tab opened in background';
@@ -136,7 +138,10 @@ void main() {
     final harness = await RevealHarness.pump(
       tester,
       searchPage: searchPage,
-      overrides: [tabRepositoryProvider.overrideWith(_Tabs.new)],
+      overrides: [
+        tabRepositoryProvider.overrideWith(_Tabs.new),
+        containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
+      ],
     );
     unawaited(harness.push('/browser/containers/edit'));
     await tester.pumpAndSettle();
@@ -199,7 +204,10 @@ void main() {
     final harness = await RevealHarness.pump(
       tester,
       searchPage: const _SearchWithResult(),
-      overrides: [tabRepositoryProvider.overrideWith(_Tabs.new)],
+      overrides: [
+        tabRepositoryProvider.overrideWith(_Tabs.new),
+        containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
+      ],
     );
     unawaited(harness.push('/settings'));
     await tester.pumpAndSettle();
@@ -291,7 +299,10 @@ void main() {
       tabs = _Tabs();
       return RevealHarness.pump(
         tester,
-        overrides: [tabRepositoryProvider.overrideWith(() => tabs)],
+        overrides: [
+          tabRepositoryProvider.overrideWith(() => tabs),
+          containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
+        ],
       );
     }
 

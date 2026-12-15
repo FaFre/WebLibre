@@ -30,9 +30,12 @@ import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+
+import '../../tabs/presentation/utils/no_container_freezes.dart';
 
 /// Records the mode of every tab it is asked to open, and whether it was to
 /// load at once.
@@ -95,6 +98,7 @@ Future<void> _pumpOpenButton(
         (ref) => TabState.$default('current'),
       ),
       tabRepositoryProvider.overrideWith(() => tabs),
+      containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
       generalSettingsWithDefaultsProvider.overrideWith(
         (ref) => GeneralSettings.withDefaults(),
       ),
@@ -237,6 +241,7 @@ void main() {
             ).copyWith(tabMode: TabMode.isolated('iso-current')),
           ),
           tabRepositoryProvider.overrideWith(() => tabs),
+          containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
           generalSettingsWithDefaultsProvider.overrideWith(
             (ref) => GeneralSettings.withDefaults(),
           ),

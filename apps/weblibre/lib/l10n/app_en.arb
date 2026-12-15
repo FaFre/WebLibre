@@ -5409,7 +5409,7 @@
   },
   "browser_resumeAndOpenContent": "This container is frozen, so nothing in it loads until it is resumed.",
   "@browser_resumeAndOpenContent": {
-    "description": "Text of the dialog shown when the user tries to load a page in a tab of a frozen container."
+    "description": "Text of the dialog shown when the user tries to load a page in a tab of a frozen container, or to move a tab into or out of a frozen container."
   },
   "browser_resumeAndOpen": "Resume and open",
   "@browser_resumeAndOpen": {
@@ -5418,6 +5418,23 @@
   "browser_resumeAndOpenCancelled": "Nothing was opened. The container stays frozen.",
   "@browser_resumeAndOpenCancelled": {
     "description": "Short message at the bottom of the screen after the user cancelled the dialog asking to resume a frozen container to load a page."
+  },
+  "browser_resumeToMoveTitle": "Resume {container} to move this tab?",
+  "@browser_resumeToMoveTitle": {
+    "description": "Title of the dialog shown when the user tries to move a tab into or out of a frozen container, which a frozen container refuses. container is the frozen container's name, chosen by the user. A move between two frozen containers asks this once for each.",
+    "placeholders": {
+      "container": {
+        "type": "String"
+      }
+    }
+  },
+  "browser_resumeAndMove": "Resume and move",
+  "@browser_resumeAndMove": {
+    "description": "Confirm button of the dialog shown when the user tries to move a tab into or out of a frozen container: resume the container, then move the tab."
+  },
+  "browser_resumeToMoveCancelled": "Tab not moved. The container stays frozen.",
+  "@browser_resumeToMoveCancelled": {
+    "description": "Short message at the bottom of the screen after the user cancelled the dialog asking to resume a frozen container to move a tab. The tab stays in the container it was in."
   },
   "browser_containerFrozenToBeSafeLabel": "Frozen to be safe after a damaged record",
   "@browser_containerFrozenToBeSafeLabel": {

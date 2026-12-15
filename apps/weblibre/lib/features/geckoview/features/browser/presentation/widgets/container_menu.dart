@@ -235,6 +235,7 @@ class ContainerMenu extends HookConsumerWidget {
                     // A container being deleted refuses the tab.
                     final tabId = await openUnlessContainerRefuses(
                       context,
+                      ref.read,
                       () => tabs.addTab(
                         tabMode: TabMode.regular,
                         selectTab: false,

@@ -887,6 +887,39 @@ class ContainerFreezeService extends _$ContainerFreezeService {
       await _askToResume(ResumeAndOpenRequest(containerId: containerId)) ==
       _ResumeAnswer.resumed;
 
+  /// Before moving [tabId] into container [targetId] again (null: out of its
+  /// container), after a freeze refused the move
+  /// (`ContainerMoveResult.containerFrozen`): a tab moves neither into nor
+  /// out of a frozen container (D19). Asks "Resume {container} to move this
+  /// tab?", as [resumeToOpen] asks to open, for each of them that is
+  /// restricted: the target first, then the one the tab is in. A move between
+  /// two frozen containers needs both.
+  ///
+  /// True when every one asked about was resumed and the move may run once
+  /// more; false at the first that stays frozen (cancelled, no screen to ask
+  /// on, or the Resume did not finish), and nothing more is asked: one
+  /// resumed before it stays resumed, and the tab stays where it is. Null
+  /// when neither is restricted any more, or [targetId] is the container the
+  /// tab is in already (a move that moves nothing), and nothing was asked.
+  Future<bool?> resumeToMove(String tabId, String? targetId) async {
+    final sourceId = await ref
+        .read(tabDatabaseProvider)
+        .tabDao
+        .getTabContainerId(tabId)
+        .getSingleOrNull();
+    if (sourceId == targetId) return null;
+    await _gate.seed();
+    final frozenIds = {?targetId, ?sourceId}.where(_gate.isRestricted).toList();
+    if (frozenIds.isEmpty) return null;
+    for (final containerId in frozenIds) {
+      final answer = await _askToResume(
+        ResumeAndOpenRequest(containerId: containerId, moveTab: true),
+      );
+      if (answer != _ResumeAnswer.resumed) return false;
+    }
+    return true;
+  }
+
   /// How long a tapped notification waits for a screen to ask on: past the
   /// start of the browser screen on a cold start.
   static const _screenWait = Duration(seconds: 10);

@@ -128,13 +128,15 @@ class _TabDraggable extends HookConsumerWidget {
                     .read(containerRepositoryProvider.notifier)
                     .getContainerData(suggestedContainerId!);
 
-                if (containerData != null) {
-                  final moved = await ref
-                      .read(tabDataRepositoryProvider.notifier)
-                      .assignContainer(tabId, containerData);
-                  if (context.mounted) {
-                    showContainerMoveResult(context, moved);
-                  }
+                if (containerData != null && context.mounted) {
+                  final tabData = ref.read(tabDataRepositoryProvider.notifier);
+                  await moveTabResumingFrozen(
+                    context,
+                    ref.read,
+                    tabId: tabId,
+                    targetId: containerData.id,
+                    move: () => tabData.assignContainer(tabId, containerData),
+                  );
                 }
               },
             )

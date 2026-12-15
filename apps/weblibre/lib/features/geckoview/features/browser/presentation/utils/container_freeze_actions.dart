@@ -181,11 +181,17 @@ Future<void> answerResumeAndOpen(
     final confirmed = await showResumeAndOpenDialog(
       context,
       containerName: container.displayName(AppLocalizations.of(context)),
+      moveTab: request.moveTab,
     );
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context);
     if (!confirmed) {
-      ui_helper.showInfoMessage(context, l10n.browser_resumeAndOpenCancelled);
+      ui_helper.showInfoMessage(
+        context,
+        request.moveTab
+            ? l10n.browser_resumeToMoveCancelled
+            : l10n.browser_resumeAndOpenCancelled,
+      );
       return;
     }
 

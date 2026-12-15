@@ -83,24 +83,25 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     // await (see [revealOpenedTab]).
     final screenRoute = ModalRoute.of(context);
     final split = _splitDestination(context, ref, target);
+    // Read now: opened again after "Resume and open".
+    final tabs = ref.read(tabRepositoryProvider.notifier);
     final tabId = await openUnlessContainerRefuses(
       context,
-      () => ref
-          .read(tabRepositoryProvider.notifier)
-          .addTab(
-            url: uri,
-            tabMode: target.tabMode,
-            parentId: target.parentId,
-            onBackBehavior: ReturnToSearchTabBackBehavior(
-              tabType: target.tabMode.toTabType(),
-            ),
-            selectTab: split == null,
-            containerSelection:
-                split?.containerSelection ?? target.containerSelection!,
-            // A result picked in the search screen, not a link from the
-            // parent's page.
-            parentIsReferrer: false,
-          ),
+      ref.read,
+      () => tabs.addTab(
+        url: uri,
+        tabMode: target.tabMode,
+        parentId: target.parentId,
+        onBackBehavior: ReturnToSearchTabBackBehavior(
+          tabType: target.tabMode.toTabType(),
+        ),
+        selectTab: split == null,
+        containerSelection:
+            split?.containerSelection ?? target.containerSelection!,
+        // A result picked in the search screen, not a link from the
+        // parent's page.
+        parentIsReferrer: false,
+      ),
     );
     if (tabId == null) return;
 
@@ -143,22 +144,23 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
       revokeUnused();
       return;
     }
+    // Read now: opened again after "Resume and open".
+    final tabs = ref.read(tabRepositoryProvider.notifier);
     final tabId = await openUnlessContainerRefuses(
       context,
-      () => ref
-          .read(tabRepositoryProvider.notifier)
-          .addTab(
-            url: captureUrl,
-            tabMode: target.tabMode,
-            parentId: target.parentId,
-            containerSelection:
-                split?.containerSelection ?? target.containerSelection!,
-            onBackBehavior: ReturnToSearchTabBackBehavior(
-              tabType: target.tabMode.toTabType(),
-            ),
-            selectTab: split == null,
-            startLoading: false,
-          ),
+      ref.read,
+      () => tabs.addTab(
+        url: captureUrl,
+        tabMode: target.tabMode,
+        parentId: target.parentId,
+        containerSelection:
+            split?.containerSelection ?? target.containerSelection!,
+        onBackBehavior: ReturnToSearchTabBackBehavior(
+          tabType: target.tabMode.toTabType(),
+        ),
+        selectTab: split == null,
+        startLoading: false,
+      ),
     );
     if (tabId == null) {
       revokeUnused();

@@ -32,7 +32,6 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/browser_actions/data/models/browser_action.dart';
-import 'package:weblibre/features/geckoview/domain/entities/tab_lock.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
@@ -232,34 +231,39 @@ class _ContainerExpansion extends ConsumerWidget {
           final selection = await const ContainerSelectionRoute()
               .push<ContainerSelectionResult?>(context);
 
-          ContainerMoveResult? moved;
+          final tabData = ref.read(tabDataRepositoryProvider.notifier);
           switch (selection) {
             case ContainerSelectionSelected(:final containerId):
               final containerData = await ref
                   .read(containerRepositoryProvider.notifier)
                   .getContainerData(containerId);
 
-              if (containerData != null) {
+              if (containerData != null && context.mounted) {
                 final tabState = ref.read(tabStateProvider(selectedTabId))!;
-                moved = await ref
-                    .read(tabDataRepositoryProvider.notifier)
-                    .assignContainer(tabState.id, containerData);
+                await moveTabResumingFrozen(
+                  context,
+                  ref.read,
+                  tabId: tabState.id,
+                  targetId: containerData.id,
+                  move: () =>
+                      tabData.assignContainer(tabState.id, containerData),
+                );
               }
             case ContainerSelectionUnassigned():
+              if (!context.mounted) return;
               final tabState = ref.read(tabStateProvider(selectedTabId))!;
-              moved = await ref
-                  .read(tabDataRepositoryProvider.notifier)
-                  .unassignContainer(tabState.id);
+              await moveTabResumingFrozen(
+                context,
+                ref.read,
+                tabId: tabState.id,
+                targetId: null,
+                move: () => tabData.unassignContainer(tabState.id),
+              );
             case null:
               break;
           }
 
-          if (context.mounted) {
-            if (moved != null) {
-              showContainerMoveResult(context, moved);
-            }
-            Navigator.pop(context);
-          }
+          if (context.mounted) Navigator.pop(context);
         },
       ),
       MenuItemType.assignUrlToContainer: () =>
@@ -351,13 +355,15 @@ class _ContainerExpansion extends ConsumerWidget {
           icon: MdiIcons.folderCancelOutline,
           onTap: () async {
             final tabState = ref.read(tabStateProvider(selectedTabId))!;
-            final moved = await ref
-                .read(tabDataRepositoryProvider.notifier)
-                .unassignContainer(tabState.id);
-            if (context.mounted) {
-              showContainerMoveResult(context, moved);
-              Navigator.pop(context);
-            }
+            final tabData = ref.read(tabDataRepositoryProvider.notifier);
+            await moveTabResumingFrozen(
+              context,
+              ref.read,
+              tabId: tabState.id,
+              targetId: null,
+              move: () => tabData.unassignContainer(tabState.id),
+            );
+            if (context.mounted) Navigator.pop(context);
           },
         ),
       ),

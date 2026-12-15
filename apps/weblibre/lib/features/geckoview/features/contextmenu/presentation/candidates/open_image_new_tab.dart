@@ -71,6 +71,7 @@ class OpenImageInNewTab extends HookConsumerWidget {
         // A frozen container, or one being deleted, refuses the tab (D19).
         final tabId = await openUnlessContainerRefuses(
           context,
+          ref.read,
           () => tabs.addTab(
             url: hitResult.tryGetSource(),
             parentId: currentTab?.id,

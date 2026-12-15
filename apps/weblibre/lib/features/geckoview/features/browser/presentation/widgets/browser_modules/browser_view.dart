@@ -682,6 +682,7 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                     // opens then, and the cover lowers.
                     final tabId = await openUnlessContainerRefuses(
                       context,
+                      ref.read,
                       () => tabs.addTab(
                         url: sharedContent.url,
                         verbatimUrl: sharedContent.verbatimUrl,
@@ -721,6 +722,7 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                     // refuses the tab.
                     final tabId = await openUnlessContainerRefuses(
                       context,
+                      ref.read,
                       () => tabs.addTab(
                         url: bang?.getTemplateUrl(sharedContent.text),
                         tabMode: tabMode,

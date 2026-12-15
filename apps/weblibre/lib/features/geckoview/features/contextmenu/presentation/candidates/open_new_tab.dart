@@ -65,6 +65,7 @@ class OpenInNewTab extends HookConsumerWidget {
     // assigned to one) is refused (D19).
     final tabId = await openUnlessContainerRefuses(
       context,
+      ref.read,
       () => tabs.addTab(
         url: hitResult.tryGetLink(),
         parentId: currentTab?.id,

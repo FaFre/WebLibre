@@ -617,7 +617,9 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
               ? null
               : () => openBookmarksInBackground(
                   context,
-                  ref.read,
+                  // Outlives this bar, which the selection's end takes away
+                  // while the tabs still open.
+                  ref.container.read,
                   selectedEntries,
                   onConfirmed: exitSelection,
                 ),
@@ -683,7 +685,8 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   ? null
                   : () => openBookmarksInBackground(
                       context,
-                      ref.read,
+                      // As above: outlives the selection.
+                      ref.container.read,
                       selectedEntries,
                       private: true,
                       onConfirmed: exitSelection,

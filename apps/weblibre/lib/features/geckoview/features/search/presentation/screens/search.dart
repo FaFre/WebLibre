@@ -641,28 +641,31 @@ class SearchScreen extends HookConsumerWidget {
             ? ref.read(selectedTabProvider)
             : null;
 
+        // Fixed now: opened again, the same tab, after "Resume and open".
+        final tabs = ref.read(tabRepositoryProvider.notifier);
+        final openMode = tabMode ?? effectiveTabMode;
+        final containerSelection = picker != null
+            ? picker.containerSelection
+            : containerSelectionFor(selectedContainer);
         final openedTabId = await openUnlessContainerRefuses(
           context,
-          () => ref
-              .read(tabRepositoryProvider.notifier)
-              .addTab(
-                url: uri,
-                tabMode: tabMode ?? effectiveTabMode,
-                parentId: parentId,
-                launchedFromIntent: launchedFromIntent,
-                // In picker mode the new page is selected only once it is
-                // paired, so the split appears at once.
-                selectTab: splitSourceId == null,
-                containerSelection: picker != null
-                    ? picker.containerSelection
-                    : containerSelectionFor(selectedContainer),
-                onBackBehavior: resolveSearchTabBackBehavior(
-                  launchedFromIntent: launchedFromIntent,
-                  parentId: parentId,
-                ),
-                // Typed by the user, not linked from the parent's page.
-                parentIsReferrer: false,
-              ),
+          ref.read,
+          () => tabs.addTab(
+            url: uri,
+            tabMode: openMode,
+            parentId: parentId,
+            launchedFromIntent: launchedFromIntent,
+            // In picker mode the new page is selected only once it is
+            // paired, so the split appears at once.
+            selectTab: splitSourceId == null,
+            containerSelection: containerSelection,
+            onBackBehavior: resolveSearchTabBackBehavior(
+              launchedFromIntent: launchedFromIntent,
+              parentId: parentId,
+            ),
+            // Typed by the user, not linked from the parent's page.
+            parentIsReferrer: false,
+          ),
         );
         // Refused into a frozen container, and said so; the screen stays.
         if (openedTabId == null) return;

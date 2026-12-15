@@ -4591,6 +4591,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wurde nichts geöffnet. Der Container bleibt eingefroren.';
 
   @override
+  String browser_resumeToMoveTitle(String container) {
+    return '$container fortsetzen, um diesen Tab zu verschieben?';
+  }
+
+  @override
+  String get browser_resumeAndMove => 'Fortsetzen und verschieben';
+
+  @override
+  String get browser_resumeToMoveCancelled =>
+      'Tab nicht verschoben. Der Container bleibt eingefroren.';
+
+  @override
   String get browser_containerFrozenToBeSafeLabel =>
       'Zur Sicherheit eingefroren, nach einem beschädigten Eintrag';
 

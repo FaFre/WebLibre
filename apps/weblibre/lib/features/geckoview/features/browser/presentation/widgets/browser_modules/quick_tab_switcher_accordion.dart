@@ -471,13 +471,14 @@ class AccordionQuickTabSwitcher extends HookConsumerWidget {
         case final AccordionMoveDrop drop:
           final targetId = drop.targetContainerId;
           if (targetId == null) {
-            final moved = await tabData.unassignContainer(drop.tabId);
-            if (moved != ContainerMoveResult.moved) {
-              if (context.mounted) {
-                showContainerMoveResult(context, moved);
-              }
-              return;
-            }
+            final moved = await moveTabResumingFrozen(
+              context,
+              ref.read,
+              tabId: drop.tabId,
+              targetId: null,
+              move: () => tabData.unassignContainer(drop.tabId),
+            );
+            if (moved != ContainerMoveResult.moved) return;
           } else {
             ContainerDataWithCount? target;
             for (final container in containers) {
@@ -487,13 +488,15 @@ class AccordionQuickTabSwitcher extends HookConsumerWidget {
               }
             }
             if (target == null) return;
-            final moved = await tabData.assignContainer(drop.tabId, target);
-            if (moved != ContainerMoveResult.moved) {
-              if (context.mounted) {
-                showContainerMoveResult(context, moved);
-              }
-              return;
-            }
+            final into = target;
+            final moved = await moveTabResumingFrozen(
+              context,
+              ref.read,
+              tabId: drop.tabId,
+              targetId: targetId,
+              move: () => tabData.assignContainer(drop.tabId, into),
+            );
+            if (moved != ContainerMoveResult.moved) return;
           }
 
           // A move that keeps the Gecko context keeps the tab, and it can be

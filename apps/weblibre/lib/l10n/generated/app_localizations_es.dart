@@ -4605,6 +4605,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se abrió nada. El contenedor sigue congelado.';
 
   @override
+  String browser_resumeToMoveTitle(String container) {
+    return 'Resume $container to move this tab?';
+  }
+
+  @override
+  String get browser_resumeAndMove => 'Resume and move';
+
+  @override
+  String get browser_resumeToMoveCancelled =>
+      'Tab not moved. The container stays frozen.';
+
+  @override
   String get browser_containerFrozenToBeSafeLabel =>
       'Congelado por seguridad tras un registro dañado';
 

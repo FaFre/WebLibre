@@ -144,6 +144,7 @@ Future<void> openBookmark(
   final tabRepository = read(tabRepositoryProvider.notifier);
   final tabId = await openUnlessContainerRefuses(
     context,
+    read,
     () => tabRepository.addTab(
       url: url,
       tabMode: tabMode,
@@ -179,7 +180,7 @@ Future<bool> openBookmarkInCustomTab(
   final generations = read(historyExclusionGenerationsProvider.notifier);
   final tabs = read(tabRepositoryProvider.notifier);
 
-  final opened = await openUnlessContainerRefuses(context, () async {
+  final opened = await openUnlessContainerRefuses(context, read, () async {
     final placement = await tabs.placeRegularPage(url, containerSelection);
     return await tabs.openCustomTabIn(
       placement.placed,
@@ -212,6 +213,7 @@ Future<void> openBookmarkInNewTab(
 
   final tabId = await openUnlessContainerRefuses(
     context,
+    read,
     () => tabRepository.addTab(
       url: url,
       parentId: currentTab?.id,
@@ -243,6 +245,9 @@ Future<void> openBookmarkInNewTab(
 /// folder would otherwise open hundreds of tabs at a tap. [onConfirmed] runs
 /// once they are to open, before the first does, and not when the user says
 /// no: a selection ends there, and stays when nothing opens.
+///
+/// [read] is used while the tabs open, after [onConfirmed] and maybe after
+/// the screen has closed: one that outlives the screen (`ref.container.read`).
 Future<void> openBookmarksInBackground(
   BuildContext context,
   ProviderRead read,
@@ -274,11 +279,12 @@ Future<void> openBookmarksInBackground(
   }
   onConfirmed?.call();
 
-  await _openInBackground(host, tabRepository, tabMode, entries);
+  await _openInBackground(host, read, tabRepository, tabMode, entries);
 }
 
 Future<void> _openInBackground(
   BookmarkHostResolver host,
+  ProviderRead read,
   TabRepository tabRepository,
   TabMode tabMode,
   List<BookmarkEntry> entries,
@@ -291,6 +297,7 @@ Future<void> _openInBackground(
     if (!hostContext.mounted) return;
     final tabId = await openUnlessContainerRefuses(
       hostContext,
+      read,
       () => tabRepository.addTab(
         url: entry.url,
         selectTab: false,
@@ -324,6 +331,9 @@ Future<void> _openInBackground(
 /// The bookmarks are counted in storage first, and the folder's contents are
 /// loaded only once the user has agreed: loading a large imported folder
 /// takes long enough that asking afterwards would come too late to save it.
+///
+/// [read] is used while the tabs open, which can be after the row that asked
+/// has gone: one that outlives it (`ref.container.read`).
 Future<void> openAllInFolder(
   BuildContext context,
   ProviderRead read,
@@ -409,7 +419,7 @@ Future<void> openAllInFolder(
     if (!confirmed) return;
   }
 
-  await _openInBackground(host, tabRepository, tabMode, entries);
+  await _openInBackground(host, read, tabRepository, tabMode, entries);
 }
 
 /// Copies [urls] to the clipboard, one per line.

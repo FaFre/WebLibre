@@ -11,9 +11,12 @@ import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/contextmenu/presentation/candidates/open_new_tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+
+import '../tabs/presentation/utils/no_container_freezes.dart';
 
 class _SelectedTab extends SelectedTab {
   @override
@@ -71,6 +74,7 @@ void main() {
             (ref, tabId) => tabId == null ? null : TabState.$default(tabId),
           ),
           tabRepositoryProvider.overrideWith(() => tabs),
+          containerFreezeServiceProvider.overrideWith(NoContainerFreezes.new),
           generalSettingsWithDefaultsProvider.overrideWith(
             (ref) => GeneralSettings.withDefaults(),
           ),

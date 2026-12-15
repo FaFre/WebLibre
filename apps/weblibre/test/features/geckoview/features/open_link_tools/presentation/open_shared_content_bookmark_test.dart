@@ -25,6 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
@@ -36,8 +37,11 @@ import 'package:weblibre/features/geckoview/features/open_link_tools/domain/serv
 import 'package:weblibre/features/geckoview/features/open_link_tools/presentation/dialogs/open_shared_content.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
+import 'package:weblibre/features/geckoview/features/tabs/presentation/widgets/compact_container_selector.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
@@ -87,16 +91,66 @@ class _NoShorteners extends UrlUnshortenerService {
 typedef _Opened = ({
   Uri? url,
   String? verbatimUrl,
+  TabMode tabMode,
   TabContainerSelection containerSelection,
   bool launchedFromIntent,
   TabBackBehavior? onBackBehavior,
 });
 
-/// Records the tabs the sheet opens instead of opening them.
+/// What the containers refuse, as the membership gate does, and how the user
+/// answers "Resume {container} and open?".
+class _Freezes {
+  /// Containers that refuse a new isolated tab: frozen ones (D19).
+  final frozen = <String>{};
+
+  /// Containers that refuse any tab: ones being deleted.
+  final deleting = <String>{};
+
+  /// The containers "Resume {container} and open?" was asked for.
+  final asked = <String>[];
+
+  /// The isolated Custom Tabs asked for, refused ones included.
+  final customTabs = <({String contextId, String? containerId})>[];
+
+  /// How the user answers: by default Resume and open, which lifts the
+  /// freeze.
+  late Future<bool> Function(String containerId) answer = (containerId) async {
+    frozen.remove(containerId);
+    return true;
+  };
+
+  void refuse(TabMode tabMode, ContainerData? container) {
+    final id = container?.id;
+    if (id == null) return;
+    if (deleting.contains(id)) throw ContainerBeingDeletedException(id);
+    if (tabMode is IsolatedTabMode && frozen.contains(id)) {
+      throw ContainerFrozenException(id);
+    }
+  }
+}
+
+class _FakeFreezeService extends ContainerFreezeService {
+  _FakeFreezeService(this.freezes);
+
+  final _Freezes freezes;
+
+  @override
+  void build() {}
+
+  @override
+  Future<bool> resumeToOpen(String containerId) {
+    freezes.asked.add(containerId);
+    return freezes.answer(containerId);
+  }
+}
+
+/// Records the tabs the sheet opens instead of opening them, refused ones
+/// included.
 class _RecordingTabs extends TabRepository {
-  _RecordingTabs(this.opened);
+  _RecordingTabs(this.opened, this.freezes);
 
   final List<_Opened> opened;
+  final _Freezes freezes;
 
   @override
   void build() {}
@@ -125,11 +179,27 @@ class _RecordingTabs extends TabRepository {
     opened.add((
       url: url,
       verbatimUrl: verbatimUrl,
+      tabMode: tabMode,
       containerSelection: containerSelection,
       launchedFromIntent: launchedFromIntent,
       onBackBehavior: onBackBehavior,
     ));
+    freezes.refuse(tabMode, switch (containerSelection) {
+      SpecificContainerTabSelection(:final container) => container,
+      _ => null,
+    });
     return 'tab-${opened.length}';
+  }
+
+  @override
+  Future<String?> openIsolatedCustomTab(
+    String contextId,
+    ContainerData? container, {
+    required Future<String?> Function() launch,
+  }) async {
+    freezes.customTabs.add((contextId: contextId, containerId: container?.id));
+    freezes.refuse(TabMode.isolated(contextId), container);
+    return await launch();
   }
 
   @override
@@ -180,11 +250,17 @@ Future<void> _settle(WidgetTester tester) async {
 
 /// Shows the sheet for [shared] as [sheet] is configured. Returns the tabs it
 /// asks for and what it closes with.
+///
+/// [freezes] says what the containers refuse; [settings] default to the
+/// defaults.
 Future<({List<_Opened> opened, Future<Object?> result})> _showSheet(
   WidgetTester tester,
   OpenSharedContent Function(Uri url) sheet, {
   String shared = 'https://work.example/',
+  _Freezes? freezes,
+  GeneralSettings? settings,
 }) async {
+  final refusals = freezes ?? _Freezes();
   tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
     const BasicMessageChannel<Object?>(_resolveAppLink, _codec),
     (message) async => <Object?>[null],
@@ -222,12 +298,17 @@ Future<({List<_Opened> opened, Future<Object?> result})> _showSheet(
           (ref) => Stream.value(_home),
         ),
         generalSettingsWithDefaultsProvider.overrideWithValue(
-          GeneralSettings.withDefaults(),
+          settings ?? GeneralSettings.withDefaults(),
         ),
         urlCleanerCatalogServiceProvider.overrideWith(_NoCleanerRules.new),
         urlUnshortenerServiceProvider.overrideWith(_NoShorteners.new),
-        tabRepositoryProvider.overrideWith(() => _RecordingTabs(opened)),
+        tabRepositoryProvider.overrideWith(
+          () => _RecordingTabs(opened, refusals),
+        ),
         historyExclusionGenerationsProvider.overrideWith(_CustomTabs.new),
+        containerFreezeServiceProvider.overrideWith(
+          () => _FakeFreezeService(refusals),
+        ),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -349,5 +430,235 @@ void main() {
     expect(_containerOf(opened.containerSelection)?.id, 'work');
     expect(opened.launchedFromIntent, isFalse);
     expect(opened.onBackBehavior, isNull);
+  });
+
+  // #756: a new isolated tab brings a storage of its own into its container,
+  // which a freeze does not cover, so a frozen container refuses it (D19).
+  // The sheet asks to resume the container, and opens it once more when it
+  // was resumed.
+  group('an isolated tab into a frozen container (#756)', () {
+    const frozenMessage = 'Resume the container first';
+    final isolatedByDefault = GeneralSettings.withDefaults(
+      storedDefaultCreateTabType: TabType.isolated,
+    );
+    OpenSharedContent sharedLink(Uri url) => OpenSharedContent(sharedUrl: url);
+
+    /// Work, where `work.example` opens, is frozen.
+    _Freezes workFrozen() => _Freezes()..frozen.add('work');
+
+    void expectSheetOpen() {
+      expect(find.text('Open in new tab'), findsOneWidget);
+      expect(find.text('under'), findsNothing);
+    }
+
+    testWidgets('asks to resume it, and on Resume opens the tab it was asked '
+        'for, though the sheet changed meanwhile', (tester) async {
+      final freezes = workFrozen();
+      final answer = Completer<bool>();
+      freezes.answer = (_) => answer.future;
+      final (:opened, :result) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+      expect(freezes.asked, ['work']);
+      expect(opened, hasLength(1));
+
+      // Edited while Resume runs: another site, which opens in Home.
+      await tester.enterText(
+        find.byType(TextFormField),
+        'https://other.example/',
+      );
+      await _settle(tester);
+      expect(
+        tester
+            .widget<CompactContainerSelector>(
+              find.byType(CompactContainerSelector),
+            )
+            .selectedContainer
+            ?.id,
+        'home',
+      );
+
+      freezes.frozen.remove('work');
+      answer.complete(true);
+      await _settle(tester);
+
+      expect(freezes.asked, ['work']);
+      expect(opened, hasLength(2));
+      for (final open in opened) {
+        expect(open.url, Uri.parse('https://work.example/'));
+        expect(open.verbatimUrl, isNull);
+        expect(_containerOf(open.containerSelection)?.id, 'work');
+        expect(open.tabMode, isA<IsolatedTabMode>());
+      }
+      // The same new storage, not one minted for the second attempt.
+      expect(opened.last.tabMode, opened.first.tabMode);
+      expect(await result, SharedContentOpened.tab);
+      expect(find.text(frozenMessage), findsNothing);
+    });
+
+    testWidgets('opens nothing when the user cancels, and the sheet stays', (
+      tester,
+    ) async {
+      final freezes = workFrozen()..answer = (_) async => false;
+      final (:opened, result: _) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+
+      expect(freezes.asked, ['work']);
+      expect(opened, hasLength(1));
+      expectSheetOpen();
+      // The answer says that nothing was opened; the refusal is not repeated.
+      expect(find.text(frozenMessage), findsNothing);
+    });
+
+    testWidgets('asks the same for an isolated Custom Tab, which opens on '
+        'Resume', (tester) async {
+      final freezes = workFrozen();
+      final (:opened, :result) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in custom tab'));
+      await _settle(tester);
+
+      expect(freezes.asked, ['work']);
+      expect(freezes.customTabs, hasLength(2));
+      expect(freezes.customTabs.last, freezes.customTabs.first);
+      expect(freezes.customTabs.first.containerId, 'work');
+      expect(opened, isEmpty);
+      expect(await result, SharedContentOpened.other);
+    });
+
+    testWidgets('opens no isolated Custom Tab when the user cancels', (
+      tester,
+    ) async {
+      final freezes = workFrozen()..answer = (_) async => false;
+      await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in custom tab'));
+      await _settle(tester);
+
+      expect(freezes.asked, ['work']);
+      expect(freezes.customTabs, hasLength(1));
+      expectSheetOpen();
+      expect(find.text(frozenMessage), findsNothing);
+    });
+
+    testWidgets('opens nothing once the sheet was dismissed while Resume '
+        'ran', (tester) async {
+      final freezes = workFrozen();
+      final answer = Completer<bool>();
+      freezes.answer = (_) => answer.future;
+      final (:opened, :result) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+      expect(freezes.asked, ['work']);
+
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      freezes.frozen.remove('work');
+      answer.complete(true);
+      await _settle(tester);
+
+      expect(opened, hasLength(1));
+      expect(await result, isNull);
+      expect(find.text('under'), findsOneWidget);
+    });
+
+    testWidgets('asks once: a second refusal after Resume is said as before, '
+        'and taps while it is asked open nothing', (tester) async {
+      final freezes = workFrozen();
+      final answer = Completer<bool>();
+      // Resumed, and refused again all the same (a freeze started again).
+      freezes.answer = (_) => answer.future;
+      final (:opened, result: _) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+      await tester.tap(find.text('Open in new tab'));
+      await tester.tap(find.text('Open in custom tab'));
+      await _settle(tester);
+
+      expect(freezes.asked, ['work']);
+      expect(opened, hasLength(1));
+      expect(freezes.customTabs, isEmpty);
+
+      answer.complete(true);
+      await _settle(tester);
+
+      expect(freezes.asked, ['work']);
+      expect(opened, hasLength(2));
+      expectSheetOpen();
+      expect(find.text(frozenMessage), findsOneWidget);
+    });
+
+    testWidgets('a container being deleted is said as before, with nothing '
+        'asked', (tester) async {
+      final freezes = _Freezes()..deleting.add('work');
+      final (:opened, result: _) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+        settings: isolatedByDefault,
+      );
+
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+
+      expect(freezes.asked, isEmpty);
+      expect(opened, hasLength(1));
+      expectSheetOpen();
+      expect(find.text('This container is being deleted'), findsOneWidget);
+    });
+
+    testWidgets('a regular tab opens into the frozen container at once, held '
+        'there, with nothing asked', (tester) async {
+      final freezes = workFrozen();
+      final (:opened, :result) = await _showSheet(
+        tester,
+        sharedLink,
+        freezes: freezes,
+      );
+
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+
+      expect(freezes.asked, isEmpty);
+      expect(opened, hasLength(1));
+      expect(opened.single.tabMode, isA<RegularTabMode>());
+      expect(_containerOf(opened.single.containerSelection)?.id, 'work');
+      expect(await result, SharedContentOpened.tab);
+    });
   });
 }
