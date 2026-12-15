@@ -49,6 +49,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/presentation/util
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_import_isolate.dart';
 import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
@@ -90,7 +91,8 @@ TabMode? bookmarkTabMode(BookmarkOpenSetting setting) => switch (setting) {
 };
 
 /// Asks how [url] should open, for [BookmarkOpenSetting.ask], with the
-/// "open in..." sheet, which opens it. Completes with whether it opened.
+/// "open in..." sheet, which opens it. Completes with what it opened, null
+/// when nothing did.
 ///
 /// Before anything loads: a page opened at once in the default kind of tab
 /// would be in history before the user could choose a private one. [back]
@@ -98,19 +100,17 @@ TabMode? bookmarkTabMode(BookmarkOpenSetting setting) => switch (setting) {
 /// it does in a tab the library opens directly. With [keepSelectedContainer]
 /// the selected container stays the first choice for a site assigned to
 /// another.
-Future<bool> askHowToOpenBookmark(
+Future<SharedContentOpened?> askHowToOpenBookmark(
   BuildContext context,
   Uri url, {
   OpenedTabBack back = OpenedTabBack.tabDefault,
   bool keepSelectedContainer = false,
-}) async =>
-    await OpenSharedContentRoute(
-      sharedUrl: url.toString(),
-      back: back,
-      bookmark: true,
-      keepSelectedContainer: keepSelectedContainer,
-    ).push<bool>(context) ==
-    true;
+}) => OpenSharedContentRoute(
+  sharedUrl: url.toString(),
+  back: back,
+  bookmark: true,
+  keepSelectedContainer: keepSelectedContainer,
+).push<SharedContentOpened>(context);
 
 /// Opens a tapped bookmark according to [BookmarkOpenSetting]. `ask` shows
 /// the "open in..." sheet (the historical, default behavior); the other
@@ -131,7 +131,7 @@ Future<void> openBookmark(
 
   final tabMode = bookmarkTabMode(setting);
   if (tabMode == null) {
-    if (await askHowToOpenBookmark(context, url) && context.mounted) {
+    if (await askHowToOpenBookmark(context, url) != null && context.mounted) {
       const BrowserRoute().go(context);
     }
     return;
@@ -661,12 +661,16 @@ Future<void> importBookmarks(
       const BookmarkImportProgress(phase: BookmarkImportPhase.parsing),
     );
 
-    final progressDialog = showDialog<void>(
+    // Its own route, to close that one and not whatever is on top by then: a
+    // link another app sent can open its sheet over it.
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final progressRoute = DialogRoute<void>(
       context: context,
       anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
       barrierDismissible: false,
       builder: (context) => ImportProgressDialog(progress: progress),
     );
+    navigator.push(progressRoute);
 
     final int count;
     try {
@@ -679,9 +683,10 @@ Future<void> importBookmarks(
         onProgress: (value) => progress.value = value,
       );
     } finally {
-      if (context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-        await progressDialog;
+      if (progressRoute.isCurrent) {
+        navigator.pop();
+      } else if (progressRoute.isActive) {
+        navigator.removeRoute(progressRoute);
       }
       progress.dispose();
     }

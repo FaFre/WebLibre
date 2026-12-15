@@ -28,19 +28,19 @@ part of 'routes.dart';
       path: 'list/:entryGuid',
     ),
     TypedGoRoute<BookmarkFolderAddRoute>(
-      name: 'BookmarkFolderAddRoute',
+      name: BookmarkFolderAddRoute.name,
       path: 'createFolder',
     ),
     TypedGoRoute<BookmarkFolderEditRoute>(
-      name: 'BookmarkFolderEditRoute',
+      name: BookmarkFolderEditRoute.name,
       path: 'editFolder',
     ),
     TypedGoRoute<BookmarkEntryAddRoute>(
-      name: 'BookmarkEntryAddRoute',
+      name: BookmarkEntryAddRoute.name,
       path: 'createEntry',
     ),
     TypedGoRoute<BookmarkEntryEditRoute>(
-      name: 'BookmarkEntryEditRoute',
+      name: BookmarkEntryEditRoute.name,
       path: 'editEntry',
     ),
   ],
@@ -64,6 +64,8 @@ class BookmarkListRoute extends GoRouteData with $BookmarkListRoute {
 }
 
 class BookmarkFolderAddRoute extends GoRouteData with $BookmarkFolderAddRoute {
+  static const name = 'BookmarkFolderAddRoute';
+
   final String? parentGuid;
 
   const BookmarkFolderAddRoute({required this.parentGuid});
@@ -76,6 +78,8 @@ class BookmarkFolderAddRoute extends GoRouteData with $BookmarkFolderAddRoute {
 
 class BookmarkFolderEditRoute extends GoRouteData
     with $BookmarkFolderEditRoute {
+  static const name = 'BookmarkFolderEditRoute';
+
   final String folder;
 
   const BookmarkFolderEditRoute({required this.folder});
@@ -91,6 +95,8 @@ class BookmarkFolderEditRoute extends GoRouteData
 }
 
 class BookmarkEntryAddRoute extends GoRouteData with $BookmarkEntryAddRoute {
+  static const name = 'BookmarkEntryAddRoute';
+
   final String bookmarkInfo;
 
   const BookmarkEntryAddRoute({required this.bookmarkInfo});
@@ -105,6 +111,8 @@ class BookmarkEntryAddRoute extends GoRouteData with $BookmarkEntryAddRoute {
 }
 
 class BookmarkEntryEditRoute extends GoRouteData with $BookmarkEntryEditRoute {
+  static const name = 'BookmarkEntryEditRoute';
+
   final String bookmarkEntry;
 
   const BookmarkEntryEditRoute({required this.bookmarkEntry});

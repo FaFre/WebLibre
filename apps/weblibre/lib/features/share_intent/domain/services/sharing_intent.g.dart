@@ -524,3 +524,62 @@ final class AccountCallbackStreamProvider
 
 String _$accountCallbackStreamHash() =>
     r'f6cf46d135a1fba08ad65f7d18e9ce737094c6e3';
+
+/// The tabs taps on the media notification asked for (#738): the id of the
+/// tab playing, as Android Components put it in the notification's intent.
+/// An intent without one, or with another type, yields nothing.
+
+@ProviderFor(mediaTabSwitchStream)
+final mediaTabSwitchStreamProvider = MediaTabSwitchStreamProvider._();
+
+/// The tabs taps on the media notification asked for (#738): the id of the
+/// tab playing, as Android Components put it in the notification's intent.
+/// An intent without one, or with another type, yields nothing.
+
+final class MediaTabSwitchStreamProvider
+    extends
+        $FunctionalProvider<
+          Raw<Stream<String>>,
+          Raw<Stream<String>>,
+          Raw<Stream<String>>
+        >
+    with $Provider<Raw<Stream<String>>> {
+  /// The tabs taps on the media notification asked for (#738): the id of the
+  /// tab playing, as Android Components put it in the notification's intent.
+  /// An intent without one, or with another type, yields nothing.
+  MediaTabSwitchStreamProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mediaTabSwitchStreamProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mediaTabSwitchStreamHash();
+
+  @$internal
+  @override
+  $ProviderElement<Raw<Stream<String>>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  Raw<Stream<String>> create(Ref ref) {
+    return mediaTabSwitchStream(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Raw<Stream<String>> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Raw<Stream<String>>>(value),
+    );
+  }
+}
+
+String _$mediaTabSwitchStreamHash() =>
+    r'2adaef668368ab8612bed2c66d09db121556e34d';

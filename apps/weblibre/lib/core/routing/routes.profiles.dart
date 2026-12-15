@@ -20,29 +20,31 @@
 part of 'routes.dart';
 
 @TypedGoRoute<ProfileListRoute>(
-  name: 'ProfileListRoute',
+  name: ProfileListRoute.name,
   path: '/profiles',
   routes: [
-    TypedGoRoute<EditProfileRoute>(name: 'ProfileEditRoute', path: 'edit'),
+    TypedGoRoute<EditProfileRoute>(name: EditProfileRoute.name, path: 'edit'),
     TypedGoRoute<ProfileBackupListRoute>(
       name: 'ProfileBackupListRoute',
       path: 'backup_list',
     ),
     TypedGoRoute<RestoreProfileRoute>(
-      name: 'RestoreProfileRoute',
+      name: RestoreProfileRoute.name,
       path: 'restore',
     ),
     TypedGoRoute<BackupProfileRoute>(
-      name: 'BackupProfileRoute',
+      name: BackupProfileRoute.name,
       path: 'backup',
     ),
     TypedGoRoute<CreateProfileRoute>(
-      name: 'CreateProfileRoute',
+      name: CreateProfileRoute.name,
       path: 'create',
     ),
   ],
 )
 class ProfileListRoute extends GoRouteData with $ProfileListRoute {
+  static const name = 'ProfileListRoute';
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const ProfileListScreen();
@@ -50,6 +52,8 @@ class ProfileListRoute extends GoRouteData with $ProfileListRoute {
 }
 
 class CreateProfileRoute extends GoRouteData with $CreateProfileRoute {
+  static const name = 'CreateProfileRoute';
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const ProfileEditScreen(profile: null);
@@ -57,6 +61,8 @@ class CreateProfileRoute extends GoRouteData with $CreateProfileRoute {
 }
 
 class EditProfileRoute extends GoRouteData with $EditProfileRoute {
+  static const name = 'ProfileEditRoute';
+
   final String profile;
 
   const EditProfileRoute({required this.profile});
@@ -70,6 +76,8 @@ class EditProfileRoute extends GoRouteData with $EditProfileRoute {
 }
 
 class BackupProfileRoute extends GoRouteData with $BackupProfileRoute {
+  static const name = 'BackupProfileRoute';
+
   final String profile;
 
   const BackupProfileRoute({required this.profile});
@@ -83,6 +91,8 @@ class BackupProfileRoute extends GoRouteData with $BackupProfileRoute {
 }
 
 class RestoreProfileRoute extends GoRouteData with $RestoreProfileRoute {
+  static const name = 'RestoreProfileRoute';
+
   final String backupFileUri;
 
   const RestoreProfileRoute({required this.backupFileUri});

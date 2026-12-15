@@ -28,9 +28,10 @@ import 'package:weblibre/features/app_links/domain/services/app_links_coordinato
 import 'package:weblibre/features/app_links/presentation/widgets/app_link_open_banner.dart';
 import 'package:weblibre/features/app_links/presentation/widgets/app_link_prompt_dialog.dart';
 import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// Presents Flutter-owned app-link prompts (§2.6): renders at most one banner for
-/// the active tab, and drives one modal at a time via [showModalBottomSheet]. A request is
+/// the active tab, and drives one modal at a time via [showAppBottomSheet]. A request is
 /// only shown while its originating tab is active. Rotation/teardown is not a
 /// dismissal — the request stays pending and is re-presented on the next query.
 ///
@@ -134,7 +135,7 @@ class AppLinkPromptHost extends HookConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
         unawaited(
-          showModalBottomSheet<void>(
+          showAppBottomSheet<void>(
             context: context,
             anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
             isScrollControlled: true,

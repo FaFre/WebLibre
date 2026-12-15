@@ -4442,6 +4442,7 @@
   "uiHelper_newTabOpenedInBackgroundNamed": "Новая вкладка «{tabName}» открыта в фоне",
   "uiHelper_newTabOpenedInBackground": "Новая вкладка открыта в фоне",
   "uiHelper_actionShow": "Показать",
+  "uiHelper_mediaTabSelectedReturnToBrowser": "Выбрана вкладка с медиа. Вернитесь в браузер, чтобы её увидеть.",
   "uiHelper_wantToOpenLinkFromClipboard": "Открыть ссылку из буфера обмена?",
   "uiHelper_newTabOpenedNamed": "Новая вкладка «{tabName}» открыта",
   "uiHelper_newTabOpened": "Новая вкладка открыта",

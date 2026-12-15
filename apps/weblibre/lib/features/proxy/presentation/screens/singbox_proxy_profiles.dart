@@ -45,6 +45,7 @@ import 'package:weblibre/features/user/data/database/definitions.drift.dart'
     show ProxyProfile;
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
 class SingboxProxyProfilesScreen extends HookConsumerWidget {
@@ -221,7 +222,7 @@ void _pruneLatencyCache(WidgetRef ref) {
 }
 
 Future<void> _showAddSheet(BuildContext context) async {
-  final action = await showModalBottomSheet<AddProxyAction>(
+  final action = await showAppBottomSheet<AddProxyAction>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,

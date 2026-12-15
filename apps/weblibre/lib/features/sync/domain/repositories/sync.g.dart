@@ -336,7 +336,7 @@ final class SyncRepositoryProvider
   SyncRepository create() => SyncRepository();
 }
 
-String _$syncRepositoryHash() => r'a0ebf0060fe3d3c0d3f9350e7977d825e3b16bf1';
+String _$syncRepositoryHash() => r'c271640efe9a397d679b1e62934a338f70fd0e2d';
 
 abstract class _$SyncRepository extends $AsyncNotifier<SyncRepositoryState> {
   FutureOr<SyncRepositoryState> build();

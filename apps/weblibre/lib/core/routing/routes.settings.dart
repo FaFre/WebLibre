@@ -28,7 +28,7 @@ part of 'routes.dart';
       path: 'general',
     ),
     TypedGoRoute<SettingsTransferRoute>(
-      name: 'SettingsTransferRoute',
+      name: SettingsTransferRoute.name,
       path: 'transfer',
     ),
     TypedGoRoute<AppUpdateSettingsRoute>(
@@ -48,7 +48,7 @@ part of 'routes.dart';
       path: 'browsing',
     ),
     TypedGoRoute<GestureSettingsRoute>(
-      name: 'GestureSettingsRoute',
+      name: GestureSettingsRoute.name,
       path: 'gestures',
     ),
     TypedGoRoute<KeyboardShortcutSettingsRoute>(
@@ -108,7 +108,7 @@ part of 'routes.dart';
       path: 'locales',
     ),
     TypedGoRoute<AddonCollectionRoute>(
-      name: 'AddonCollectionRoute',
+      name: AddonCollectionRoute.name,
       path: 'addon_collection',
     ),
     TypedGoRoute<UBlockFilterListsRoute>(
@@ -171,7 +171,7 @@ part of 'routes.dart';
       path: 'singbox_proxy_profiles',
       routes: [
         TypedGoRoute<SingboxProxyProfileEditorRoute>(
-          name: 'SingboxProxyProfileEditorRoute',
+          name: SingboxProxyProfileEditorRoute.name,
           path: 'editor',
         ),
         TypedGoRoute<SingboxProxyLogsRoute>(
@@ -179,7 +179,7 @@ part of 'routes.dart';
           path: 'logs',
         ),
         TypedGoRoute<SubscriptionImportRoute>(
-          name: 'SubscriptionImportRoute',
+          name: SubscriptionImportRoute.name,
           path: 'subscription',
         ),
       ],
@@ -215,6 +215,8 @@ class AppUpdateSettingsRoute extends GoRouteData with $AppUpdateSettingsRoute {
 }
 
 class SettingsTransferRoute extends GoRouteData with $SettingsTransferRoute {
+  static const name = 'SettingsTransferRoute';
+
   const SettingsTransferRoute();
 
   @override
@@ -251,6 +253,8 @@ class BrowsingSettingsRoute extends GoRouteData with $BrowsingSettingsRoute {
 }
 
 class GestureSettingsRoute extends GoRouteData with $GestureSettingsRoute {
+  static const name = 'GestureSettingsRoute';
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const GestureSettingsScreen();
@@ -358,6 +362,8 @@ class LocaleSettingsRoute extends GoRouteData with $LocaleSettingsRoute {
 }
 
 class AddonCollectionRoute extends GoRouteData with $AddonCollectionRoute {
+  static const name = 'AddonCollectionRoute';
+
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const AddonCollectionScreen();
@@ -547,6 +553,8 @@ class SingboxProxyProfilesRoute extends GoRouteData
 
 class SingboxProxyProfileEditorRoute extends GoRouteData
     with $SingboxProxyProfileEditorRoute {
+  static const name = 'SingboxProxyProfileEditorRoute';
+
   final String? profileId;
   final ProxyProfileSeed? $extra;
 
@@ -569,6 +577,8 @@ class SingboxProxyLogsRoute extends GoRouteData with $SingboxProxyLogsRoute {
 
 class SubscriptionImportRoute extends GoRouteData
     with $SubscriptionImportRoute {
+  static const name = 'SubscriptionImportRoute';
+
   const SubscriptionImportRoute();
 
   @override

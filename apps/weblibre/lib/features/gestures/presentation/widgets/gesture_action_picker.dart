@@ -29,6 +29,7 @@ import 'package:weblibre/features/user/domain/repositories/general_settings.dart
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/pointer_scrollable_sheet.dart';
 import 'package:weblibre/presentation/widgets/sheet_drag_handle.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// Shows a modal bottom sheet listing every [BrowserAction] grouped by category,
 /// each with its icon, title and description, and returns the chosen action (or
@@ -94,7 +95,7 @@ Future<({BrowserAction? action})?> _showPicker(
     selected: selected,
   );
 
-  return showModalBottomSheet<({BrowserAction? action})>(
+  return showAppBottomSheet<({BrowserAction? action})>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,

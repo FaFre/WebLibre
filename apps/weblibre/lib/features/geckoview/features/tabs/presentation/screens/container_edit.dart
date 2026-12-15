@@ -52,6 +52,7 @@ import 'package:weblibre/features/wallpaper/domain/entities/wallpaper_override.d
 import 'package:weblibre/features/wallpaper/presentation/widgets/wallpaper_editor.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 enum _DialogMode { create, edit }
@@ -248,7 +249,7 @@ class ContainerEditScreen extends HookConsumerWidget {
     }
 
     Future<void> openIconPicker() async {
-      final icon = await showModalBottomSheet<IconData>(
+      final icon = await showAppBottomSheet<IconData>(
         context: context,
         anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
         isScrollControlled: true,
@@ -270,7 +271,7 @@ class ContainerEditScreen extends HookConsumerWidget {
     }
 
     Future<void> openAppearanceMenu() async {
-      await showModalBottomSheet<void>(
+      await showAppBottomSheet<void>(
         context: context,
         anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
         useSafeArea: true,

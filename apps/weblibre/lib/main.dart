@@ -63,6 +63,7 @@ import 'package:weblibre/features/app_links/domain/services/app_link_policy_repl
 import 'package:weblibre/features/app_widget/domain/services/home_widget.dart';
 import 'package:weblibre/features/bangs/domain/services/search_history_cleanup.dart';
 import 'package:weblibre/features/geckoview/domain/providers/web_extensions_state.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/controllers/media_tab_switch.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/intent.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/engine_settings_replication.dart';
@@ -826,10 +827,14 @@ class _MainWidget extends HookConsumerWidget {
         // mismatch dialog. Only this isolate can shut the profile down cleanly.
         _activateService(ref, profileRestartRequestHandlerProvider);
 
+        // Taps on the media notification, for the tab playing (#738).
+        _activateService(ref, mediaTabSwitchControllerProvider);
+
         // Every consumer of `allIntents` has to exist before the intent bus starts
-        // delivery and the broker is drained. The account-callback and
-        // restart-request consumers are alive from the two reads above; these two
-        // are otherwise built by the browser widget, far too late.
+        // delivery and the broker is drained. The account-callback,
+        // restart-request and media-tab consumers are alive from the reads
+        // above; these two are otherwise built by the browser widget, far too
+        // late.
         _activateService(ref, sharingIntentStreamProvider);
         _activateService(ref, appWidgetLaunchStreamProvider);
         await ref.read(brokeredIntentDeliveryProvider.future);

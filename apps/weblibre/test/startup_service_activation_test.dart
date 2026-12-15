@@ -23,6 +23,7 @@ const _services = <String>[
   'localIndexSettingsSyncProvider',
   'accountCallbackHandlerProvider',
   'profileRestartRequestHandlerProvider',
+  'mediaTabSwitchControllerProvider',
   'sharingIntentStreamProvider',
   'appWidgetLaunchStreamProvider',
 ];

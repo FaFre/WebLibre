@@ -68,6 +68,65 @@ final class EngineTabIdsProvider
 
 String _$engineTabIdsHash() => r'83866c44203dd9575f2f816a1a48692f460d26c1';
 
+/// The tab selected in the engine's store right now, asked of native, not
+/// the Dart selection (`selectedTabProvider`), which can be behind it, as
+/// [tabListProvider] can be for [engineTabIds].
+
+@ProviderFor(engineSelectedTabId)
+final engineSelectedTabIdProvider = EngineSelectedTabIdProvider._();
+
+/// The tab selected in the engine's store right now, asked of native, not
+/// the Dart selection (`selectedTabProvider`), which can be behind it, as
+/// [tabListProvider] can be for [engineTabIds].
+
+final class EngineSelectedTabIdProvider
+    extends
+        $FunctionalProvider<
+          Future<String?> Function(),
+          Future<String?> Function(),
+          Future<String?> Function()
+        >
+    with $Provider<Future<String?> Function()> {
+  /// The tab selected in the engine's store right now, asked of native, not
+  /// the Dart selection (`selectedTabProvider`), which can be behind it, as
+  /// [tabListProvider] can be for [engineTabIds].
+  EngineSelectedTabIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'engineSelectedTabIdProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$engineSelectedTabIdHash();
+
+  @$internal
+  @override
+  $ProviderElement<Future<String?> Function()> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  Future<String?> Function() create(Ref ref) {
+    return engineSelectedTabId(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Future<String?> Function() value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Future<String?> Function()>(value),
+    );
+  }
+}
+
+String _$engineSelectedTabIdHash() =>
+    r'b084968f75fa4b19aee993a778fa007cd4f71c06';
+
 /// The ids of the tabs in the engine's store that run in a context, asked of
 /// native, which knows every tab's context: that of a window whose row has
 /// not arrived, or whose tab mode has not, included.

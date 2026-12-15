@@ -20,7 +20,6 @@
 import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -49,8 +48,11 @@ import 'package:weblibre/features/geckoview/features/browser/domain/providers/in
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/lifecycle.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/startup_browsing_data_cleanup.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/route_painted.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_home.dart';
 import 'package:weblibre/features/geckoview/features/history/domain/repositories/history.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/pwa/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/split_view/presentation/widgets/split_view_host.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
@@ -280,42 +282,6 @@ class _BrowserViewState extends ConsumerState<BrowserView>
     final isOnBrowserRoute =
         topRoute is GoRoute && topRoute.name == BrowserRoute.name;
 
-    // Whether the route on top of the browser has finished covering it.
-    //
-    // A pushed route's overlay entry only turns opaque when its transition
-    // *completes* ([TransitionRoute._handleStatusChanged]), and that is the
-    // moment the navigator stops painting everything below it — the engine
-    // surface included. This route's secondary animation is that same
-    // animation, so its status is the signal.
-    //
-    // Paired with the go-router check because status alone would also report a
-    // dialog or a modal sheet, and those are not opaque: the browser keeps
-    // being painted underneath them, and telling the engine otherwise would
-    // blank the page behind an open dialog.
-    final secondaryAnimation = ModalRoute.of(context)?.secondaryAnimation;
-    // Seeded rather than read once in the effect, which flutter_hooks runs
-    // *during* the build that created it: a browser rebuilt from nothing under
-    // a route that is already covering it — a UI reset, for one — gets no
-    // status change to learn that from, and assigning it there would be a
-    // build-time markNeedsBuild.
-    final coveringRouteSettled = useState(
-      secondaryAnimation?.isCompleted ?? false,
-    );
-
-    useEffect(() {
-      if (secondaryAnimation == null) {
-        return null;
-      }
-
-      void onStatus(AnimationStatus status) {
-        coveringRouteSettled.value = status == AnimationStatus.completed;
-      }
-
-      secondaryAnimation.addStatusListener(onStatus);
-
-      return () => secondaryAnimation.removeStatusListener(onStatus);
-    }, [secondaryAnimation]);
-
     final isGeckoViewVisible = androidInfoAsync.when(
       data: (androidInfo) {
         if (androidInfo == null) {
@@ -344,8 +310,7 @@ class _BrowserViewState extends ConsumerState<BrowserView>
     // The two ways this subtree stops being painted while the platform view
     // stays mounted: the home surface going up over it, and an opaque route
     // finishing its transition on top of the whole browser.
-    final isEnginePainted =
-        !showHome && (isOnBrowserRoute || !coveringRouteSettled.value);
+    final isEnginePainted = !showHome && isRoutePainted(context);
 
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -777,6 +742,11 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                   launchCover.lower();
                 }
               }
+              // Over whatever screen is on top. On a cold start the browser
+              // is, and this changes nothing.
+              if (openedTab && mounted) {
+                await revealOpenedTab(context, ref.read);
+              }
             case TabIntentOpenSetting.ask:
               final Future<Object?> pushed;
               try {
@@ -809,7 +779,12 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                 // either way, no tab follows from here.
                 launchCover.lower();
               }
-              await pushed;
+              // The Open link sheet's tab, over whatever screen it was
+              // pushed over. Shared text goes to the search screen, which
+              // shows its own tabs.
+              if (await pushed == SharedContentOpened.tab && mounted) {
+                await revealOpenedTab(context, ref.read);
+              }
           }
         });
       },

@@ -19,6 +19,7 @@
  */
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/display_features.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// A bottom sheet page with Material entrance and exit animations.
 /// Similar to DialogPage but displays content as a modal bottom sheet.
@@ -53,7 +54,7 @@ class BottomSheetPage<T> extends Page<T> {
   @override
   Route<T> createRoute(BuildContext context) => ModalBottomSheetRoute<T>(
     settings: this,
-    builder: builder,
+    builder: (context) => SheetSnackBarHost(child: builder(context)),
     anchorPoint: anchorPoint ?? preferredAnchorPoint(MediaQuery.of(context)),
     barrierLabel:
         barrierLabel ??

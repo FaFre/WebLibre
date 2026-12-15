@@ -26805,10 +26805,10 @@ abstract class AppLocalizations {
   /// **'Find'**
   String get uiHelper_actionFind;
 
-  /// Short message at the bottom of the screen after tabs sent from another device via sync were opened. count is the number of tabs.
+  /// Short message at the bottom of the screen after tabs sent from another device via sync were opened in the background, sometimes with a Show button that switches to the last of them. count is the number of tabs.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Opened 1 tab from another device} other{Opened {count} tabs from another device}}'**
+  /// **'{count, plural, =1{Opened {count} tab from another device} other{Opened {count} tabs from another device}}'**
   String uiHelper_openedTabsFromAnotherDevice(int count);
 
   /// Short message after pressing the system Back button with no page history left: pressing Back once more closes the current tab. "BACK" refers to the Back button/gesture and is capitalized for emphasis.
@@ -26835,11 +26835,17 @@ abstract class AppLocalizations {
   /// **'New tab opened in background'**
   String get uiHelper_newTabOpenedInBackground;
 
-  /// Action button on the "New tab opened in background" message; switches to that tab.
+  /// Action button on the "New tab opened in background" and "Opened … tabs from another device" messages; switches to that tab.
   ///
   /// In en, this message translates to:
   /// **'Show'**
   String get uiHelper_actionShow;
+
+  /// Short message at the bottom of the screen after a tap on the media playback notification switched to the tab playing it, while a screen with unsaved work (an editor, a backup) kept the browser hidden. Leaving that screen shows the tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Media tab selected. Return to the browser to view it.'**
+  String get uiHelper_mediaTabSelectedReturnToBrowser;
 
   /// Short message at the bottom of the screen offering to open a web address found on the clipboard, with an Open button.
   ///

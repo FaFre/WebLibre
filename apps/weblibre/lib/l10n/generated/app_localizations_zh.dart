@@ -15379,6 +15379,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiHelper_actionShow => '查看';
 
   @override
+  String get uiHelper_mediaTabSelectedReturnToBrowser =>
+      '已选择正在播放媒体的标签页。返回浏览器即可查看。';
+
+  @override
   String get uiHelper_wantToOpenLinkFromClipboard => '打开剪贴板中的链接？';
 
   @override

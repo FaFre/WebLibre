@@ -1,9 +1,9 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/split_view/presentation/utils/split_view_actions.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
@@ -79,6 +79,9 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     Uri uri, {
     required WebSearchOpenTarget target,
   }) async {
+    // The search screen, or the page preview over it, read before the first
+    // await (see [revealOpenedTab]).
+    final screenRoute = ModalRoute.of(context);
     final split = _splitDestination(context, ref, target);
     final tabId = await openUnlessContainerRefuses(
       context,
@@ -104,11 +107,9 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     if (split != null) {
       await split.present(tabId);
     } else if (context.mounted) {
-      // Push (not go/replace) so the SearchRoute stays underneath. Pressing
-      // back from the freshly opened tab pops back to the search results
-      // instead of closing the tab. metaSearchControllerProvider is
-      // keepAlive, so results survive the navigation either way.
-      const BrowserRoute().go(context);
+      // metaSearchControllerProvider is keepAlive, so results survive the
+      // navigation.
+      await revealOpenedTab(context, ref.read, screenRoute: screenRoute);
     }
   }
 
@@ -127,6 +128,7 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     // (e.g. github.com triggers the "Open in GitHub app?" dialog) fires
     // before our interceptor can redirect, and a cancel falls back to
     // loading the live site. Load the loopback capture URL directly.
+    final screenRoute = ModalRoute.of(context);
     final split = _splitDestination(context, ref, target);
     final server = ref.read(captureServerProvider);
     // Another tab may show this capture already; only an entry published here
@@ -188,7 +190,7 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     if (split != null) {
       await split.present(tabId);
     } else if (context.mounted) {
-      const BrowserRoute().go(context);
+      await revealOpenedTab(context, ref.read, screenRoute: screenRoute);
     }
   }
 }

@@ -55,15 +55,18 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/contro
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/toolbar_visibility.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/keep_tab_dialog.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/hooks/use_browser_reveal_requests.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/hooks/use_container_freeze_notices.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/layout/browser_chrome_layout.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/providers/browser_viewport_toolbar_insets.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/close_tab_helper.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/container_freeze_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/addon_popup_bottom_sheet.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/bottom_app_bar.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/browser_fab.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/browser_sheet.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/browser_snack_bar_theme.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/browser_system_bars.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/browser_view.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/draggable_fab.dart';
@@ -380,10 +383,6 @@ class _BrowserScaffoldTheme extends ConsumerWidget {
         !tabInFullScreen &&
         (isSmallWebActive || toolbarState == ToolbarVisibility.visible);
     final findInPageShown = !sheetDisplayed && findInPageVisible;
-    final bottomInset =
-        (bottomToolbarVisible ? bottomAppBarContentSize.height : 0.0) +
-        8 +
-        (findInPageShown ? findInPageHeight : 0.0);
 
     final theme = Theme.of(context);
 
@@ -406,16 +405,14 @@ class _BrowserScaffoldTheme extends ConsumerWidget {
         bottomSheetTheme: theme.bottomSheetTheme.copyWith(
           constraints: BoxConstraints(maxWidth: sheetMaxWidth),
         ),
-        snackBarTheme: theme.snackBarTheme.copyWith(
-          behavior: SnackBarBehavior.floating,
-          insetPadding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            bottom: bottomInset,
-          ),
-        ),
       ),
-      child: child,
+      child: BrowserSnackBarTheme(
+        toolbarHeight: bottomToolbarVisible
+            ? bottomAppBarContentSize.height
+            : 0.0,
+        findInPageHeight: findInPageShown ? findInPageHeight : 0.0,
+        child: child,
+      ),
     );
   }
 }
@@ -1125,6 +1122,7 @@ class BrowserScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     useSetupFollowUps(context, ref);
     useContainerFreezeNotices(context, ref);
+    useBrowserRevealRequests(context, ref);
 
     final eventService = ref.watch(eventServiceProvider);
     final viewportService = ref.watch(viewportServiceProvider);
@@ -1668,11 +1666,8 @@ class BrowserScreen extends HookConsumerWidget {
                   .read(syncRepositoryProvider.notifier)
                   .pollIncomingTabsAndOpen();
 
-              if (openedTabs > 0 && context.mounted) {
-                ui_helper.showOpenedTabsFromAnotherDeviceMessage(
-                  context,
-                  openedTabs,
-                );
+              if (context.mounted) {
+                showReceivedTabsMessage(context, ref.read, openedTabs);
               }
             } catch (e, s) {
               logger.e(

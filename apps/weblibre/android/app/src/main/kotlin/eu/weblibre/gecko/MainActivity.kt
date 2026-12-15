@@ -41,6 +41,7 @@ import eu.weblibre.flutter_mozilla_components.HomePressDispatcher
 import eu.weblibre.flutter_mozilla_components.dispatchWebAuthnResult
 import eu.weblibre.flutter_mozilla_components.feature.TextSelectionTracker
 import eu.weblibre.flutter_mozilla_components.lock.BrowserLockCover
+import eu.weblibre.flutter_mozilla_components.services.MediaTabSwitchIntents
 import eu.weblibre.flutter_mozilla_components.startup.LaunchTrust
 import eu.weblibre.flutter_mozilla_components.startup.StartupIntentBroker
 import eu.weblibre.flutter_mozilla_components.startup.StartupPaths
@@ -90,6 +91,17 @@ class MainActivity : FlutterFragmentActivity(), IntentReceiverHost {
         // the plugin's undelivered backlog survives that replacement. After
         // process death there is no backlog, so Android's launch must be taken.
         isRestoredLaunch = savedInstanceState?.getString(STATE_INTENT_PROCESS) == intentProcessId
+        // A media notification tap the activity is restored or relaunched
+        // with is that old tap again: the app opens as itself instead of
+        // switching to its tab once more (#738). Android keeps its own copy of
+        // the intent for the next relaunch; only this activity's changes.
+        if (MediaTabSwitchIntents.isReplayedTap(
+                intent,
+                restored = savedInstanceState != null,
+            )
+        ) {
+            intent = Intent(intent).setAction(Intent.ACTION_MAIN)
+        }
         keepFlutterViewFocusHighlightOff()
         super.onCreate(null)
 

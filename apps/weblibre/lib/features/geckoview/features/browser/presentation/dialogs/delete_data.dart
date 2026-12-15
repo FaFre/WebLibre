@@ -27,13 +27,14 @@ import 'package:weblibre/features/geckoview/features/browser/domain/services/bro
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/presentation/utils/delete_browsing_data_type_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// Shows a bottom sheet to select and delete browsing data.
 Future<void> showDeleteDataDialog(
   BuildContext context, {
   Set<DeleteBrowsingDataType> initialSettings = const {},
 }) {
-  return showModalBottomSheet(
+  return showAppBottomSheet(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,

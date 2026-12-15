@@ -32,6 +32,7 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/co
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
 enum _TabDropAction { createContainer, assignParent }
@@ -86,7 +87,7 @@ class TabDropTarget extends HookConsumerWidget {
       onAcceptWithDetails: (details) async {
         final draggedTabId = details.data.tabId;
 
-        final action = await showModalBottomSheet<_TabDropAction>(
+        final action = await showAppBottomSheet<_TabDropAction>(
           context: context,
           anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
           showDragHandle: true,

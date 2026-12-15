@@ -29,6 +29,7 @@ import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/utils/localized_spans.dart';
 import 'package:weblibre/presentation/widgets/browser_page.dart';
 import 'package:weblibre/presentation/widgets/pointer_scrollable_sheet.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 class WelcomePage extends ConsumerWidget {
   final bool isReturningUser;
@@ -302,7 +303,7 @@ class _EulaCheckbox extends StatelessWidget {
 
     if (!context.mounted) return;
 
-    await showModalBottomSheet(
+    await showAppBottomSheet(
       context: context,
       anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
       isScrollControlled: true,

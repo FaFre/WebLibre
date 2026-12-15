@@ -33,14 +33,14 @@ part of 'routes.dart';
       path: 'article/:articleId',
     ),
     TypedGoRoute<FeedCreateRoute>(
-      name: 'FeedCreateRoute',
+      name: FeedCreateRoute.name,
       path: 'create/:feedId',
     ),
     TypedGoRoute<SelectFeedDialogRoute>(
       name: 'SelectFeedDialogRoute',
       path: 'available/:feedsJson',
     ),
-    TypedGoRoute<FeedEditRoute>(name: 'FeedEditRoute', path: 'edit/:feedId'),
+    TypedGoRoute<FeedEditRoute>(name: FeedEditRoute.name, path: 'edit/:feedId'),
   ],
 )
 class FeedListRoute extends GoRouteData with $FeedListRoute {
@@ -51,6 +51,8 @@ class FeedListRoute extends GoRouteData with $FeedListRoute {
 }
 
 class FeedCreateRoute extends GoRouteData with $FeedCreateRoute {
+  static const name = 'FeedCreateRoute';
+
   final Uri feedId;
 
   FeedCreateRoute({required this.feedId});
@@ -81,6 +83,8 @@ class SelectFeedDialogRoute extends GoRouteData with $SelectFeedDialogRoute {
 }
 
 class FeedEditRoute extends GoRouteData with $FeedEditRoute {
+  static const name = 'FeedEditRoute';
+
   final Uri feedId;
 
   const FeedEditRoute({required this.feedId});

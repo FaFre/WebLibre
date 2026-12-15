@@ -27,9 +27,9 @@ part of 'routes.dart';
       name: 'UserBangsRoute',
       path: 'user',
       routes: [
-        TypedGoRoute<NewUserBangRoute>(name: 'NewUserBangRoute', path: 'new'),
+        TypedGoRoute<NewUserBangRoute>(name: NewUserBangRoute.name, path: 'new'),
         TypedGoRoute<EditUserBangRoute>(
-          name: 'EditUserBangRoute',
+          name: EditUserBangRoute.name,
           path: 'edit',
         ),
       ],
@@ -128,6 +128,8 @@ class UserBangsRoute extends GoRouteData with $UserBangsRoute {
 }
 
 class NewUserBangRoute extends GoRouteData with $NewUserBangRoute {
+  static const name = 'NewUserBangRoute';
+
   const NewUserBangRoute();
 
   @override
@@ -137,6 +139,8 @@ class NewUserBangRoute extends GoRouteData with $NewUserBangRoute {
 }
 
 class EditUserBangRoute extends GoRouteData with $EditUserBangRoute {
+  static const name = 'EditUserBangRoute';
+
   final String initialBang;
 
   /// Seeds the form from a bang the user does not own — a synced repository

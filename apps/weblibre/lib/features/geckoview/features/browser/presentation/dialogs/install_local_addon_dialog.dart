@@ -26,10 +26,11 @@ import 'package:path/path.dart' as p;
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_addon.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
 Future<bool?> showInstallLocalAddonDialog(BuildContext context) {
-  return showModalBottomSheet<bool?>(
+  return showAppBottomSheet<bool?>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,

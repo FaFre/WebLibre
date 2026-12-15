@@ -30,6 +30,7 @@ import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 enum _TranslatePhase { idle, submitting, processing }
@@ -51,7 +52,7 @@ Future<void> showTranslationBottomSheet(
     }),
   );
 
-  return showModalBottomSheet(
+  return showAppBottomSheet(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     shape: const RoundedRectangleBorder(

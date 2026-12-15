@@ -44,8 +44,10 @@ import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/find_in_page/presentation/controllers/find_in_page.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_autofocus.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_module_order.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
@@ -603,6 +605,9 @@ class SearchScreen extends HookConsumerWidget {
       String? findInPageQuery,
       TabMode? tabMode,
     }) async {
+      // This screen, which closes alone when something under it keeps the
+      // browser hidden; read before the first await.
+      final screenRoute = ModalRoute.of(context);
       // Picker mode leaves for the browser as soon as the tab exists and
       // pairs from there, so everything it needs afterwards is read now.
       final picker = splitSourceId == null
@@ -676,9 +681,11 @@ class SearchScreen extends HookConsumerWidget {
         }
       }
 
+      // To the browser, unless this screen was pushed over work a jump would
+      // discard (an editor shared text was sent over): then only this screen
+      // closes, and the tab waits behind that work.
       if (context.mounted) {
-        ref.read(bottomSheetControllerProvider.notifier).requestDismiss();
-        const BrowserRoute().go(context);
+        await revealOpenedTab(context, ref.read, screenRoute: screenRoute);
       }
     }
 
@@ -712,6 +719,7 @@ class SearchScreen extends HookConsumerWidget {
           await openUriInTab(uri);
           return;
         }
+        final screenRoute = ModalRoute.of(context);
         final opened = await askHowToOpenBookmark(
           context,
           uri,
@@ -725,9 +733,16 @@ class SearchScreen extends HookConsumerWidget {
           // this one keeps out.
           keepSelectedContainer: true,
         );
-        if (opened && context.mounted) {
-          ref.read(bottomSheetControllerProvider.notifier).requestDismiss();
-          const BrowserRoute().go(context);
+        if (!context.mounted) return;
+        switch (opened) {
+          // A tab, as from [openUriInTab].
+          case SharedContentOpened.tab:
+            await revealOpenedTab(context, ref.read, screenRoute: screenRoute);
+          case SharedContentOpened.other:
+            ref.read(bottomSheetControllerProvider.notifier).requestDismiss();
+            const BrowserRoute().go(context);
+          case null:
+            break;
         }
         return;
       }

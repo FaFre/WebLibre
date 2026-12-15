@@ -27,7 +27,7 @@ part of 'routes.dart';
       name: 'SearchRoute',
       path: 'search/:tabType/:searchText',
     ),
-    TypedGoRoute<TabViewRoute>(name: 'TabViewRoute', path: 'tab_view'),
+    TypedGoRoute<TabViewRoute>(name: TabViewRoute.name, path: 'tab_view'),
     TypedGoRoute<KeyboardShortcutsOverviewRoute>(
       name: 'KeyboardShortcutsOverviewRoute',
       path: 'keyboard_shortcuts',
@@ -63,7 +63,7 @@ part of 'routes.dart';
       path: 'tab_tree/:rootTabId',
     ),
     TypedGoRoute<OpenSharedContentRoute>(
-      name: 'OpenSharedContentRoute',
+      name: OpenSharedContentRoute.name,
       path: 'open_content',
     ),
     TypedGoRoute<SelectProfileRoute>(
@@ -247,6 +247,8 @@ class TabTreeRoute extends GoRouteData with $TabTreeRoute {
 }
 
 class OpenSharedContentRoute extends GoRouteData with $OpenSharedContentRoute {
+  static const name = 'OpenSharedContentRoute';
+
   final String sharedUrl;
   final String? contextId;
   final String? containerMode;
@@ -299,6 +301,8 @@ class OpenSharedContentRoute extends GoRouteData with $OpenSharedContentRoute {
 }
 
 class TabViewRoute extends GoRouteData with $TabViewRoute {
+  static const name = 'TabViewRoute';
+
   const TabViewRoute();
 
   @override

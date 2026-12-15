@@ -27,6 +27,7 @@ import 'package:weblibre/features/geckoview/features/tabs/data/entities/isolatio
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 
@@ -80,7 +81,7 @@ Future<ShortcutInstallConfig?> showPwaInstallBottomSheet(
   required String defaultName,
   required Uri url,
 }) {
-  return showModalBottomSheet<ShortcutInstallConfig>(
+  return showAppBottomSheet<ShortcutInstallConfig>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,
@@ -114,7 +115,7 @@ Future<ShortcutInstallConfig?> showShortcutChoiceBottomSheet(
   required Uri url,
   required bool showAppOption,
 }) {
-  return showModalBottomSheet<ShortcutInstallConfig>(
+  return showAppBottomSheet<ShortcutInstallConfig>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,

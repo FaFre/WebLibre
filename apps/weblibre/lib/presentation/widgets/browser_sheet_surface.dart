@@ -24,6 +24,12 @@ import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/presentation/widgets/browser_system_bars_style.dart';
 import 'package:weblibre/presentation/widgets/pointer_scrollable_sheet.dart';
 import 'package:weblibre/presentation/widgets/sheet_drag_handle.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
+
+/// The name of the route [showBrowserSheet] shows its sheet in: the browser's
+/// own sheets without a page (the ⋮ menu, the add-on popup), which nothing
+/// else is named.
+const browserSheetRouteName = 'browserSheet';
 
 /// Shows the sheet [builder] returns in a modal bottom sheet route, for a
 /// sheet drawn by a [BrowserSheetSurface] (inside a [PointerScrollableSheet]
@@ -33,12 +39,16 @@ import 'package:weblibre/presentation/widgets/sheet_drag_handle.dart';
 /// The route's own sheet stays invisible behind the surface. Draw the drag
 /// handle inside the surface ([SheetDragHandle]); the route's would float
 /// above it.
+///
+/// The route is named [browserSheetRouteName], so that showing the browser
+/// for a tab opened from outside can close these sheets and nothing else.
 Future<T?> showBrowserSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
+  return showAppBottomSheet<T>(
     context: context,
+    routeSettings: const RouteSettings(name: browserSheetRouteName),
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

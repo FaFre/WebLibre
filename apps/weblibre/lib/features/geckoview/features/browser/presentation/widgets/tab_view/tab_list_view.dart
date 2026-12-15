@@ -31,6 +31,7 @@ import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_tray_rows.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_lock_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/tab_view_reorder.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/draggable_scrollable_header.dart';
@@ -44,6 +45,8 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/widget
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_tray_scroll_to_active.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_view_header.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_view_item.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
@@ -243,9 +246,15 @@ class _SyncedTabsView extends ConsumerWidget {
                 url: uri,
                 deviceName: tabs[index].deviceName,
                 onTap: () async {
-                  await OpenSharedContentRoute(
+                  final opened = await OpenSharedContentRoute(
                     sharedUrl: uri.toString(),
-                  ).push(context);
+                    back: OpenedTabBack.tabDefault,
+                  ).push<SharedContentOpened>(context);
+                  // Closes the tray over the tab. What opened outside the
+                  // browser leaves it open.
+                  if (opened == SharedContentOpened.tab && context.mounted) {
+                    await revealOpenedTab(context, ref.read);
+                  }
                 },
               );
             },

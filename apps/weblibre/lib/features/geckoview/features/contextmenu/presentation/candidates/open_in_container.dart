@@ -46,6 +46,7 @@ import 'package:weblibre/features/geckoview/features/tabs/utils/background_tab_o
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 sealed class _PickerResult {}
 
@@ -92,7 +93,7 @@ class OpenInContainer extends HookConsumerWidget {
             TabMode.fromTabType(settings.effectiveDefaultCreateTabType);
         final pageTabType = pageTabMode.toTabType();
 
-        final choice = await showModalBottomSheet<_PickerChoice?>(
+        final choice = await showAppBottomSheet<_PickerChoice?>(
           context: context,
           anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
           builder: (context) => _ContainerPickerSheet(

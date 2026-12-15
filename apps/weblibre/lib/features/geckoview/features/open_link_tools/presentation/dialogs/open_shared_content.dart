@@ -34,6 +34,7 @@ import 'package:weblibre/features/geckoview/domain/entities/tab_container_select
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_catalog_service.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_unshortener_service.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/presentation/controllers/open_shared_content_unshorten_controller.dart';
@@ -58,6 +59,9 @@ import 'package:weblibre/presentation/utils/localized_spans.dart';
 import 'package:weblibre/utils/form_validators.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
+/// The "open in..." sheet: a link, file or bookmark opened in a tab of the
+/// chosen kind, a Custom Tab or another app. Closes with what it opened
+/// ([SharedContentOpened]), or null when dismissed.
 class OpenSharedContent extends HookConsumerWidget {
   final Uri sharedUrl;
 
@@ -277,11 +281,14 @@ class OpenSharedContent extends HookConsumerWidget {
       }
     }
 
-    // Closes the sheet once what it opened is open, unless it was dismissed
-    // meanwhile: a dismissed sheet stays mounted through its exit animation,
-    // and popping then would close the screen under it.
-    void closeIfCurrent(ModalRoute<Object?>? route) {
-      if (context.mounted && (route?.isCurrent ?? false)) context.pop(true);
+    // Closes the sheet with what it [opened] once that is open, unless it was
+    // dismissed meanwhile: a dismissed sheet stays mounted through its exit
+    // animation, and popping then would close the screen under it.
+    void closeIfCurrent(
+      ModalRoute<Object?>? route,
+      SharedContentOpened opened,
+    ) {
+      if (context.mounted && (route?.isCurrent ?? false)) context.pop(opened);
     }
 
     // The file as it was handed over, while the field holds it unedited; an
@@ -319,7 +326,7 @@ class OpenSharedContent extends HookConsumerWidget {
               ),
         );
 
-        if (tabId != null) closeIfCurrent(route);
+        if (tabId != null) closeIfCurrent(route, SharedContentOpened.tab);
       }
     }
 
@@ -375,7 +382,9 @@ class OpenSharedContent extends HookConsumerWidget {
                 )
               : tabs.openCustomTabIn(container, (_) => launch()),
         );
-        if (opened != null) closeIfCurrent(route);
+        if (opened != null) {
+          closeIfCurrent(route, SharedContentOpened.other);
+        }
       }
     }
 
@@ -388,7 +397,7 @@ class OpenSharedContent extends HookConsumerWidget {
         final success = await _appLinksService.launchAppLink(uri);
 
         if (success) {
-          closeIfCurrent(route);
+          closeIfCurrent(route, SharedContentOpened.other);
         } else if (context.mounted) {
           showErrorMessage(context, l10n.openLinkTools_couldNotOpenInApp);
         }

@@ -8,6 +8,7 @@
   "uiHelper_newTabOpenedInBackgroundNamed": "已在后台打开新标签页“{tabName}”",
   "uiHelper_newTabOpenedInBackground": "已在后台打开新标签页",
   "uiHelper_actionShow": "查看",
+  "uiHelper_mediaTabSelectedReturnToBrowser": "已选择正在播放媒体的标签页。返回浏览器即可查看。",
   "uiHelper_wantToOpenLinkFromClipboard": "打开剪贴板中的链接？",
   "uiHelper_newTabOpenedNamed": "已打开新标签页“{tabName}”",
   "uiHelper_newTabOpened": "已打开新标签页",

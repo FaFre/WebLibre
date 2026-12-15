@@ -109,7 +109,7 @@ class BookmarkEntryTile extends HookConsumerWidget {
             leadingIcon: const Icon(MdiIcons.openInNew),
             child: Text(l10n.common_open),
             onPressed: () async {
-              if (await askHowToOpenBookmark(context, bookmark.url) &&
+              if (await askHowToOpenBookmark(context, bookmark.url) != null &&
                   context.mounted) {
                 const BrowserRoute().go(context);
               }

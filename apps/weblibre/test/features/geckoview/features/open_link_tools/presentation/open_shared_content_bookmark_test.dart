@@ -27,7 +27,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/history/domain/services/history_exclusion_replication.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
+import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_catalog_service.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_cleaner_rule.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/services/url_unshortener_service.dart';
@@ -129,12 +131,56 @@ class _RecordingTabs extends TabRepository {
     ));
     return 'tab-${opened.length}';
   }
+
+  @override
+  Future<T> openCustomTabIn<T>(
+    ContainerData? container,
+    Future<T> Function(ContainerData? container) launch,
+  ) => launch(container);
+}
+
+/// Opens every Custom Tab it is asked for, as `custom-1`.
+class _CustomTabs extends HistoryExclusionGenerations {
+  @override
+  Future<String?> openCustomTab({
+    required Uri url,
+    String? verbatimUrl,
+    required bool private,
+    required String? contextId,
+    required List<String> containerIds,
+    bool Function()? stillWanted,
+  }) async => 'custom-1';
 }
 
 /// Opens [shared] (`https://work.example/` by default) from the sheet as
 /// [sheet] is configured, with "Open in new tab", and returns what was asked
 /// of the tab repository.
 Future<_Opened> _openFromSheet(
+  WidgetTester tester,
+  OpenSharedContent Function(Uri url) sheet, {
+  String shared = 'https://work.example/',
+}) async {
+  final (:opened, result: _) = await _showSheet(tester, sheet, shared: shared);
+
+  await tester.tap(find.text('Open in new tab'));
+  await _settle(tester);
+
+  expect(opened, hasLength(1));
+  // The sheet closed over what it opened.
+  expect(find.text('under'), findsOneWidget);
+  return opened.single;
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Shows the sheet for [shared] as [sheet] is configured. Returns the tabs it
+/// asks for and what it closes with.
+Future<({List<_Opened> opened, Future<Object?> result})> _showSheet(
   WidgetTester tester,
   OpenSharedContent Function(Uri url) sheet, {
   String shared = 'https://work.example/',
@@ -181,6 +227,7 @@ Future<_Opened> _openFromSheet(
         urlCleanerCatalogServiceProvider.overrideWith(_NoCleanerRules.new),
         urlUnshortenerServiceProvider.overrideWith(_NoShorteners.new),
         tabRepositoryProvider.overrideWith(() => _RecordingTabs(opened)),
+        historyExclusionGenerationsProvider.overrideWith(_CustomTabs.new),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -190,28 +237,14 @@ Future<_Opened> _openFromSheet(
       ),
     ),
   );
-  unawaitedPush(router, '/sheet');
+  final result = router.push<Object?>('/sheet');
   // The selected container arrives, then the site assignment is looked up.
   for (var i = 0; i < 5; i++) {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  await tester.tap(find.text('Open in new tab'));
-  for (var i = 0; i < 5; i++) {
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-
-  expect(opened, hasLength(1));
-  // The sheet closed over what it opened.
-  expect(find.text('under'), findsOneWidget);
-  return opened.single;
-}
-
-void unawaitedPush(GoRouter router, String location) {
-  // ignore: discarded_futures
-  router.push<void>(location);
+  return (opened: opened, result: result);
 }
 
 ContainerData? _containerOf(TabContainerSelection selection) =>
@@ -221,6 +254,40 @@ ContainerData? _containerOf(TabContainerSelection selection) =>
     };
 
 void main() {
+  group('closes with what it opened', () {
+    OpenSharedContent sharedLink(Uri url) => OpenSharedContent(sharedUrl: url);
+
+    testWidgets('a tab', (tester) async {
+      final (:opened, :result) = await _showSheet(tester, sharedLink);
+      await tester.tap(find.text('Open in new tab'));
+      await _settle(tester);
+
+      expect(opened, hasLength(1));
+      expect(await result, SharedContentOpened.tab);
+    });
+
+    testWidgets('something outside the tab list for a Custom Tab', (
+      tester,
+    ) async {
+      final (:opened, :result) = await _showSheet(tester, sharedLink);
+      await tester.tap(find.text('Open in custom tab'));
+      await _settle(tester);
+
+      expect(opened, isEmpty);
+      expect(await result, SharedContentOpened.other);
+    });
+
+    testWidgets('nothing when dismissed', (tester) async {
+      final (:opened, :result) = await _showSheet(tester, sharedLink);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+
+      expect(find.text('under'), findsOneWidget);
+      expect(opened, isEmpty);
+      expect(await result, isNull);
+    });
+  });
+
   testWidgets('a link another app shares opens in the container its site is '
       'assigned to, and back leaves the app', (tester) async {
     final opened = await _openFromSheet(

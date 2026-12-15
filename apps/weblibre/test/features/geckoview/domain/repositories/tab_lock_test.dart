@@ -45,6 +45,7 @@ import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab/container_deletion.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab/isolation_context_cleanup.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_reveal_requests.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/daos/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/database.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
@@ -927,6 +928,25 @@ void main() {
       );
 
       expect(result, TabReplaced('a2'));
+    });
+
+    // The Send Tab message's Show holds the tab as it arrived.
+    test('the tab standing for a replaced one is what replaced it, and none '
+        'once that closed too', () async {
+      await addTab('a');
+      await addTab('b');
+      native.selected = 'b';
+      await repository().replaceTabClosingFirst('a', () async {
+        native.open.add('a2');
+        return 'a2';
+      });
+
+      expect(await repository().openTabStandingFor('a'), 'a2');
+      expect(await repository().openTabStandingFor('b'), 'b');
+
+      native.open.remove('a2');
+      expect(await repository().openTabStandingFor('a'), isNull);
+      expect(await repository().openTabStandingFor('a2'), isNull);
     });
   });
 
@@ -2972,6 +2992,77 @@ void main() {
       await repository().handleTabAdded('popup', openerId: 'a');
 
       expect(homeForced(), isTrue);
+    });
+
+    group('asks for the browser to come forward', () {
+      BrowserRevealKind? requested() =>
+          container.read(browserRevealRequestsProvider);
+
+      test('once it is filed', () async {
+        native.open.add('notified');
+
+        await openedByWorker(
+          'notified',
+          contextId: 'ctx-work',
+          ownerContainerId: 'work',
+        );
+
+        expect(requested(), BrowserRevealKind.opened);
+      });
+
+      test('not for a tab no service worker opened', () async {
+        native.open.add('ext');
+
+        await repository().handleTabAdded('ext', contextId: 'ctx-work');
+
+        expect(requested(), isNull);
+      });
+
+      test('not for one whose container went before its event', () async {
+        native.open.add('notified');
+
+        await openedByWorker(
+          'notified',
+          contextId: 'ctx-deleted',
+          ownerContainerId: 'deleted',
+        );
+
+        expect(requested(), isNull);
+      });
+
+      test(
+        'not for one its container refuses while it is being deleted',
+        () async {
+          native
+            ..open.addAll(['outside', 'notified'])
+            ..selected = 'outside';
+          await addTab('outside');
+          final release = Completer<void>();
+          final deleting = container
+              .read(containerMembershipGateProvider.notifier)
+              .whileDeleting('work', () => release.future);
+          await Future<void>.delayed(Duration.zero);
+
+          var settled = false;
+          final run = openedByWorker(
+            'notified',
+            contextId: 'ctx-work',
+            ownerContainerId: 'work',
+          ).whenComplete(() => settled = true);
+          await pumpEventQueue();
+          expect(
+            settled,
+            isFalse,
+            reason: 'refused, it waits for the deletion',
+          );
+
+          release.complete();
+          await deleting;
+          await run;
+
+          expect(requested(), isNull);
+        },
+      );
     });
   });
 

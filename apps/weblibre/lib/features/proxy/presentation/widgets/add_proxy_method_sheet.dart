@@ -34,6 +34,7 @@ import 'package:weblibre/features/user/domain/repositories/general_settings.dart
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/utils/error_l10n.dart';
 import 'package:weblibre/presentation/widgets/reveal_feature.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
 /// Outcome of the add-proxy bottom sheet. The sheet itself does not navigate
@@ -136,7 +137,7 @@ class AddProxyMethodSheet extends HookConsumerWidget {
     }
 
     Future<void> importFromFile() async {
-      final kind = await showModalBottomSheet<ProxyFileImportKind>(
+      final kind = await showAppBottomSheet<ProxyFileImportKind>(
         context: context,
         anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
         showDragHandle: true,

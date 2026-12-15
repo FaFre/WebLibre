@@ -20,6 +20,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -27,7 +28,9 @@ import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/sync/domain/entities/sync_repository_state.dart';
 import 'package:weblibre/features/sync/domain/entities/synced_tab_item.dart';
 
@@ -308,26 +311,93 @@ class SyncRepository extends _$SyncRepository {
     await _refreshDevices();
   }
 
-  Future<int> pollIncomingTabsAndOpen() async {
+  /// Opens the tabs other devices sent, in the background ([openIncomingTabs]),
+  /// and returns the ids of those that opened, in the order they arrived.
+  Future<List<String>> pollIncomingTabsAndOpen() async {
     await _service.pollDeviceCommands();
     final incomingTabs = await _service.drainIncomingTabs();
 
-    for (final tab in incomingTabs) {
-      await _openUrlInAssignedContainer(tab.url);
-    }
+    final opened = await openIncomingTabs([
+      for (final tab in incomingTabs) tab.url,
+    ]);
 
     await _refreshTabs();
-    return incomingTabs.length;
+    return opened;
+  }
+
+  /// Opens [urls], sent from other devices, each in the container its site is
+  /// assigned to, without selecting any: a tab that arrives is passive, and
+  /// leaves the current tab and screen alone (D3). Returns the ids of the tabs
+  /// that opened.
+  ///
+  /// A tab its container refuses (frozen, being deleted) is reported as any
+  /// open no screen asked for is, and the rest still open.
+  ///
+  /// In a session with no tab selected, the engine selects an added tab even
+  /// when not asked to, which would take the home surface down. Home stays up
+  /// instead (D5), until the user picks a tab or shows one of these: "stay on
+  /// home" is set once, before the first tab opens, and never again during or
+  /// after the batch, which would cover a tab the user picked meanwhile.
+  @visibleForTesting
+  Future<List<String>> openIncomingTabs(List<String> urls) async {
+    if (urls.isEmpty) return const [];
+
+    await _keepHomeInEmptySession();
+
+    final tabs = ref.read(tabRepositoryProvider.notifier);
+    final opened = <String>[];
+    for (final url in urls) {
+      if (!ref.mounted) break;
+      final tabId = await tabs.openOrReportRefusal(
+        () => _openUrlInAssignedContainer(url, selectTab: false),
+      );
+      if (tabId != null) opened.add(tabId);
+    }
+    return opened;
+  }
+
+  /// Sets "stay on home" when the engine's store has no tab selected, unless
+  /// the user went somewhere while it was being asked
+  /// ([ForceBrowserHome.clearCount]). The Dart selection can be behind the
+  /// store, and would report no tab for a session that has one.
+  Future<void> _keepHomeInEmptySession() async {
+    final forceBrowserHome = ref.read(forceBrowserHomeProvider.notifier);
+    final clearCount = forceBrowserHome.clearCount;
+
+    final String? selectedTabId;
+    try {
+      selectedTabId = await ref.read(engineSelectedTabIdProvider)();
+    } catch (error, stackTrace) {
+      // Not held then: without an answer, home could be latched over a
+      // session that has its tab on screen.
+      logger.w(
+        'Failed to read the selected tab before opening incoming tabs',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return;
+    }
+
+    if (selectedTabId == null &&
+        ref.mounted &&
+        forceBrowserHome.clearCount == clearCount) {
+      forceBrowserHome.request();
+    }
   }
 
   Future<void> openSyncedTab(SyncRemoteTab tab) async {
-    await _openUrlInAssignedContainer(tab.url);
+    await _openUrlInAssignedContainer(tab.url, selectTab: true);
   }
 
-  Future<void> _openUrlInAssignedContainer(String url) async {
+  /// Opens [url] in the container its site is assigned to, and returns the
+  /// tab's id; null when [url] is no address.
+  Future<String?> _openUrlInAssignedContainer(
+    String url, {
+    required bool selectTab,
+  }) async {
     final uri = Uri.tryParse(url);
     if (uri == null) {
-      return;
+      return null;
     }
 
     final containerRepository = ref.read(containerRepositoryProvider.notifier);
@@ -338,11 +408,11 @@ class SyncRepository extends _$SyncRepository {
         ? null
         : await containerRepository.getContainerData(containerId);
 
-    await ref
+    return await ref
         .read(tabRepositoryProvider.notifier)
         .addTab(
           url: uri,
-          selectTab: true,
+          selectTab: selectTab,
           tabMode: TabMode.regular,
           containerSelection: assignedContainer == null
               ? const TabContainerSelection.unassigned()

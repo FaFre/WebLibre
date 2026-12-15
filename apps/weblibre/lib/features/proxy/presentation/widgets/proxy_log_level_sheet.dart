@@ -27,6 +27,7 @@ import 'package:weblibre/features/user/data/models/proxy_diagnostics_settings.da
 import 'package:weblibre/features/user/domain/repositories/proxy_diagnostics_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// How much the proxy runtimes write to the log, asked where the log is read.
 ///
@@ -34,7 +35,7 @@ import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 /// made while looking at the log it changes, and coming back to the same lines
 /// afterwards is the point.
 Future<void> showProxyLogLevelSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showAppBottomSheet<void>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     showDragHandle: true,

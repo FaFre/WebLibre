@@ -26,6 +26,7 @@ import 'package:weblibre/features/browser_actions/data/models/browser_action.dar
 import 'package:weblibre/features/geckoview/features/browser/features/menu/domain/entities/menu_layout.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/utils/menu_layout_l10n.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/widgets/menu_card.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/keyboard_shortcuts/presentation/widgets/keyboard_shortcut_hint.dart';
 import 'package:weblibre/features/sync/domain/entities/sync_repository_state.dart';
 import 'package:weblibre/features/sync/domain/repositories/sync.dart';
@@ -196,11 +197,8 @@ class _SyncTile extends HookConsumerWidget {
             .pollIncomingTabsAndOpen();
 
         if (context.mounted) {
-          if (openedTabs > 0) {
-            ui_helper.showOpenedTabsFromAnotherDeviceMessage(
-              context,
-              openedTabs,
-            );
+          if (openedTabs.isNotEmpty) {
+            showReceivedTabsMessage(context, ref.read, openedTabs);
           } else {
             ui_helper.showInfoMessage(
               context,

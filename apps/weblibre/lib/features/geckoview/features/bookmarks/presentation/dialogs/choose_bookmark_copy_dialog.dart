@@ -28,6 +28,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/b
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmarks.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_item_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// What the copy chooser is asked for.
 enum BookmarkCopyChooserMode {
@@ -65,7 +66,7 @@ Future<BookmarkCopyChoice?> showChooseBookmarkCopyDialog(
   required List<BookmarkEntry> copies,
   required BookmarkCopyChooserMode mode,
 }) {
-  return showModalBottomSheet<BookmarkCopyChoice>(
+  return showAppBottomSheet<BookmarkCopyChoice>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     isScrollControlled: true,

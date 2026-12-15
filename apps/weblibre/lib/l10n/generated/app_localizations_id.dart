@@ -16746,7 +16746,7 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count tab dari perangkat lain dibuka',
-      one: '1 tab dari perangkat lain dibuka',
+      one: '$count tab dari perangkat lain dibuka',
     );
     return '$_temp0';
   }
@@ -16770,6 +16770,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get uiHelper_actionShow => 'Tampilkan';
+
+  @override
+  String get uiHelper_mediaTabSelectedReturnToBrowser =>
+      'Tab media dipilih. Kembali ke peramban untuk melihatnya.';
 
   @override
   String get uiHelper_wantToOpenLinkFromClipboard =>

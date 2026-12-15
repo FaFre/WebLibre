@@ -52,6 +52,7 @@ import 'package:weblibre/features/geckoview/domain/repositories/tab/tab_close_lo
 import 'package:weblibre/features/geckoview/domain/repositories/tab/tab_locks.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/controllers/home_target_controller.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_reveal_requests.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/proxy_settings_replication.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/startup_browsing_data_cleanup.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/entities/split_pair.dart';
@@ -1838,6 +1839,18 @@ class TabRepository extends _$TabRepository {
     return false;
   }
 
+  /// The open tab [tabId] stands for now: itself, or what replaced it
+  /// ([TabReplacements]), as [selectTab] resolves it. Null when that tab is
+  /// closed, which [selectTab] cannot tell: it would select a closed tab
+  /// natively and report success.
+  Future<String?> openTabStandingFor(String tabId) async {
+    final openTabIds = (await _tabsService.getTabIds()).toSet();
+    final resolved = _replacements.has(tabId)
+        ? _replacements.resolve(tabId, openTabIds: openTabIds)
+        : tabId;
+    return openTabIds.contains(resolved) ? resolved : null;
+  }
+
   Future<bool> selectTab(String requestedTabId) async {
     // A replaced tab: what replaced it is the tab meant, unless an undo
     // brought it back ([TabReplacements]). Whether it is open is asked of the
@@ -3604,6 +3617,7 @@ class TabRepository extends _$TabRepository {
     // only would be filed under the selected container, and runs wherever the
     // extension put it.
     final belongsToContainer = openerId != null || owner != null;
+    var filed = false;
     try {
       // Joining a container, the row holds its reservation like any other
       // addition ([ContainerMembershipGate]).
@@ -3616,6 +3630,7 @@ class TabRepository extends _$TabRepository {
         ),
         openedTabId: belongsToContainer ? tabId : null,
       );
+      filed = true;
       if (openerId != null) await _settleIfOpenerWent(tabId, openerId);
     } on ContainerBeingDeletedException catch (refusal) {
       // The tab exists already, so it gets a row all the same, under no
@@ -3632,7 +3647,17 @@ class TabRepository extends _$TabRepository {
 
     // After the tab is filed, so that home does not come down onto a page
     // whose container the selection has not followed yet.
-    if (filing != null && ref.mounted) _clearForceBrowserHome();
+    if (filing != null && ref.mounted) {
+      _clearForceBrowserHome();
+      // The user tapped the notification for this page: the browser comes
+      // forward, over whatever screen is up, unless that would discard work.
+      // Not for a window its container's deletion closes.
+      if (filed) {
+        ref
+            .read(browserRevealRequestsProvider.notifier)
+            .request(BrowserRevealKind.opened);
+      }
+    }
   }
 
   /// Whether [containerId] is restricted ([ContainerMembershipGate.isRestricted])

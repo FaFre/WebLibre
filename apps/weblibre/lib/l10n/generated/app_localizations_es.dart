@@ -16956,7 +16956,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Se abrieron $count pestañas de otro dispositivo',
-      one: 'Se abrió 1 pestaña de otro dispositivo',
+      one: 'Se abrió $count pestaña de otro dispositivo',
     );
     return '$_temp0';
   }
@@ -16980,6 +16980,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get uiHelper_actionShow => 'Mostrar';
+
+  @override
+  String get uiHelper_mediaTabSelectedReturnToBrowser =>
+      'Pestaña multimedia seleccionada. Vuelve al navegador para verla.';
 
   @override
   String get uiHelper_wantToOpenLinkFromClipboard =>

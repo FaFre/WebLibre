@@ -44,6 +44,18 @@ import 'package:weblibre/utils/ui_helper.dart';
 
 enum RestoreTarget { createOrOverride, createNew }
 
+/// Closes the screens above the profile list, which the restore was started
+/// from.
+///
+/// Back to it, not a `go`: that would leave the list as the only page. The
+/// browser under it would be gone, and links from other apps and media
+/// notification taps wait for the browser screen.
+@visibleForTesting
+void returnToProfileList(BuildContext context) =>
+    Navigator.of(context).popUntil(
+      (route) => route.isFirst || route.settings.name == ProfileListRoute.name,
+    );
+
 /// Scope for the device prompt a device-locked clone must pass before it
 /// exists. It has no profile id yet, and nothing is cached under it.
 const _restoreAuthKey = 'profile_access::restore';
@@ -210,9 +222,7 @@ class ProfileRestoreScreen extends HookConsumerWidget {
 
           // Only reached when the switch was declined — accepting it ends the
           // process.
-          if (context.mounted) {
-            ProfileListRoute().go(context);
-          }
+          if (context.mounted) returnToProfileList(context);
         });
       }
 

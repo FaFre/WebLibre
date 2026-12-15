@@ -170,6 +170,39 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
   }
 }
 
+/// The pages that hold work a jump to the browser must not discard: an
+/// unsaved draft committed by an explicit Save or Create (the tabs picked in
+/// Suggested Containers among them), or an operation that runs on its
+/// screen. A tab opened from outside the app while one of them is anywhere
+/// in the stack opens behind it instead (`decideBrowserReveal`).
+///
+/// Gesture Settings as a whole, for the gesture binding editor, which has no
+/// page of its own and is reachable only through it.
+const protectedRouteNames = {
+  ContainerDraftRoute.name,
+  ContainerEditRoute.name,
+  ContainerCreateRoute.name,
+  EditProfileRoute.name,
+  CreateProfileRoute.name,
+  SingboxProxyProfileEditorRoute.name,
+  BackupProfileRoute.name,
+  RestoreProfileRoute.name,
+  SettingsTransferRoute.name,
+  SubscriptionImportRoute.name,
+  BookmarkEntryAddRoute.name,
+  BookmarkEntryEditRoute.name,
+  BookmarkFolderAddRoute.name,
+  BookmarkFolderEditRoute.name,
+  NewUserBangRoute.name,
+  EditUserBangRoute.name,
+  FeedCreateRoute.name,
+  FeedEditRoute.name,
+  FeedAddRoute.name,
+  AddonCollectionRoute.name,
+  OpenSharedContentRoute.name,
+  GestureSettingsRoute.name,
+};
+
 @TypedGoRoute<LockRoute>(name: LockRoute.name, path: LockRoute.path)
 class LockRoute extends GoRouteData with $LockRoute {
   static const name = 'LockRoute';

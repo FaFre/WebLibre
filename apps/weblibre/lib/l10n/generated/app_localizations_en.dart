@@ -16558,7 +16558,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Opened $count tabs from another device',
-      one: 'Opened 1 tab from another device',
+      one: 'Opened $count tab from another device',
     );
     return '$_temp0';
   }
@@ -16582,6 +16582,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiHelper_actionShow => 'Show';
+
+  @override
+  String get uiHelper_mediaTabSelectedReturnToBrowser =>
+      'Media tab selected. Return to the browser to view it.';
 
   @override
   String get uiHelper_wantToOpenLinkFromClipboard =>

@@ -46,6 +46,13 @@ const _alwaysAllowPackageExtra = 'eu.weblibre.gatekeeper.always_allow_package';
 
 const _pdfMimeType = 'application/pdf';
 
+// Android Components' AbstractMediaSessionService.ACTION_SWITCH_TAB and
+// EXTRA_TAB_ID: a tap on the media notification, for the tab playing. Pinned
+// by a Kotlin test in flutter_mozilla_components, so that an upgrade renaming
+// them fails there.
+const _mediaSwitchTabAction = 'mozac.feature.mediasession.SWITCH_TAB';
+const _mediaTabIdExtra = 'mozac.feature.mediasession.TAB_ID';
+
 /// What a launch carries to open, and whether the sending app handed it over
 /// as a file ([isFile]) rather than as a link or text.
 typedef _LaunchPayload = ({String value, bool isFile});
@@ -113,8 +120,9 @@ String? _stringExtra(Intent intent, String key) => switch (intent.extra[key]) {
 ///
 /// An upper bound, decided from the intent alone: the gatekeeper can still
 /// block it, and a file can turn out to be a type the browser does not open.
-/// The intents other consumers own — account callbacks, restart requests — are
-/// never openable, because the pipeline below suppresses them.
+/// The intents other consumers own — account callbacks, restart requests,
+/// media notification taps — are never openable, because the pipeline below
+/// suppresses them.
 bool isOpenableLaunch(Intent intent) =>
     _extractAccountCallback(intent) == null &&
     restartProfileIdClaim(intent) == null &&
@@ -154,6 +162,12 @@ Future<void> _forwardSharingIntent(
     // Account callback intents are consumed by accountCallbackStreamProvider —
     // suppress them from the regular share/sharing intent pipeline so they
     // don't open a browser tab.
+    return;
+  }
+
+  if (intent.action == _mediaSwitchTabAction) {
+    // mediaTabSwitchStreamProvider consumes these, with a tab id or without.
+    // They carry nothing to open, and no app asks the gatekeeper for them.
     return;
   }
 
@@ -505,6 +519,26 @@ Raw<Stream<ReceivedIntentParameter>> sharingIntentStream(Ref ref) {
 Raw<Stream<AccountCallback>> accountCallbackStream(Ref ref) {
   final intents = ref.watch(allIntentsProvider);
   return _consumeIntents(ref, intents, _accountCallbackTransformer);
+}
+
+/// The tabs taps on the media notification asked for (#738): the id of the
+/// tab playing, as Android Components put it in the notification's intent.
+/// An intent without one, or with another type, yields nothing.
+@Riverpod(keepAlive: true)
+Raw<Stream<String>> mediaTabSwitchStream(Ref ref) {
+  final intents = ref.watch(allIntentsProvider);
+  return _consumeIntents(
+    ref,
+    intents,
+    StreamTransformer<Intent, String>.fromHandlers(
+      handleData: (intent, sink) {
+        if (intent.action != _mediaSwitchTabAction) return;
+        if (_stringExtra(intent, _mediaTabIdExtra) case final tabId?) {
+          sink.add(tabId);
+        }
+      },
+    ),
+  );
 }
 
 /// Transformer that yields handoff codes for matching VIEW intents and

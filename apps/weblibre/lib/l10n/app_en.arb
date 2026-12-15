@@ -20486,9 +20486,9 @@
   "@uiHelper_actionFind": {
     "description": "Action button on the \"Find … on this page?\" message; starts searching the page for the text."
   },
-  "uiHelper_openedTabsFromAnotherDevice": "{count, plural, =1{Opened 1 tab from another device} other{Opened {count} tabs from another device}}",
+  "uiHelper_openedTabsFromAnotherDevice": "{count, plural, =1{Opened {count} tab from another device} other{Opened {count} tabs from another device}}",
   "@uiHelper_openedTabsFromAnotherDevice": {
-    "description": "Short message at the bottom of the screen after tabs sent from another device via sync were opened. count is the number of tabs.",
+    "description": "Short message at the bottom of the screen after tabs sent from another device via sync were opened in the background, sometimes with a Show button that switches to the last of them. count is the number of tabs.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -20518,7 +20518,11 @@
   },
   "uiHelper_actionShow": "Show",
   "@uiHelper_actionShow": {
-    "description": "Action button on the \"New tab opened in background\" message; switches to that tab."
+    "description": "Action button on the \"New tab opened in background\" and \"Opened … tabs from another device\" messages; switches to that tab."
+  },
+  "uiHelper_mediaTabSelectedReturnToBrowser": "Media tab selected. Return to the browser to view it.",
+  "@uiHelper_mediaTabSelectedReturnToBrowser": {
+    "description": "Short message at the bottom of the screen after a tap on the media playback notification switched to the tab playing it, while a screen with unsaved work (an editor, a backup) kept the browser hidden. Leaving that screen shows the tab."
   },
   "uiHelper_wantToOpenLinkFromClipboard": "Open the link from your clipboard?",
   "@uiHelper_wantToOpenLinkFromClipboard": {

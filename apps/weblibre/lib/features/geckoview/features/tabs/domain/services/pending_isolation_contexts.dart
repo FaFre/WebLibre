@@ -47,6 +47,13 @@ part 'pending_isolation_contexts.g.dart';
 Future<List<String>> Function() engineTabIds(Ref ref) =>
     GeckoTabService().getTabIds;
 
+/// The tab selected in the engine's store right now, asked of native, not
+/// the Dart selection (`selectedTabProvider`), which can be behind it, as
+/// [tabListProvider] can be for [engineTabIds].
+@Riverpod(keepAlive: true)
+Future<String?> Function() engineSelectedTabId(Ref ref) =>
+    GeckoTabService().getSelectedTabId;
+
 /// The ids of the tabs in the engine's store that run in a context, asked of
 /// native, which knows every tab's context: that of a window whose row has
 /// not arrived, or whose tab mode has not, included.

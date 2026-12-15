@@ -311,9 +311,12 @@ void showFindInPageSuggestion(
   ScaffoldMessenger.of(context).showSnackBar(snackBar);
 }
 
+/// Says how many tabs other devices sent were opened, with a Show action when
+/// [onShow] is given.
 void showOpenedTabsFromAnotherDeviceMessage(
   BuildContext context,
   int openedTabs, {
+  VoidCallback? onShow,
   Duration duration = const Duration(seconds: 4),
   bool persist = false,
 }) {
@@ -321,11 +324,19 @@ void showOpenedTabsFromAnotherDeviceMessage(
     return;
   }
 
-  final message = AppLocalizations.of(
-    context,
-  ).uiHelper_openedTabsFromAnotherDevice(openedTabs);
+  final l10n = AppLocalizations.of(context);
+  final message = l10n.uiHelper_openedTabsFromAnotherDevice(openedTabs);
 
-  showInfoMessage(context, message, duration: duration, persist: persist);
+  showInfoMessage(
+    context,
+    message,
+    duration: duration,
+    persist: persist,
+    action: onShow.mapNotNull(
+      (onPressed) =>
+          SnackBarAction(label: l10n.uiHelper_actionShow, onPressed: onPressed),
+    ),
+  );
 }
 
 void showTabBackButtonMessage(
@@ -376,6 +387,15 @@ void showTabOpenedMessage(
   );
 
   ScaffoldMessenger.of(context).showSnackBar(snackBar);
+}
+
+/// Says the tab playing media was selected, for a tap on its notification
+/// while a screen with unsaved work keeps the browser hidden.
+void showMediaTabSelectedMessage(BuildContext context) {
+  showInfoMessage(
+    context,
+    AppLocalizations.of(context).uiHelper_mediaTabSelectedReturnToBrowser,
+  );
 }
 
 Future<void> showSuggestNewTabMessage(

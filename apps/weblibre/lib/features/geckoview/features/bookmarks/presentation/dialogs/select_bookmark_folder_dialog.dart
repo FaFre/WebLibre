@@ -41,6 +41,7 @@ import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/cached_future.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/sheet_level_scope.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 /// What the folder picker is for. It sets the sheet's title and its confirm
@@ -119,10 +120,12 @@ Future<String?> showSelectBookmarkFolderDialog(
   // outright (see [_FolderPickerRoute]).
   return navigator.push(
     _FolderPickerRoute(
-      builder: (context) => _SelectBookmarkFolderSheet(
-        purpose: purpose,
-        movingFolderGuids: movingFolderGuids,
-        initialFolderGuid: initialFolderGuid,
+      builder: (context) => SheetSnackBarHost(
+        child: _SelectBookmarkFolderSheet(
+          purpose: purpose,
+          movingFolderGuids: movingFolderGuids,
+          initialFolderGuid: initialFolderGuid,
+        ),
       ),
       capturedThemes: InheritedTheme.capture(
         from: context,

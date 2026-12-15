@@ -26,6 +26,7 @@ import 'package:weblibre/features/proxy/domain/providers/proxy_connection_option
 import 'package:weblibre/features/proxy/domain/repositories/singbox_proxy_profiles.dart';
 import 'package:weblibre/features/proxy/presentation/utils/proxy_connection_option_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
 
 /// Radio sentinels. Neither can collide with an encoded [ProxyConnectionId],
 /// whose forms are `tor` and `singbox:<id>`.
@@ -68,7 +69,7 @@ Future<ProxyPickerOutcome?> showProxyConnectionPicker(
   String? directTitle,
   String? directSubtitle,
 }) {
-  return showModalBottomSheet<ProxyPickerOutcome>(
+  return showAppBottomSheet<ProxyPickerOutcome>(
     context: context,
     anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     showDragHandle: true,

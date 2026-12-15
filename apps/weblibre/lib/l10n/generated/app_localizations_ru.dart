@@ -17093,6 +17093,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get uiHelper_actionShow => 'Показать';
 
   @override
+  String get uiHelper_mediaTabSelectedReturnToBrowser =>
+      'Выбрана вкладка с медиа. Вернитесь в браузер, чтобы её увидеть.';
+
+  @override
   String get uiHelper_wantToOpenLinkFromClipboard =>
       'Открыть ссылку из буфера обмена?';
 
