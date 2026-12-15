@@ -71,7 +71,7 @@ class FixedSearchTermSuggestions extends HookConsumerWidget {
       searchTextController,
       () => searchTextController.text,
       () {
-        if (ref.exists(searchSuggestionsProvider())) {
+        if (ref.read(searchSuggestionsProvider().exists)) {
           ref
               .read(searchSuggestionsProvider().notifier)
               .addQuery(searchTextController.text);

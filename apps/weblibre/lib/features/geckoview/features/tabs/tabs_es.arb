@@ -29,6 +29,7 @@
   "tabs_deleteContainerIncomplete": "No se pudieron cerrar algunas pestañas de este contenedor, así que se conservó el contenedor",
   "tabs_deleteContainerNotPersisted": "El contenedor no se eliminó porque no se pudo guardar su estado de congelado. Inténtalo de nuevo.",
   "tabs_deleteContainerFreezeStateUnknown": "El contenedor no se eliminó porque WebLibre no pudo comprobar si está congelado. Inténtalo de nuevo.",
+  "tabs_deleteContainerWindowsUnknown": "El contenedor no se eliminó porque WebLibre no pudo comprobar qué aplicaciones web y pestañas personalizadas usan su almacenamiento. Vuelve a intentarlo.",
   "tabs_deleteContainerSiteDataPending": "Contenedor eliminado; limpieza de datos de sitios pendiente",
   "tabs_deleteContainerOpenInWebApp": "Cierra primero las aplicaciones web y las pestañas personalizadas de este contenedor",
   "tabs_deleteContainerSharedStorage": "Una pestaña aislada de otro contenedor usa el almacenamiento de este contenedor congelado. Reanuda el contenedor antes de eliminarlo.",

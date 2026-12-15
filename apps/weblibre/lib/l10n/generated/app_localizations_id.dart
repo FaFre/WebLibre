@@ -2961,97 +2961,97 @@ class AppLocalizationsId extends AppLocalizations {
   String get bookmarks_addToTop => 'Tambahkan di atas';
 
   @override
-  String get bookmarks_rootMobile => 'Mobile Bookmarks';
+  String get bookmarks_rootMobile => 'Markah Seluler';
 
   @override
-  String get bookmarks_rootToolbar => 'Bookmarks Toolbar';
+  String get bookmarks_rootToolbar => 'Bilah Alat Markah';
 
   @override
-  String get bookmarks_rootMenu => 'Bookmarks Menu';
+  String get bookmarks_rootMenu => 'Menu Markah';
 
   @override
-  String get bookmarks_rootOther => 'Other Bookmarks';
+  String get bookmarks_rootOther => 'Markah Lainnya';
 
   @override
   String bookmarks_pickerTitleMove(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Move $count Items',
-      one: 'Move $count Item',
+      other: 'Pindahkan $count Item',
+      one: 'Pindahkan $count Item',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_pickerConfirmMove => 'Move Here';
+  String get bookmarks_pickerConfirmMove => 'Pindahkan ke Sini';
 
   @override
-  String get bookmarks_pickerTitleSelect => 'Choose Folder';
+  String get bookmarks_pickerTitleSelect => 'Pilih Folder';
 
   @override
-  String get bookmarks_pickerConfirmSelect => 'Select';
+  String get bookmarks_pickerConfirmSelect => 'Pilih';
 
   @override
-  String get bookmarks_pickerTitleBookmarkAll => 'Save Tabs To';
+  String get bookmarks_pickerTitleBookmarkAll => 'Simpan Tab ke';
 
   @override
-  String get bookmarks_pickerConfirmBookmarkAll => 'Save Here';
+  String get bookmarks_pickerConfirmBookmarkAll => 'Simpan di Sini';
 
   @override
-  String get bookmarks_pickerTitleShowInModule => 'Folder to Show';
+  String get bookmarks_pickerTitleShowInModule => 'Folder yang Ditampilkan';
 
   @override
-  String get bookmarks_pickerConfirmShowInModule => 'Show This Folder';
+  String get bookmarks_pickerConfirmShowInModule => 'Tampilkan Folder Ini';
 
   @override
-  String get bookmarks_pickerUp => 'Up one level';
+  String get bookmarks_pickerUp => 'Naik satu tingkat';
 
   @override
-  String get bookmarks_pickerNoSubfolders => 'No folders in here';
+  String get bookmarks_pickerNoSubfolders => 'Tidak ada folder di sini';
 
   @override
   String get bookmarks_pickerRootHint =>
-      'Open one of these folders to choose it. Nothing can be saved at the top level.';
+      'Buka salah satu folder ini untuk memilihnya. Tidak ada yang dapat disimpan di tingkat teratas.';
 
   @override
   String get bookmarks_pickerFolderGone =>
-      'The folder you were in no longer exists. This is the nearest one left.';
+      'Folder yang tadi dibuka sudah tidak ada. Ini folder terdekat yang tersisa.';
 
   @override
-  String get bookmarks_newFolderTitle => 'New Folder';
+  String get bookmarks_newFolderTitle => 'Folder Baru';
 
   @override
   String get bookmarks_newFolderCreatedImmediately =>
-      'The folder is created right away and stays even if you cancel.';
+      'Folder langsung dibuat dan tetap ada meskipun dibatalkan.';
 
   @override
-  String get bookmarks_newFolderCreate => 'Create';
+  String get bookmarks_newFolderCreate => 'Buat';
 
   @override
-  String get bookmarks_newFolderFailed => 'Couldn\'t create the folder';
+  String get bookmarks_newFolderFailed => 'Tidak dapat membuat folder';
 
   @override
-  String get bookmarks_destinationMissing => 'That folder no longer exists';
+  String get bookmarks_destinationMissing => 'Folder itu sudah tidak ada';
 
   @override
   String get bookmarks_destinationRoot =>
-      'Nothing can be saved at the top level. Choose a folder.';
+      'Tidak ada yang dapat disimpan di tingkat teratas. Pilih sebuah folder.';
 
   @override
   String get bookmarks_destinationInsideMoved =>
-      'A folder can\'t be moved into itself';
+      'Folder tidak dapat dipindahkan ke dalam dirinya sendiri';
 
   @override
-  String get bookmarks_moveFailed => 'Couldn\'t move the bookmarks';
+  String get bookmarks_moveFailed => 'Tidak dapat memindahkan markah';
 
   @override
   String bookmarks_movedPartialCount(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Moved $done of $total items',
-      one: 'Moved $done of $total item',
+      other: '$done dari $total item dipindahkan',
+      one: '$done dari $total item dipindahkan',
     );
     return '$_temp0';
   }
@@ -3061,8 +3061,8 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Deleted $done of $total items',
-      one: 'Deleted $done of $total item',
+      other: '$done dari $total item dihapus',
+      one: '$done dari $total item dihapus',
     );
     return '$_temp0';
   }
@@ -3072,8 +3072,8 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Saved $count bookmarks',
-      one: 'Saved $count bookmark',
+      other: '$count markah disimpan',
+      one: '$count markah disimpan',
     );
     return '$_temp0';
   }
@@ -3083,40 +3083,39 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Saved $done of $total bookmarks',
-      one: 'Saved $done of $total bookmark',
+      other: '$done dari $total markah disimpan',
+      one: '$done dari $total markah disimpan',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_copiesRemoveTitle => 'Remove Which Bookmark?';
+  String get bookmarks_copiesRemoveTitle => 'Hapus Markah yang Mana?';
 
   @override
-  String get bookmarks_copiesEditTitle => 'Edit Which Bookmark?';
+  String get bookmarks_copiesEditTitle => 'Edit Markah yang Mana?';
 
   @override
-  String get bookmarks_copyFolderUnknown => 'Folder unknown';
+  String get bookmarks_copyFolderUnknown => 'Folder tidak diketahui';
 
   @override
   String get bookmarks_chosenCopyGone =>
-      'The bookmark you chose was changed or removed in the meantime';
+      'Markah yang dipilih telah diubah atau dihapus sebelumnya';
 
   @override
-  String get bookmarks_pageAlreadyBookmarked =>
-      'This page is already bookmarked';
+  String get bookmarks_pageAlreadyBookmarked => 'Halaman ini sudah dimarkahi';
 
   @override
   String get bookmarks_pageNoLongerBookmarked =>
-      'This page is no longer bookmarked';
+      'Halaman ini tidak lagi dimarkahi';
 
   @override
   String bookmarks_copiesSavedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This page is saved $count times.',
-      one: 'This page is saved $count time.',
+      other: 'Halaman ini disimpan $count kali.',
+      one: 'Halaman ini disimpan $count kali.',
     );
     return '$_temp0';
   }
@@ -3126,8 +3125,8 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove All $count',
-      one: 'Remove All $count',
+      other: 'Hapus Semua $count',
+      one: 'Hapus Semua $count',
     );
     return '$_temp0';
   }
@@ -3137,8 +3136,8 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove all $count bookmarks?',
-      one: 'Remove $count bookmark?',
+      other: 'Hapus semua $count markah?',
+      one: 'Hapus $count markah?',
     );
     return '$_temp0';
   }
@@ -3149,8 +3148,9 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'All $count bookmarks of this page are removed, from every folder they are in. You can undo this.',
-      one: '$count bookmark of this page is removed. You can undo this.',
+          'Semua $count markah dari halaman ini dihapus, dari setiap folder tempatnya berada. Tindakan ini dapat diurungkan.',
+      one:
+          '$count markah dari halaman ini dihapus. Tindakan ini dapat diurungkan.',
     );
     return '$_temp0';
   }
@@ -3160,15 +3160,15 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Removed $count bookmarks',
-      one: 'Removed $count bookmark',
+      other: '$count markah dihapus',
+      one: '$count markah dihapus',
     );
     return '$_temp0';
   }
 
   @override
   String bookmarks_savedInFolder(String folder) {
-    return 'Saved in $folder';
+    return 'Disimpan di $folder';
   }
 
   @override
@@ -3176,22 +3176,22 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bookmarks deleted',
-      one: '$count bookmark deleted',
+      other: '$count markah dihapus',
+      one: '$count markah dihapus',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_deleteFailed => 'Couldn\'t delete';
+  String get bookmarks_deleteFailed => 'Tidak dapat menghapus';
 
   @override
   String bookmarks_restoredCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bookmarks restored',
-      one: '$count bookmark restored',
+      other: '$count markah dipulihkan',
+      one: '$count markah dipulihkan',
     );
     return '$_temp0';
   }
@@ -3201,8 +3201,8 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Restored $done of $total bookmarks',
-      one: 'Restored $done of $total bookmark',
+      other: '$done dari $total markah dipulihkan',
+      one: '$done dari $total markah dipulihkan',
     );
     return '$_temp0';
   }
@@ -3213,9 +3213,9 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Restored. $count bookmarks went to Mobile Bookmarks because their folders are gone.',
+          'Dipulihkan. $count markah masuk ke \"Markah Seluler\" karena folder aslinya sudah tidak ada.',
       one:
-          'Restored. $count bookmark went to Mobile Bookmarks because the original folder is gone.',
+          'Dipulihkan. $count markah masuk ke \"Markah Seluler\" karena folder aslinya sudah tidak ada.',
     );
     return '$_temp0';
   }
@@ -3225,8 +3225,8 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count Items?',
-      one: 'Delete $count Item?',
+      other: 'Hapus $count Item?',
+      one: 'Hapus $count Item?',
     );
     return '$_temp0';
   }
@@ -3237,9 +3237,9 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The folder and everything in it are deleted. It holds $count bookmarks right now. This can\'t be undone.',
+          'Folder beserta seluruh isinya akan dihapus. Saat ini berisi $count markah. Tindakan ini tidak dapat dibatalkan.',
       one:
-          'The folder and everything in it are deleted. It holds $count bookmark right now. This can\'t be undone.',
+          'Folder beserta seluruh isinya akan dihapus. Saat ini berisi $count markah. Tindakan ini tidak dapat dibatalkan.',
     );
     return '$_temp0';
   }
@@ -3250,150 +3250,149 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The selected items and everything in the folders among them are deleted. That is $count bookmarks right now. This can\'t be undone.',
+          'Item yang dipilih beserta seluruh isi folder di dalamnya akan dihapus. Saat ini ada $count markah. Tindakan ini tidak dapat dibatalkan.',
       one:
-          'The selected items and everything in the folders among them are deleted. That is $count bookmark right now. This can\'t be undone.',
+          'Item yang dipilih beserta seluruh isi folder di dalamnya akan dihapus. Saat ini ada $count markah. Tindakan ini tidak dapat dibatalkan.',
     );
     return '$_temp0';
   }
 
   @override
   String get bookmarks_deleteFolderContentNoCount =>
-      'The folder and everything in it are deleted. This can\'t be undone.';
+      'Folder beserta seluruh isinya akan dihapus. Tindakan ini tidak dapat dibatalkan.';
 
   @override
   String get bookmarks_deleteItemsContentNoCount =>
-      'The selected items and everything in the folders among them are deleted. This can\'t be undone.';
+      'Item yang dipilih beserta seluruh isi folder di dalamnya akan dihapus. Tindakan ini tidak dapat dibatalkan.';
 
   @override
-  String get bookmarks_actionMoveContentsUp => 'Move Contents Up';
+  String get bookmarks_actionMoveContentsUp => 'Naikkan Isi';
 
   @override
   String bookmarks_movedUpCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Moved $count items up',
-      one: 'Moved $count item up',
+      other: '$count item dinaikkan',
+      one: '$count item dinaikkan',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_movedUpNothing => 'The folder was already empty';
+  String get bookmarks_movedUpNothing => 'Folder sudah kosong';
 
   @override
   String bookmarks_movedUpPartialCount(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Moved $done of $total items up',
-      one: 'Moved $done of $total item up',
+      other: '$done dari $total item dinaikkan',
+      one: '$done dari $total item dinaikkan',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_actionDeleteFolder => 'Delete Folder';
+  String get bookmarks_actionDeleteFolder => 'Hapus Folder';
 
   @override
-  String get bookmarks_folderDeleted => 'Folder deleted';
+  String get bookmarks_folderDeleted => 'Folder dihapus';
 
   @override
-  String get bookmarks_tooltipSelectAll => 'Select all';
+  String get bookmarks_tooltipSelectAll => 'Pilih semua';
 
   @override
-  String get bookmarks_actionOpenInPrivateTab => 'Open in Private Tab';
+  String get bookmarks_actionOpenInPrivateTab => 'Buka di Tab Pribadi';
 
   @override
-  String get bookmarks_actionOpenInPrivateTabs => 'Open in Private Tabs';
+  String get bookmarks_actionOpenInPrivateTabs => 'Buka di Tab Pribadi';
 
   @override
   String bookmarks_openedPrivateTabsInBackground(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Opened $count private tabs in background',
-      one: 'Opened $count private tab in background',
+      other: '$count tab pribadi dibuka di latar belakang',
+      one: '$count tab pribadi dibuka di latar belakang',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_actionCopyLink => 'Copy Link';
+  String get bookmarks_actionCopyLink => 'Salin Tautan';
 
   @override
-  String get bookmarks_actionCopyLinks => 'Copy Links';
+  String get bookmarks_actionCopyLinks => 'Salin Tautan';
 
   @override
-  String get bookmarks_actionOpenAll => 'Open All';
+  String get bookmarks_actionOpenAll => 'Buka Semua';
 
   @override
   String bookmarks_openAllConfirmTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Open $count tabs?',
-      one: 'Open $count tab?',
+      other: 'Buka $count tab?',
+      one: 'Buka $count tab?',
     );
     return '$_temp0';
   }
 
   @override
   String get bookmarks_openAllConfirmContent =>
-      'Every bookmark in this folder and its subfolders opens in a new tab in the background.';
+      'Setiap markah di folder ini dan subfoldernya dibuka di tab baru di latar belakang.';
 
   @override
   String get bookmarks_openSelectedConfirmContent =>
-      'Every selected bookmark opens in a new tab in the background.';
+      'Setiap markah yang dipilih dibuka di tab baru di latar belakang.';
 
   @override
   String get bookmarks_openSelectedPrivateConfirmContent =>
-      'Every selected bookmark opens in a new private tab in the background.';
+      'Setiap markah yang dipilih dibuka di tab pribadi baru di latar belakang.';
 
   @override
-  String get bookmarks_folderHasNoBookmarks =>
-      'There are no bookmarks in this folder';
+  String get bookmarks_folderHasNoBookmarks => 'Tidak ada markah di folder ini';
 
   @override
-  String get bookmarks_addBookmark => 'Bookmark';
+  String get bookmarks_addBookmark => 'Markah';
 
   @override
   String get bookmarks_addFolder => 'Folder';
 
   @override
-  String get bookmarks_moduleEmptyFolder => 'This folder is empty';
+  String get bookmarks_moduleEmptyFolder => 'Folder ini kosong';
 
   @override
   String get bookmarks_moduleFolderGone =>
-      'The folder shown here no longer exists';
+      'Folder yang ditampilkan di sini sudah tidak ada';
 
   @override
-  String get bookmarks_moduleChooseFolder => 'Choose Folder';
+  String get bookmarks_moduleChooseFolder => 'Pilih Folder';
 
   @override
   String bookmarks_moduleUp(String folder) {
-    return 'Back to $folder';
+    return 'Kembali ke $folder';
   }
 
   @override
-  String get bookmarks_alreadyInFolder => 'Already in that folder';
+  String get bookmarks_alreadyInFolder => 'Sudah ada di folder itu';
 
   @override
-  String get bookmarks_saveFailed => 'Couldn\'t save the bookmark';
+  String get bookmarks_saveFailed => 'Tidak dapat menyimpan markah';
 
   @override
-  String get bookmarks_saveFolderFailed => 'Couldn\'t save the folder';
+  String get bookmarks_saveFolderFailed => 'Tidak dapat menyimpan folder';
 
   @override
   String bookmarks_savedInBuiltInFolder(String folder) {
     String _temp0 = intl.Intl.selectLogic(folder, {
-      'mobile': 'Saved in Mobile Bookmarks',
-      'toolbar': 'Saved in Bookmarks Toolbar',
-      'menu': 'Saved in Bookmarks Menu',
-      'unfiled': 'Saved in Other Bookmarks',
-      'unnamed': 'Saved in an unnamed folder',
-      'other': 'Saved',
+      'mobile': 'Disimpan di \"Markah Seluler\"',
+      'toolbar': 'Disimpan di \"Bilah Alat Markah\"',
+      'menu': 'Disimpan di \"Menu Markah\"',
+      'unfiled': 'Disimpan di \"Markah Lainnya\"',
+      'unnamed': 'Disimpan di folder tanpa nama',
+      'other': 'Disimpan',
     });
     return '$_temp0';
   }
@@ -3401,18 +3400,18 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String bookmarks_moduleUpBuiltInFolder(String folder) {
     String _temp0 = intl.Intl.selectLogic(folder, {
-      'mobile': 'Back to Mobile Bookmarks',
-      'toolbar': 'Back to Bookmarks Toolbar',
-      'menu': 'Back to Bookmarks Menu',
-      'unfiled': 'Back to Other Bookmarks',
-      'unnamed': 'Back to the unnamed folder',
-      'other': 'Back',
+      'mobile': 'Kembali ke \"Markah Seluler\"',
+      'toolbar': 'Kembali ke \"Bilah Alat Markah\"',
+      'menu': 'Kembali ke \"Menu Markah\"',
+      'unfiled': 'Kembali ke \"Markah Lainnya\"',
+      'unnamed': 'Kembali ke folder tanpa nama',
+      'other': 'Kembali',
     });
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_addTargetsMobile => 'Adds to Mobile Bookmarks';
+  String get bookmarks_addTargetsMobile => 'Menambahkan ke \"Markah Seluler\"';
 
   @override
   String get browser_actionInstall => 'Pasang';
@@ -3435,7 +3434,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Tinjau dan edit setiap markah satu per satu';
 
   @override
-  String get browser_bookmarkAllFailed => 'Couldn\'t bookmark the tabs';
+  String get browser_bookmarkAllFailed => 'Tidak dapat memarkahi tab';
 
   @override
   String get browser_clearSiteDataTitle => 'Hapus Data Situs';
@@ -3731,15 +3730,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get browser_containerTabsNotReopened =>
-      'Couldn\'t reopen the container\'s tabs';
+      'Tidak dapat membuka kembali tab kontainer';
 
   @override
   String get browser_containerDataNotClearedTabsNotReopened =>
-      'Couldn\'t clear the container\'s data or reopen its tabs';
+      'Tidak dapat menghapus data kontainer atau membuka kembali tab-nya';
 
   @override
   String get browser_containerDataClearPendingTabsNotReopened =>
-      'The container\'s data is still being deleted, so its tabs were not reopened';
+      'Data kontainer masih dalam proses penghapusan, sehingga tab-nya tidak dibuka kembali';
 
   @override
   String browser_containerDataClearPending(int count) {
@@ -3747,8 +3746,8 @@ class AppLocalizationsId extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count tabs closed. The container\'s data is still being deleted.',
-      one: '$count tab closed. The container\'s data is still being deleted.',
+          '$count tab ditutup. Data kontainer masih dalam proses penghapusan.',
+      one: '$count tab ditutup. Data kontainer masih dalam proses penghapusan.',
     );
     return '$_temp0';
   }
@@ -4141,11 +4140,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get browser_containerStorageClearing =>
-      'This container\'s data is still being deleted. Try again in a moment.';
+      'Data kontainer ini masih dalam proses penghapusan. Coba lagi sebentar lagi.';
 
   @override
   String get browser_tabConnectionNotReady =>
-      'The connection for this tab is not ready yet, so it did not open. Try again in a moment.';
+      'Koneksi untuk tab ini belum siap, sehingga tab tidak dibuka. Coba lagi sebentar lagi.';
 
   @override
   String get browser_containerFrozen => 'Lanjutkan kontainer terlebih dahulu';
@@ -4372,7 +4371,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get browser_freezeWindowsUnknown =>
-      'The container was not frozen because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
+      'Kontainer tidak dibekukan karena WebLibre tidak dapat memeriksa aplikasi web dan tab kustom mana yang menggunakan penyimpanannya. Coba lagi.';
 
   @override
   String get browser_undoWaitsForSiteData =>
@@ -4976,7 +4975,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get browser_tabKeptAwakeLabel => 'Dijaga tetap aktif';
 
   @override
-  String get browser_menuEditBookmark => 'Edit Bookmark';
+  String get browser_menuEditBookmark => 'Edit Markah';
 
   @override
   String get contextualToolbar_tooltipHome => 'Beranda';
@@ -5617,7 +5616,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get menu_itemSplitView => 'Pisah';
 
   @override
-  String get menu_itemEditBookmark => 'Edit Bookmark';
+  String get menu_itemEditBookmark => 'Edit Markah';
 
   @override
   String get contextmenu_openInNewTab => 'Buka di tab baru';
@@ -6716,7 +6715,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get search_moduleLabelBookmarkFolder => 'Bookmark Folder';
+  String get search_moduleLabelBookmarkFolder => 'Folder Markah';
 
   @override
   String get splitView_title => 'Tampilan terpisah';
@@ -6979,7 +6978,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tabs_deleteContainerWindowsUnknown =>
-      'The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
+      'Kontainer tidak dihapus karena WebLibre tidak dapat memeriksa aplikasi web dan tab kustom mana yang menggunakan penyimpanannya. Coba lagi.';
 
   @override
   String get tabs_deleteContainerSiteDataPending =>
@@ -11510,32 +11509,33 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings_httpsOnlyModePrivateOnlyLabel => 'Hanya pribadi';
 
   @override
-  String get settings_privacySectionUploadsTitle => 'Uploads';
+  String get settings_privacySectionUploadsTitle => 'Unggahan';
 
   @override
-  String get settings_uploadMetadataReviewTitle => 'Image Metadata on Upload';
+  String get settings_uploadMetadataReviewTitle =>
+      'Metadata Gambar saat Mengunggah';
 
   @override
   String get settings_uploadMetadataReviewDescription =>
-      'Checks JPEG and PNG images for hidden details such as location before a website receives them. Videos and other files are not changed.';
+      'Memeriksa gambar JPEG dan PNG untuk mencari detail tersembunyi seperti lokasi sebelum diterima situs web. Video dan berkas lain tidak diubah.';
 
   @override
   String get settings_indexUploadMetadataReviewSubtitle =>
-      'Remove hidden details such as location from images before uploading';
+      'Hapus detail tersembunyi seperti lokasi dari gambar sebelum diunggah';
 
   @override
   String get settings_uploadMetadataReviewKeywords =>
-      'metadata, exif, gps, location, photo, image, picture, upload, privacy';
+      'metadata, exif, gps, lokasi, foto, gambar, unggah, unggahan, privasi, upload, location';
 
   @override
-  String get settings_uploadMetadataReviewAskLabel => 'Ask';
+  String get settings_uploadMetadataReviewAskLabel => 'Tanya';
 
   @override
   String get settings_uploadMetadataReviewRemoveAutomaticallyLabel =>
-      'Remove Automatically';
+      'Hapus Otomatis';
 
   @override
-  String get settings_uploadMetadataReviewOffLabel => 'Off';
+  String get settings_uploadMetadataReviewOffLabel => 'Nonaktif';
 
   @override
   String get settings_dnsOverHttpsTileTitle => 'DNS Aman';
@@ -15483,7 +15483,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get webPush_notificationStorageClearing =>
-      'This site\'s container is still deleting its data, so its notification did not open. Tap it again in a moment.';
+      'Kontainer situs ini masih menghapus datanya, sehingga notifikasinya tidak dibuka. Ketuk lagi sebentar lagi.';
 
   @override
   String get webPush_notificationRoutingNotReady =>

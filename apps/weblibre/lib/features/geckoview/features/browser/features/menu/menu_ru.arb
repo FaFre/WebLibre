@@ -159,5 +159,6 @@
   "menu_connectionUsageContainerCount": "{count, plural, one{{count} контейнер} few{{count} контейнера} many{{count} контейнеров} other{{count} контейнера}}",
   "menu_connectionUsageIsolatedTabCount": "{count, plural, one{{count} изолированная вкладка} few{{count} изолированные вкладки} many{{count} изолированных вкладок} other{{count} изолированных вкладок}}",
   "menu_connectionUsageBlocked": "Заблокировано",
-  "menu_itemSplitView": "Разделить"
+  "menu_itemSplitView": "Разделить",
+  "menu_itemEditBookmark": "Изменить закладку"
 }

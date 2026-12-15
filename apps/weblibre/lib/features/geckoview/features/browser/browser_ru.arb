@@ -6,6 +6,7 @@
   "browser_bookmarkAllFastSubtitle": "Автоматически добавить все вкладки в выбранную папку",
   "browser_bookmarkAllDetailedTitle": "Подробно",
   "browser_bookmarkAllDetailedSubtitle": "Просмотреть и изменить каждую закладку по отдельности",
+  "browser_bookmarkAllFailed": "Не удалось добавить вкладки в закладки",
   "browser_clearSiteDataTitle": "Очистить данные сайта",
   "browser_clearSiteDataContent": "Для {host}, включая поддомены, будут удалены следующие данные во всех контейнерах, а также в приватных и изолированных вкладках:\n{formattedTypes}\n\nВозможно, придётся войти снова.",
   "browser_contentSelectionExtractedTitle": "Извлечённое содержимое",
@@ -89,6 +90,10 @@
   "browser_containerDataClearedSuccess": "Данные контейнера очищены",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, one{Данные контейнера очищены. Закрыта {count} вкладка.} few{Данные контейнера очищены. Закрыто {count} вкладки.} many{Данные контейнера очищены. Закрыто {count} вкладок.} other{Данные контейнера очищены. Закрыто {count} вкладки.}}",
   "browser_errorClearingData": "Ошибка очистки данных: {error}",
+  "browser_containerTabsNotReopened": "Не удалось заново открыть вкладки контейнера",
+  "browser_containerDataNotClearedTabsNotReopened": "Не удалось очистить данные контейнера и заново открыть его вкладки",
+  "browser_containerDataClearPendingTabsNotReopened": "Данные контейнера всё ещё удаляются, поэтому его вкладки не были открыты заново",
+  "browser_containerDataClearPending": "{count, plural, one{Закрыта {count} вкладка. Данные контейнера всё ещё удаляются.} few{Закрыто {count} вкладки. Данные контейнера всё ещё удаляются.} many{Закрыто {count} вкладок. Данные контейнера всё ещё удаляются.} other{Закрыто {count} вкладки. Данные контейнера всё ещё удаляются.}}",
   "browser_appLinksSectionTitle": "Ссылки на приложения",
   "browser_openLinksForThisSite": "Открытие ссылок этого сайта",
   "browser_followsTheDefault": "Как по умолчанию",
@@ -201,6 +206,8 @@
   "browser_lockedTabCannotMove": "Разблокируйте эту вкладку, чтобы переместить её в контейнер с собственным хранилищем",
   "browser_tabMoveFailed": "Вкладка не перемещена. Повторите попытку.",
   "browser_containerBeingDeleted": "Этот контейнер удаляется",
+  "browser_containerStorageClearing": "Данные этого контейнера всё ещё удаляются. Повторите попытку через некоторое время.",
+  "browser_tabConnectionNotReady": "Соединение для этой вкладки ещё не готово, поэтому она не была открыта. Повторите попытку через некоторое время.",
   "browser_containerFrozen": "Сначала возобновите контейнер",
   "browser_tabIsLocked": "Эта вкладка заблокирована",
   "browser_closeFailed": "Ничего не закрыто. Повторите попытку.",
@@ -245,6 +252,7 @@
   "browser_freezeSharedStorage": "Изолированная вкладка этого контейнера делит хранилище с вкладкой вне него, поэтому его нельзя заморозить",
   "browser_resumeSharedWithFrozen": "Изолированная вкладка другого замороженного контейнера делит хранилище с этим контейнером. Сначала возобновите тот контейнер.",
   "browser_freezeRecoveryPending": "Замороженные контейнеры восстанавливаются. Повторите попытку чуть позже.",
+  "browser_freezeWindowsUnknown": "Контейнер не был заморожен, потому что WebLibre не смог проверить, какие веб-приложения и Custom Tab используют его хранилище. Повторите попытку.",
   "browser_undoWaitsForSiteData": "Эту вкладку нельзя вернуть, пока не удалены её данные сайта",
   "browser_resumeFreezeStateUnknown": "Контейнер не возобновлён, потому что WebLibre не смог проверить, что заморожено. Повторите попытку.",
   "browser_freezeBusy": "Этот контейнер занят. Повторите попытку чуть позже.",
@@ -402,5 +410,6 @@
   "browser_unlockTabShort": "Разблокировать",
   "browser_sleepTabShort": "Усыпить",
   "browser_wakeTabShort": "Разбудить",
-  "browser_tabKeptAwakeLabel": "Не усыпляется"
+  "browser_tabKeptAwakeLabel": "Не усыпляется",
+  "browser_menuEditBookmark": "Изменить закладку"
 }

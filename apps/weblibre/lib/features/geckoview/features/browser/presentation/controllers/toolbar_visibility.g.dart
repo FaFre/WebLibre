@@ -79,7 +79,7 @@ final class ToolbarVisibilityControllerProvider
 }
 
 String _$toolbarVisibilityControllerHash() =>
-    r'64e8043a2994ddb5636c9ea5285d2bdcfd6d93f2';
+    r'845f802ea196e396ab0864b6475432bd75791844';
 
 /// Per tab, except that the two tabs of a shown split pair share one state:
 /// the bars belong to the pair, so focus moving between the panes must not

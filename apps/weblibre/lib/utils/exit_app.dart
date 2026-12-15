@@ -119,7 +119,7 @@ Future<void> exitApp(
   }
 
   // 2. Stop Tor proxy (only if it was initialized)
-  if (container.exists(torProxyServiceProvider)) {
+  if (container.read(torProxyServiceProvider.exists)) {
     try {
       await container.read(torProxyServiceProvider.notifier).disconnect();
       logger.i('Tor proxy stopped');

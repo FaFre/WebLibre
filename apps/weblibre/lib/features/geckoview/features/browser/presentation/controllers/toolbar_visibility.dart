@@ -94,7 +94,7 @@ class ToolbarVisibilityController extends _$ToolbarVisibilityController {
     );
 
     if (_shownPartner() case final partner?
-        when ref.exists(toolbarVisibilityControllerProvider(partner))) {
+        when ref.read(toolbarVisibilityControllerProvider(partner).exists)) {
       return _paired(ref.read(toolbarVisibilityControllerProvider(partner)));
     }
     return ToolbarVisibility.visible;
@@ -126,7 +126,7 @@ class ToolbarVisibilityController extends _$ToolbarVisibilityController {
   void _joinPair(String partner) {
     final selected = ref.read(selectedTabProvider);
     final partnerProvider = toolbarVisibilityControllerProvider(partner);
-    state = selected == partner && ref.exists(partnerProvider)
+    state = selected == partner && ref.read(partnerProvider.exists)
         ? _paired(ref.read(partnerProvider))
         : _paired(state);
   }

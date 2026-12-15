@@ -133,8 +133,8 @@ class TabSearch extends HookConsumerWidget {
       searchTextListenable,
       () => searchTextListenable.value.text,
       () async {
-        if (ref.exists(
-          tabSearchRepositoryProvider(TabSearchPartition.search),
+        if (ref.read(
+          tabSearchRepositoryProvider(TabSearchPartition.search).exists,
         )) {
           await ref
               .read(

@@ -70,7 +70,9 @@ class SearchSuggestions extends _$SearchSuggestions {
     final resolvedProvider = suggestionsProvider ?? defaultProvider;
 
     _addQueryBinding = (value) {
-      if (ref.exists(searchSuggestionsRepositoryProvider(resolvedProvider))) {
+      if (ref.read(
+        searchSuggestionsRepositoryProvider(resolvedProvider).exists,
+      )) {
         ref
             .read(
               searchSuggestionsRepositoryProvider(resolvedProvider).notifier,

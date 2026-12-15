@@ -29,6 +29,7 @@
   "tabs_deleteContainerIncomplete": "此容器中的部分标签页无法关闭，因此已保留该容器",
   "tabs_deleteContainerNotPersisted": "未删除该容器，因为无法保存它的冻结状态。请重试。",
   "tabs_deleteContainerFreezeStateUnknown": "未删除该容器，因为 WebLibre 无法确认它是否已冻结。请重试。",
+  "tabs_deleteContainerWindowsUnknown": "未删除容器，因为 WebLibre 无法检查哪些网页应用和自定义标签页在使用其存储。请重试。",
   "tabs_deleteContainerSiteDataPending": "容器已删除；网站数据清理待完成",
   "tabs_deleteContainerOpenInWebApp": "请先关闭此容器的网页应用和自定义标签页",
   "tabs_deleteContainerSharedStorage": "另一个容器的隔离标签页正在使用此已冻结容器的存储。请先恢复该容器，再删除它。",

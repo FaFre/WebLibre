@@ -3004,97 +3004,97 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bookmarks_addToTop => 'Añadir al principio';
 
   @override
-  String get bookmarks_rootMobile => 'Mobile Bookmarks';
+  String get bookmarks_rootMobile => 'Marcadores móviles';
 
   @override
-  String get bookmarks_rootToolbar => 'Bookmarks Toolbar';
+  String get bookmarks_rootToolbar => 'Barra de marcadores';
 
   @override
-  String get bookmarks_rootMenu => 'Bookmarks Menu';
+  String get bookmarks_rootMenu => 'Menú de marcadores';
 
   @override
-  String get bookmarks_rootOther => 'Other Bookmarks';
+  String get bookmarks_rootOther => 'Otros marcadores';
 
   @override
   String bookmarks_pickerTitleMove(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Move $count Items',
-      one: 'Move $count Item',
+      other: 'Mover $count elementos',
+      one: 'Mover $count elemento',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_pickerConfirmMove => 'Move Here';
+  String get bookmarks_pickerConfirmMove => 'Mover aquí';
 
   @override
-  String get bookmarks_pickerTitleSelect => 'Choose Folder';
+  String get bookmarks_pickerTitleSelect => 'Elegir carpeta';
 
   @override
-  String get bookmarks_pickerConfirmSelect => 'Select';
+  String get bookmarks_pickerConfirmSelect => 'Seleccionar';
 
   @override
-  String get bookmarks_pickerTitleBookmarkAll => 'Save Tabs To';
+  String get bookmarks_pickerTitleBookmarkAll => 'Guardar pestañas en';
 
   @override
-  String get bookmarks_pickerConfirmBookmarkAll => 'Save Here';
+  String get bookmarks_pickerConfirmBookmarkAll => 'Guardar aquí';
 
   @override
-  String get bookmarks_pickerTitleShowInModule => 'Folder to Show';
+  String get bookmarks_pickerTitleShowInModule => 'Carpeta que mostrar';
 
   @override
-  String get bookmarks_pickerConfirmShowInModule => 'Show This Folder';
+  String get bookmarks_pickerConfirmShowInModule => 'Mostrar esta carpeta';
 
   @override
-  String get bookmarks_pickerUp => 'Up one level';
+  String get bookmarks_pickerUp => 'Subir un nivel';
 
   @override
-  String get bookmarks_pickerNoSubfolders => 'No folders in here';
+  String get bookmarks_pickerNoSubfolders => 'No hay carpetas aquí';
 
   @override
   String get bookmarks_pickerRootHint =>
-      'Open one of these folders to choose it. Nothing can be saved at the top level.';
+      'Abre una de estas carpetas para elegirla. No se puede guardar nada en el nivel superior.';
 
   @override
   String get bookmarks_pickerFolderGone =>
-      'The folder you were in no longer exists. This is the nearest one left.';
+      'La carpeta en la que estabas ya no existe. Esta es la más cercana que queda.';
 
   @override
-  String get bookmarks_newFolderTitle => 'New Folder';
+  String get bookmarks_newFolderTitle => 'Nueva carpeta';
 
   @override
   String get bookmarks_newFolderCreatedImmediately =>
-      'The folder is created right away and stays even if you cancel.';
+      'La carpeta se crea de inmediato y se conserva aunque canceles.';
 
   @override
-  String get bookmarks_newFolderCreate => 'Create';
+  String get bookmarks_newFolderCreate => 'Crear';
 
   @override
-  String get bookmarks_newFolderFailed => 'Couldn\'t create the folder';
+  String get bookmarks_newFolderFailed => 'No se pudo crear la carpeta';
 
   @override
-  String get bookmarks_destinationMissing => 'That folder no longer exists';
+  String get bookmarks_destinationMissing => 'Esa carpeta ya no existe';
 
   @override
   String get bookmarks_destinationRoot =>
-      'Nothing can be saved at the top level. Choose a folder.';
+      'No se puede guardar nada en el nivel superior. Elige una carpeta.';
 
   @override
   String get bookmarks_destinationInsideMoved =>
-      'A folder can\'t be moved into itself';
+      'Una carpeta no se puede mover dentro de sí misma';
 
   @override
-  String get bookmarks_moveFailed => 'Couldn\'t move the bookmarks';
+  String get bookmarks_moveFailed => 'No se pudieron mover los marcadores';
 
   @override
   String bookmarks_movedPartialCount(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Moved $done of $total items',
-      one: 'Moved $done of $total item',
+      other: 'Se movieron $done de $total elementos',
+      one: 'Se movió $done de $total elemento',
     );
     return '$_temp0';
   }
@@ -3104,8 +3104,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Deleted $done of $total items',
-      one: 'Deleted $done of $total item',
+      other: 'Se eliminaron $done de $total elementos',
+      one: 'Se eliminó $done de $total elemento',
     );
     return '$_temp0';
   }
@@ -3115,8 +3115,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Saved $count bookmarks',
-      one: 'Saved $count bookmark',
+      other: 'Se guardaron $count marcadores',
+      one: 'Se guardó $count marcador',
     );
     return '$_temp0';
   }
@@ -3126,40 +3126,40 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Saved $done of $total bookmarks',
-      one: 'Saved $done of $total bookmark',
+      other: 'Se guardaron $done de $total marcadores',
+      one: 'Se guardó $done de $total marcador',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_copiesRemoveTitle => 'Remove Which Bookmark?';
+  String get bookmarks_copiesRemoveTitle => '¿Qué marcador quieres quitar?';
 
   @override
-  String get bookmarks_copiesEditTitle => 'Edit Which Bookmark?';
+  String get bookmarks_copiesEditTitle => '¿Qué marcador quieres editar?';
 
   @override
-  String get bookmarks_copyFolderUnknown => 'Folder unknown';
+  String get bookmarks_copyFolderUnknown => 'Carpeta desconocida';
 
   @override
   String get bookmarks_chosenCopyGone =>
-      'The bookmark you chose was changed or removed in the meantime';
+      'El marcador que elegiste se cambió o se quitó mientras tanto';
 
   @override
   String get bookmarks_pageAlreadyBookmarked =>
-      'This page is already bookmarked';
+      'Esta página ya está en marcadores';
 
   @override
   String get bookmarks_pageNoLongerBookmarked =>
-      'This page is no longer bookmarked';
+      'Esta página ya no está en marcadores';
 
   @override
   String bookmarks_copiesSavedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This page is saved $count times.',
-      one: 'This page is saved $count time.',
+      other: 'Esta página está guardada $count veces.',
+      one: 'Esta página está guardada $count vez.',
     );
     return '$_temp0';
   }
@@ -3169,8 +3169,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove All $count',
-      one: 'Remove All $count',
+      other: 'Quitar todos ($count)',
+      one: 'Quitar todos ($count)',
     );
     return '$_temp0';
   }
@@ -3180,8 +3180,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove all $count bookmarks?',
-      one: 'Remove $count bookmark?',
+      other: '¿Quitar los $count marcadores?',
+      one: '¿Quitar $count marcador?',
     );
     return '$_temp0';
   }
@@ -3192,8 +3192,8 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'All $count bookmarks of this page are removed, from every folder they are in. You can undo this.',
-      one: '$count bookmark of this page is removed. You can undo this.',
+          'Se quitan los $count marcadores de esta página, de todas las carpetas en las que están. Puedes deshacerlo.',
+      one: 'Se quita $count marcador de esta página. Puedes deshacerlo.',
     );
     return '$_temp0';
   }
@@ -3203,15 +3203,15 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Removed $count bookmarks',
-      one: 'Removed $count bookmark',
+      other: 'Se quitaron $count marcadores',
+      one: 'Se quitó $count marcador',
     );
     return '$_temp0';
   }
 
   @override
   String bookmarks_savedInFolder(String folder) {
-    return 'Saved in $folder';
+    return 'Guardado en $folder';
   }
 
   @override
@@ -3219,22 +3219,22 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bookmarks deleted',
-      one: '$count bookmark deleted',
+      other: '$count marcadores eliminados',
+      one: '$count marcador eliminado',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_deleteFailed => 'Couldn\'t delete';
+  String get bookmarks_deleteFailed => 'No se pudo eliminar';
 
   @override
   String bookmarks_restoredCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bookmarks restored',
-      one: '$count bookmark restored',
+      other: '$count marcadores restablecidos',
+      one: '$count marcador restablecido',
     );
     return '$_temp0';
   }
@@ -3244,8 +3244,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Restored $done of $total bookmarks',
-      one: 'Restored $done of $total bookmark',
+      other: 'Se restablecieron $done de $total marcadores',
+      one: 'Se restableció $done de $total marcador',
     );
     return '$_temp0';
   }
@@ -3256,9 +3256,9 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Restored. $count bookmarks went to Mobile Bookmarks because their folders are gone.',
+          'Restablecidos. $count marcadores pasaron a «Marcadores móviles» porque sus carpetas ya no existen.',
       one:
-          'Restored. $count bookmark went to Mobile Bookmarks because the original folder is gone.',
+          'Restablecido. $count marcador pasó a «Marcadores móviles» porque la carpeta original ya no existe.',
     );
     return '$_temp0';
   }
@@ -3268,8 +3268,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count Items?',
-      one: 'Delete $count Item?',
+      other: '¿Eliminar $count elementos?',
+      one: '¿Eliminar $count elemento?',
     );
     return '$_temp0';
   }
@@ -3280,9 +3280,9 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The folder and everything in it are deleted. It holds $count bookmarks right now. This can\'t be undone.',
+          'Se elimina la carpeta y todo lo que contiene. Ahora tiene $count marcadores. No se puede deshacer.',
       one:
-          'The folder and everything in it are deleted. It holds $count bookmark right now. This can\'t be undone.',
+          'Se elimina la carpeta y todo lo que contiene. Ahora tiene $count marcador. No se puede deshacer.',
     );
     return '$_temp0';
   }
@@ -3293,150 +3293,150 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The selected items and everything in the folders among them are deleted. That is $count bookmarks right now. This can\'t be undone.',
+          'Se eliminan los elementos seleccionados y todo lo que haya en las carpetas entre ellos. Ahora son $count marcadores. No se puede deshacer.',
       one:
-          'The selected items and everything in the folders among them are deleted. That is $count bookmark right now. This can\'t be undone.',
+          'Se eliminan los elementos seleccionados y todo lo que haya en las carpetas entre ellos. Ahora son $count marcador. No se puede deshacer.',
     );
     return '$_temp0';
   }
 
   @override
   String get bookmarks_deleteFolderContentNoCount =>
-      'The folder and everything in it are deleted. This can\'t be undone.';
+      'Se elimina la carpeta y todo lo que contiene. No se puede deshacer.';
 
   @override
   String get bookmarks_deleteItemsContentNoCount =>
-      'The selected items and everything in the folders among them are deleted. This can\'t be undone.';
+      'Se eliminan los elementos seleccionados y todo lo que haya en las carpetas entre ellos. No se puede deshacer.';
 
   @override
-  String get bookmarks_actionMoveContentsUp => 'Move Contents Up';
+  String get bookmarks_actionMoveContentsUp => 'Subir el contenido';
 
   @override
   String bookmarks_movedUpCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Moved $count items up',
-      one: 'Moved $count item up',
+      other: 'Se subieron $count elementos',
+      one: 'Se subió $count elemento',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_movedUpNothing => 'The folder was already empty';
+  String get bookmarks_movedUpNothing => 'La carpeta ya estaba vacía';
 
   @override
   String bookmarks_movedUpPartialCount(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Moved $done of $total items up',
-      one: 'Moved $done of $total item up',
+      other: 'Se subieron $done de $total elementos',
+      one: 'Se subió $done de $total elemento',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_actionDeleteFolder => 'Delete Folder';
+  String get bookmarks_actionDeleteFolder => 'Eliminar carpeta';
 
   @override
-  String get bookmarks_folderDeleted => 'Folder deleted';
+  String get bookmarks_folderDeleted => 'Carpeta eliminada';
 
   @override
-  String get bookmarks_tooltipSelectAll => 'Select all';
+  String get bookmarks_tooltipSelectAll => 'Seleccionar todo';
 
   @override
-  String get bookmarks_actionOpenInPrivateTab => 'Open in Private Tab';
+  String get bookmarks_actionOpenInPrivateTab => 'Abrir en pestaña privada';
 
   @override
-  String get bookmarks_actionOpenInPrivateTabs => 'Open in Private Tabs';
+  String get bookmarks_actionOpenInPrivateTabs => 'Abrir en pestañas privadas';
 
   @override
   String bookmarks_openedPrivateTabsInBackground(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Opened $count private tabs in background',
-      one: 'Opened $count private tab in background',
+      other: 'Se abrieron $count pestañas privadas en segundo plano',
+      one: 'Se abrió $count pestaña privada en segundo plano',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_actionCopyLink => 'Copy Link';
+  String get bookmarks_actionCopyLink => 'Copiar enlace';
 
   @override
-  String get bookmarks_actionCopyLinks => 'Copy Links';
+  String get bookmarks_actionCopyLinks => 'Copiar enlaces';
 
   @override
-  String get bookmarks_actionOpenAll => 'Open All';
+  String get bookmarks_actionOpenAll => 'Abrir todos';
 
   @override
   String bookmarks_openAllConfirmTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Open $count tabs?',
-      one: 'Open $count tab?',
+      other: '¿Abrir $count pestañas?',
+      one: '¿Abrir $count pestaña?',
     );
     return '$_temp0';
   }
 
   @override
   String get bookmarks_openAllConfirmContent =>
-      'Every bookmark in this folder and its subfolders opens in a new tab in the background.';
+      'Cada marcador de esta carpeta y de sus subcarpetas se abre en una pestaña nueva en segundo plano.';
 
   @override
   String get bookmarks_openSelectedConfirmContent =>
-      'Every selected bookmark opens in a new tab in the background.';
+      'Cada marcador seleccionado se abre en una pestaña nueva en segundo plano.';
 
   @override
   String get bookmarks_openSelectedPrivateConfirmContent =>
-      'Every selected bookmark opens in a new private tab in the background.';
+      'Cada marcador seleccionado se abre en una pestaña privada nueva en segundo plano.';
 
   @override
   String get bookmarks_folderHasNoBookmarks =>
-      'There are no bookmarks in this folder';
+      'No hay marcadores en esta carpeta';
 
   @override
-  String get bookmarks_addBookmark => 'Bookmark';
+  String get bookmarks_addBookmark => 'Marcador';
 
   @override
-  String get bookmarks_addFolder => 'Folder';
+  String get bookmarks_addFolder => 'Carpeta';
 
   @override
-  String get bookmarks_moduleEmptyFolder => 'This folder is empty';
+  String get bookmarks_moduleEmptyFolder => 'Esta carpeta está vacía';
 
   @override
   String get bookmarks_moduleFolderGone =>
-      'The folder shown here no longer exists';
+      'La carpeta que se muestra aquí ya no existe';
 
   @override
-  String get bookmarks_moduleChooseFolder => 'Choose Folder';
+  String get bookmarks_moduleChooseFolder => 'Elegir carpeta';
 
   @override
   String bookmarks_moduleUp(String folder) {
-    return 'Back to $folder';
+    return 'Volver a $folder';
   }
 
   @override
-  String get bookmarks_alreadyInFolder => 'Already in that folder';
+  String get bookmarks_alreadyInFolder => 'Ya está en esa carpeta';
 
   @override
-  String get bookmarks_saveFailed => 'Couldn\'t save the bookmark';
+  String get bookmarks_saveFailed => 'No se pudo guardar el marcador';
 
   @override
-  String get bookmarks_saveFolderFailed => 'Couldn\'t save the folder';
+  String get bookmarks_saveFolderFailed => 'No se pudo guardar la carpeta';
 
   @override
   String bookmarks_savedInBuiltInFolder(String folder) {
     String _temp0 = intl.Intl.selectLogic(folder, {
-      'mobile': 'Saved in Mobile Bookmarks',
-      'toolbar': 'Saved in Bookmarks Toolbar',
-      'menu': 'Saved in Bookmarks Menu',
-      'unfiled': 'Saved in Other Bookmarks',
-      'unnamed': 'Saved in an unnamed folder',
-      'other': 'Saved',
+      'mobile': 'Guardado en «Marcadores móviles»',
+      'toolbar': 'Guardado en «Barra de marcadores»',
+      'menu': 'Guardado en «Menú de marcadores»',
+      'unfiled': 'Guardado en «Otros marcadores»',
+      'unnamed': 'Guardado en una carpeta sin nombre',
+      'other': 'Guardado',
     });
     return '$_temp0';
   }
@@ -3444,18 +3444,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String bookmarks_moduleUpBuiltInFolder(String folder) {
     String _temp0 = intl.Intl.selectLogic(folder, {
-      'mobile': 'Back to Mobile Bookmarks',
-      'toolbar': 'Back to Bookmarks Toolbar',
-      'menu': 'Back to Bookmarks Menu',
-      'unfiled': 'Back to Other Bookmarks',
-      'unnamed': 'Back to the unnamed folder',
-      'other': 'Back',
+      'mobile': 'Volver a «Marcadores móviles»',
+      'toolbar': 'Volver a «Barra de marcadores»',
+      'menu': 'Volver a «Menú de marcadores»',
+      'unfiled': 'Volver a «Otros marcadores»',
+      'unnamed': 'Volver a la carpeta sin nombre',
+      'other': 'Volver',
     });
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_addTargetsMobile => 'Adds to Mobile Bookmarks';
+  String get bookmarks_addTargetsMobile => 'Se añade a «Marcadores móviles»';
 
   @override
   String get browser_actionInstall => 'Instalar';
@@ -3479,7 +3479,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Revisar y editar cada marcador por separado';
 
   @override
-  String get browser_bookmarkAllFailed => 'Couldn\'t bookmark the tabs';
+  String get browser_bookmarkAllFailed =>
+      'No se pudieron añadir las pestañas a marcadores';
 
   @override
   String get browser_clearSiteDataTitle => 'Borrar datos del sitio';
@@ -3781,15 +3782,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get browser_containerTabsNotReopened =>
-      'Couldn\'t reopen the container\'s tabs';
+      'No se pudieron volver a abrir las pestañas del contenedor';
 
   @override
   String get browser_containerDataNotClearedTabsNotReopened =>
-      'Couldn\'t clear the container\'s data or reopen its tabs';
+      'No se pudieron borrar los datos del contenedor ni volver a abrir sus pestañas';
 
   @override
   String get browser_containerDataClearPendingTabsNotReopened =>
-      'The container\'s data is still being deleted, so its tabs were not reopened';
+      'Los datos del contenedor aún se están eliminando, así que no se volvieron a abrir sus pestañas';
 
   @override
   String browser_containerDataClearPending(int count) {
@@ -3797,8 +3798,9 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count tabs closed. The container\'s data is still being deleted.',
-      one: '$count tab closed. The container\'s data is still being deleted.',
+          '$count pestañas cerradas. Los datos del contenedor aún se están eliminando.',
+      one:
+          '$count pestaña cerrada. Los datos del contenedor aún se están eliminando.',
     );
     return '$_temp0';
   }
@@ -4199,11 +4201,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get browser_containerStorageClearing =>
-      'This container\'s data is still being deleted. Try again in a moment.';
+      'Los datos de este contenedor aún se están eliminando. Vuelve a intentarlo en un momento.';
 
   @override
   String get browser_tabConnectionNotReady =>
-      'The connection for this tab is not ready yet, so it did not open. Try again in a moment.';
+      'La conexión de esta pestaña aún no está lista, así que no se abrió. Vuelve a intentarlo en un momento.';
 
   @override
   String get browser_containerFrozen => 'Reanuda primero el contenedor';
@@ -4436,7 +4438,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get browser_freezeWindowsUnknown =>
-      'The container was not frozen because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
+      'El contenedor no se congeló porque WebLibre no pudo comprobar qué aplicaciones web y pestañas personalizadas usan su almacenamiento. Vuelve a intentarlo.';
 
   @override
   String get browser_undoWaitsForSiteData =>
@@ -5047,7 +5049,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get browser_tabKeptAwakeLabel => 'Mantenida activa';
 
   @override
-  String get browser_menuEditBookmark => 'Edit Bookmark';
+  String get browser_menuEditBookmark => 'Editar marcador';
 
   @override
   String get contextualToolbar_tooltipHome => 'Inicio';
@@ -5688,7 +5690,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get menu_itemSplitView => 'Dividir';
 
   @override
-  String get menu_itemEditBookmark => 'Edit Bookmark';
+  String get menu_itemEditBookmark => 'Editar marcador';
 
   @override
   String get contextmenu_openInNewTab => 'Abrir en una pestaña nueva';
@@ -6800,7 +6802,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get search_moduleLabelBookmarkFolder => 'Bookmark Folder';
+  String get search_moduleLabelBookmarkFolder => 'Carpeta de marcadores';
 
   @override
   String get splitView_title => 'Vista dividida';
@@ -7071,7 +7073,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tabs_deleteContainerWindowsUnknown =>
-      'The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
+      'El contenedor no se eliminó porque WebLibre no pudo comprobar qué aplicaciones web y pestañas personalizadas usan su almacenamiento. Vuelve a intentarlo.';
 
   @override
   String get tabs_deleteContainerSiteDataPending =>
@@ -11662,32 +11664,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settings_httpsOnlyModePrivateOnlyLabel => 'Solo privado';
 
   @override
-  String get settings_privacySectionUploadsTitle => 'Uploads';
+  String get settings_privacySectionUploadsTitle => 'Subida de archivos';
 
   @override
-  String get settings_uploadMetadataReviewTitle => 'Image Metadata on Upload';
+  String get settings_uploadMetadataReviewTitle =>
+      'Metadatos de imágenes al subir';
 
   @override
   String get settings_uploadMetadataReviewDescription =>
-      'Checks JPEG and PNG images for hidden details such as location before a website receives them. Videos and other files are not changed.';
+      'Comprueba si las imágenes JPEG y PNG tienen datos ocultos, como la ubicación, antes de que un sitio web las reciba. Los videos y otros archivos no se modifican.';
 
   @override
   String get settings_indexUploadMetadataReviewSubtitle =>
-      'Remove hidden details such as location from images before uploading';
+      'Quitar de las imágenes los datos ocultos, como la ubicación, antes de subirlas';
 
   @override
   String get settings_uploadMetadataReviewKeywords =>
-      'metadata, exif, gps, location, photo, image, picture, upload, privacy';
+      'metadatos, exif, gps, ubicación, foto, imagen, subir, subida, privacidad, metadata, location, upload';
 
   @override
-  String get settings_uploadMetadataReviewAskLabel => 'Ask';
+  String get settings_uploadMetadataReviewAskLabel => 'Preguntar';
 
   @override
   String get settings_uploadMetadataReviewRemoveAutomaticallyLabel =>
-      'Remove Automatically';
+      'Quitar automáticamente';
 
   @override
-  String get settings_uploadMetadataReviewOffLabel => 'Off';
+  String get settings_uploadMetadataReviewOffLabel => 'Desactivado';
 
   @override
   String get settings_dnsOverHttpsTileTitle => 'DNS seguro';
@@ -15675,7 +15678,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get webPush_notificationStorageClearing =>
-      'This site\'s container is still deleting its data, so its notification did not open. Tap it again in a moment.';
+      'El contenedor de este sitio aún está eliminando sus datos, así que su notificación no se abrió. Vuelve a tocarla en un momento.';
 
   @override
   String get webPush_notificationRoutingNotReady =>

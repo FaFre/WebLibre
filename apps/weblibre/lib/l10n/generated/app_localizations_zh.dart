@@ -2700,97 +2700,90 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookmarks_addToTop => '添加到顶部';
 
   @override
-  String get bookmarks_rootMobile => 'Mobile Bookmarks';
+  String get bookmarks_rootMobile => '移动设备书签';
 
   @override
-  String get bookmarks_rootToolbar => 'Bookmarks Toolbar';
+  String get bookmarks_rootToolbar => '书签工具栏';
 
   @override
-  String get bookmarks_rootMenu => 'Bookmarks Menu';
+  String get bookmarks_rootMenu => '书签菜单';
 
   @override
-  String get bookmarks_rootOther => 'Other Bookmarks';
+  String get bookmarks_rootOther => '其他书签';
 
   @override
   String bookmarks_pickerTitleMove(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Move $count Items',
-      one: 'Move $count Item',
+      other: '移动 $count 个项目',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_pickerConfirmMove => 'Move Here';
+  String get bookmarks_pickerConfirmMove => '移到此处';
 
   @override
-  String get bookmarks_pickerTitleSelect => 'Choose Folder';
+  String get bookmarks_pickerTitleSelect => '选择文件夹';
 
   @override
-  String get bookmarks_pickerConfirmSelect => 'Select';
+  String get bookmarks_pickerConfirmSelect => '选择';
 
   @override
-  String get bookmarks_pickerTitleBookmarkAll => 'Save Tabs To';
+  String get bookmarks_pickerTitleBookmarkAll => '将标签页保存到';
 
   @override
-  String get bookmarks_pickerConfirmBookmarkAll => 'Save Here';
+  String get bookmarks_pickerConfirmBookmarkAll => '保存到此处';
 
   @override
-  String get bookmarks_pickerTitleShowInModule => 'Folder to Show';
+  String get bookmarks_pickerTitleShowInModule => '要显示的文件夹';
 
   @override
-  String get bookmarks_pickerConfirmShowInModule => 'Show This Folder';
+  String get bookmarks_pickerConfirmShowInModule => '显示此文件夹';
 
   @override
-  String get bookmarks_pickerUp => 'Up one level';
+  String get bookmarks_pickerUp => '返回上一级';
 
   @override
-  String get bookmarks_pickerNoSubfolders => 'No folders in here';
+  String get bookmarks_pickerNoSubfolders => '此处没有文件夹';
 
   @override
-  String get bookmarks_pickerRootHint =>
-      'Open one of these folders to choose it. Nothing can be saved at the top level.';
+  String get bookmarks_pickerRootHint => '打开其中一个文件夹即可选择。顶层不能保存任何内容。';
 
   @override
-  String get bookmarks_pickerFolderGone =>
-      'The folder you were in no longer exists. This is the nearest one left.';
+  String get bookmarks_pickerFolderGone => '你所在的文件夹已不存在。这是剩下的最近一个文件夹。';
 
   @override
-  String get bookmarks_newFolderTitle => 'New Folder';
+  String get bookmarks_newFolderTitle => '新建文件夹';
 
   @override
-  String get bookmarks_newFolderCreatedImmediately =>
-      'The folder is created right away and stays even if you cancel.';
+  String get bookmarks_newFolderCreatedImmediately => '文件夹会立即创建，即使取消也会保留。';
 
   @override
-  String get bookmarks_newFolderCreate => 'Create';
+  String get bookmarks_newFolderCreate => '创建';
 
   @override
-  String get bookmarks_newFolderFailed => 'Couldn\'t create the folder';
+  String get bookmarks_newFolderFailed => '无法创建文件夹';
 
   @override
-  String get bookmarks_destinationMissing => 'That folder no longer exists';
+  String get bookmarks_destinationMissing => '该文件夹已不存在';
 
   @override
-  String get bookmarks_destinationRoot =>
-      'Nothing can be saved at the top level. Choose a folder.';
+  String get bookmarks_destinationRoot => '顶层不能保存任何内容。请选择一个文件夹。';
 
   @override
-  String get bookmarks_destinationInsideMoved =>
-      'A folder can\'t be moved into itself';
+  String get bookmarks_destinationInsideMoved => '文件夹不能移动到自身内部';
 
   @override
-  String get bookmarks_moveFailed => 'Couldn\'t move the bookmarks';
+  String get bookmarks_moveFailed => '无法移动书签';
 
   @override
   String bookmarks_movedPartialCount(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Moved $done of $total items',
-      one: 'Moved $done of $total item',
+      other: '已移动 $total 个项目中的 $done 个',
     );
     return '$_temp0';
   }
@@ -2800,8 +2793,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Deleted $done of $total items',
-      one: 'Deleted $done of $total item',
+      other: '已删除 $total 个项目中的 $done 个',
     );
     return '$_temp0';
   }
@@ -2811,8 +2803,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Saved $count bookmarks',
-      one: 'Saved $count bookmark',
+      other: '已保存 $count 个书签',
     );
     return '$_temp0';
   }
@@ -2822,40 +2813,35 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Saved $done of $total bookmarks',
-      one: 'Saved $done of $total bookmark',
+      other: '已保存 $total 个书签中的 $done 个',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_copiesRemoveTitle => 'Remove Which Bookmark?';
+  String get bookmarks_copiesRemoveTitle => '要移除哪个书签？';
 
   @override
-  String get bookmarks_copiesEditTitle => 'Edit Which Bookmark?';
+  String get bookmarks_copiesEditTitle => '要编辑哪个书签？';
 
   @override
-  String get bookmarks_copyFolderUnknown => 'Folder unknown';
+  String get bookmarks_copyFolderUnknown => '文件夹未知';
 
   @override
-  String get bookmarks_chosenCopyGone =>
-      'The bookmark you chose was changed or removed in the meantime';
+  String get bookmarks_chosenCopyGone => '你选择的书签在此期间已被更改或移除';
 
   @override
-  String get bookmarks_pageAlreadyBookmarked =>
-      'This page is already bookmarked';
+  String get bookmarks_pageAlreadyBookmarked => '此页面已在书签中';
 
   @override
-  String get bookmarks_pageNoLongerBookmarked =>
-      'This page is no longer bookmarked';
+  String get bookmarks_pageNoLongerBookmarked => '此页面已不在书签中';
 
   @override
   String bookmarks_copiesSavedCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'This page is saved $count times.',
-      one: 'This page is saved $count time.',
+      other: '此页面已保存 $count 次。',
     );
     return '$_temp0';
   }
@@ -2865,8 +2851,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove All $count',
-      one: 'Remove All $count',
+      other: '全部移除（$count）',
     );
     return '$_temp0';
   }
@@ -2876,8 +2861,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Remove all $count bookmarks?',
-      one: 'Remove $count bookmark?',
+      other: '移除全部 $count 个书签？',
     );
     return '$_temp0';
   }
@@ -2887,9 +2871,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'All $count bookmarks of this page are removed, from every folder they are in. You can undo this.',
-      one: '$count bookmark of this page is removed. You can undo this.',
+      other: '将移除此页面的全部 $count 个书签，包括其所在的每个文件夹中的书签。可以撤销。',
     );
     return '$_temp0';
   }
@@ -2899,15 +2881,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Removed $count bookmarks',
-      one: 'Removed $count bookmark',
+      other: '已移除 $count 个书签',
     );
     return '$_temp0';
   }
 
   @override
   String bookmarks_savedInFolder(String folder) {
-    return 'Saved in $folder';
+    return '已保存到文件夹“$folder”';
   }
 
   @override
@@ -2915,22 +2896,20 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bookmarks deleted',
-      one: '$count bookmark deleted',
+      other: '已删除 $count 个书签',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_deleteFailed => 'Couldn\'t delete';
+  String get bookmarks_deleteFailed => '无法删除';
 
   @override
   String bookmarks_restoredCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count bookmarks restored',
-      one: '$count bookmark restored',
+      other: '已还原 $count 个书签',
     );
     return '$_temp0';
   }
@@ -2940,8 +2919,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Restored $done of $total bookmarks',
-      one: 'Restored $done of $total bookmark',
+      other: '已还原 $total 个书签中的 $done 个',
     );
     return '$_temp0';
   }
@@ -2951,10 +2929,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Restored. $count bookmarks went to Mobile Bookmarks because their folders are gone.',
-      one:
-          'Restored. $count bookmark went to Mobile Bookmarks because the original folder is gone.',
+      other: '已还原。$count 个书签已移到“移动设备书签”，因为其原文件夹已不存在。',
     );
     return '$_temp0';
   }
@@ -2964,8 +2939,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count Items?',
-      one: 'Delete $count Item?',
+      other: '删除 $count 个项目？',
     );
     return '$_temp0';
   }
@@ -2975,10 +2949,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'The folder and everything in it are deleted. It holds $count bookmarks right now. This can\'t be undone.',
-      one:
-          'The folder and everything in it are deleted. It holds $count bookmark right now. This can\'t be undone.',
+      other: '将删除该文件夹及其中的所有内容。目前其中有 $count 个书签。此操作无法撤销。',
     );
     return '$_temp0';
   }
@@ -2988,151 +2959,139 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'The selected items and everything in the folders among them are deleted. That is $count bookmarks right now. This can\'t be undone.',
-      one:
-          'The selected items and everything in the folders among them are deleted. That is $count bookmark right now. This can\'t be undone.',
+      other: '将删除所选项目以及其中文件夹内的所有内容。目前共有 $count 个书签。此操作无法撤销。',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_deleteFolderContentNoCount =>
-      'The folder and everything in it are deleted. This can\'t be undone.';
+  String get bookmarks_deleteFolderContentNoCount => '将删除该文件夹及其中的所有内容。此操作无法撤销。';
 
   @override
   String get bookmarks_deleteItemsContentNoCount =>
-      'The selected items and everything in the folders among them are deleted. This can\'t be undone.';
+      '将删除所选项目以及其中文件夹内的所有内容。此操作无法撤销。';
 
   @override
-  String get bookmarks_actionMoveContentsUp => 'Move Contents Up';
+  String get bookmarks_actionMoveContentsUp => '将内容上移一级';
 
   @override
   String bookmarks_movedUpCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Moved $count items up',
-      one: 'Moved $count item up',
+      other: '已上移 $count 个项目',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_movedUpNothing => 'The folder was already empty';
+  String get bookmarks_movedUpNothing => '该文件夹本来就是空的';
 
   @override
   String bookmarks_movedUpPartialCount(int done, int total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: 'Moved $done of $total items up',
-      one: 'Moved $done of $total item up',
+      other: '已上移 $total 个项目中的 $done 个',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_actionDeleteFolder => 'Delete Folder';
+  String get bookmarks_actionDeleteFolder => '删除文件夹';
 
   @override
-  String get bookmarks_folderDeleted => 'Folder deleted';
+  String get bookmarks_folderDeleted => '文件夹已删除';
 
   @override
-  String get bookmarks_tooltipSelectAll => 'Select all';
+  String get bookmarks_tooltipSelectAll => '全选';
 
   @override
-  String get bookmarks_actionOpenInPrivateTab => 'Open in Private Tab';
+  String get bookmarks_actionOpenInPrivateTab => '在隐私标签页中打开';
 
   @override
-  String get bookmarks_actionOpenInPrivateTabs => 'Open in Private Tabs';
+  String get bookmarks_actionOpenInPrivateTabs => '在隐私标签页中打开';
 
   @override
   String bookmarks_openedPrivateTabsInBackground(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Opened $count private tabs in background',
-      one: 'Opened $count private tab in background',
+      other: '已在后台打开 $count 个隐私标签页',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_actionCopyLink => 'Copy Link';
+  String get bookmarks_actionCopyLink => '复制链接';
 
   @override
-  String get bookmarks_actionCopyLinks => 'Copy Links';
+  String get bookmarks_actionCopyLinks => '复制链接';
 
   @override
-  String get bookmarks_actionOpenAll => 'Open All';
+  String get bookmarks_actionOpenAll => '全部打开';
 
   @override
   String bookmarks_openAllConfirmTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Open $count tabs?',
-      one: 'Open $count tab?',
+      other: '打开 $count 个标签页？',
     );
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_openAllConfirmContent =>
-      'Every bookmark in this folder and its subfolders opens in a new tab in the background.';
+  String get bookmarks_openAllConfirmContent => '此文件夹及其子文件夹中的每个书签都会在后台新标签页中打开。';
 
   @override
-  String get bookmarks_openSelectedConfirmContent =>
-      'Every selected bookmark opens in a new tab in the background.';
+  String get bookmarks_openSelectedConfirmContent => '每个所选书签都会在后台新标签页中打开。';
 
   @override
   String get bookmarks_openSelectedPrivateConfirmContent =>
-      'Every selected bookmark opens in a new private tab in the background.';
+      '每个所选书签都会在后台新隐私标签页中打开。';
 
   @override
-  String get bookmarks_folderHasNoBookmarks =>
-      'There are no bookmarks in this folder';
+  String get bookmarks_folderHasNoBookmarks => '此文件夹中没有书签';
 
   @override
-  String get bookmarks_addBookmark => 'Bookmark';
+  String get bookmarks_addBookmark => '书签';
 
   @override
-  String get bookmarks_addFolder => 'Folder';
+  String get bookmarks_addFolder => '文件夹';
 
   @override
-  String get bookmarks_moduleEmptyFolder => 'This folder is empty';
+  String get bookmarks_moduleEmptyFolder => '此文件夹为空';
 
   @override
-  String get bookmarks_moduleFolderGone =>
-      'The folder shown here no longer exists';
+  String get bookmarks_moduleFolderGone => '此处显示的文件夹已不存在';
 
   @override
-  String get bookmarks_moduleChooseFolder => 'Choose Folder';
+  String get bookmarks_moduleChooseFolder => '选择文件夹';
 
   @override
   String bookmarks_moduleUp(String folder) {
-    return 'Back to $folder';
+    return '返回文件夹“$folder”';
   }
 
   @override
-  String get bookmarks_alreadyInFolder => 'Already in that folder';
+  String get bookmarks_alreadyInFolder => '已在该文件夹中';
 
   @override
-  String get bookmarks_saveFailed => 'Couldn\'t save the bookmark';
+  String get bookmarks_saveFailed => '无法保存书签';
 
   @override
-  String get bookmarks_saveFolderFailed => 'Couldn\'t save the folder';
+  String get bookmarks_saveFolderFailed => '无法保存文件夹';
 
   @override
   String bookmarks_savedInBuiltInFolder(String folder) {
     String _temp0 = intl.Intl.selectLogic(folder, {
-      'mobile': 'Saved in Mobile Bookmarks',
-      'toolbar': 'Saved in Bookmarks Toolbar',
-      'menu': 'Saved in Bookmarks Menu',
-      'unfiled': 'Saved in Other Bookmarks',
-      'unnamed': 'Saved in an unnamed folder',
-      'other': 'Saved',
+      'mobile': '已保存到“移动设备书签”',
+      'toolbar': '已保存到“书签工具栏”',
+      'menu': '已保存到“书签菜单”',
+      'unfiled': '已保存到“其他书签”',
+      'unnamed': '已保存到未命名文件夹',
+      'other': '已保存',
     });
     return '$_temp0';
   }
@@ -3140,18 +3099,18 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String bookmarks_moduleUpBuiltInFolder(String folder) {
     String _temp0 = intl.Intl.selectLogic(folder, {
-      'mobile': 'Back to Mobile Bookmarks',
-      'toolbar': 'Back to Bookmarks Toolbar',
-      'menu': 'Back to Bookmarks Menu',
-      'unfiled': 'Back to Other Bookmarks',
-      'unnamed': 'Back to the unnamed folder',
-      'other': 'Back',
+      'mobile': '返回“移动设备书签”',
+      'toolbar': '返回“书签工具栏”',
+      'menu': '返回“书签菜单”',
+      'unfiled': '返回“其他书签”',
+      'unnamed': '返回未命名文件夹',
+      'other': '返回',
     });
     return '$_temp0';
   }
 
   @override
-  String get bookmarks_addTargetsMobile => 'Adds to Mobile Bookmarks';
+  String get bookmarks_addTargetsMobile => '将添加到“移动设备书签”';
 
   @override
   String get browser_actionInstall => '安装';
@@ -3172,7 +3131,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_bookmarkAllDetailedSubtitle => '逐个检查和编辑每个书签';
 
   @override
-  String get browser_bookmarkAllFailed => 'Couldn\'t bookmark the tabs';
+  String get browser_bookmarkAllFailed => '无法将标签页加入书签';
 
   @override
   String get browser_clearSiteDataTitle => '清除网站数据';
@@ -3454,25 +3413,22 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get browser_containerTabsNotReopened =>
-      'Couldn\'t reopen the container\'s tabs';
+  String get browser_containerTabsNotReopened => '无法重新打开容器的标签页';
 
   @override
   String get browser_containerDataNotClearedTabsNotReopened =>
-      'Couldn\'t clear the container\'s data or reopen its tabs';
+      '无法清除容器的数据，也无法重新打开其标签页';
 
   @override
   String get browser_containerDataClearPendingTabsNotReopened =>
-      'The container\'s data is still being deleted, so its tabs were not reopened';
+      '容器的数据仍在删除中，因此未重新打开其标签页';
 
   @override
   String browser_containerDataClearPending(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count tabs closed. The container\'s data is still being deleted.',
-      one: '$count tab closed. The container\'s data is still being deleted.',
+      other: '已关闭 $count 个标签页。容器的数据仍在删除中。',
     );
     return '$_temp0';
   }
@@ -3837,12 +3793,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_containerBeingDeleted => '此容器正在删除';
 
   @override
-  String get browser_containerStorageClearing =>
-      'This container\'s data is still being deleted. Try again in a moment.';
+  String get browser_containerStorageClearing => '此容器的数据仍在删除中。请稍后重试。';
 
   @override
-  String get browser_tabConnectionNotReady =>
-      'The connection for this tab is not ready yet, so it did not open. Try again in a moment.';
+  String get browser_tabConnectionNotReady => '此标签页的连接尚未就绪，因此未打开。请稍后重试。';
 
   @override
   String get browser_containerFrozen => '请先恢复该容器';
@@ -4051,7 +4005,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get browser_freezeWindowsUnknown =>
-      'The container was not frozen because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
+      '未冻结容器，因为 WebLibre 无法检查哪些网页应用和自定义标签页在使用其存储。请重试。';
 
   @override
   String get browser_undoWaitsForSiteData => '在其网站数据被删除之前，此标签页无法恢复';
@@ -4611,7 +4565,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_tabKeptAwakeLabel => '已保持唤醒';
 
   @override
-  String get browser_menuEditBookmark => 'Edit Bookmark';
+  String get browser_menuEditBookmark => '编辑书签';
 
   @override
   String get contextualToolbar_tooltipHome => '主页';
@@ -5227,7 +5181,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get menu_itemSplitView => '分屏';
 
   @override
-  String get menu_itemEditBookmark => 'Edit Bookmark';
+  String get menu_itemEditBookmark => '编辑书签';
 
   @override
   String get contextmenu_openInNewTab => '在新标签页中打开';
@@ -6265,7 +6219,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get search_moduleLabelBookmarkFolder => 'Bookmark Folder';
+  String get search_moduleLabelBookmarkFolder => '书签文件夹';
 
   @override
   String get splitView_title => '分屏视图';
@@ -6515,7 +6469,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tabs_deleteContainerWindowsUnknown =>
-      'The container was not deleted because WebLibre could not check which web apps and custom tabs use its storage. Try again.';
+      '未删除容器，因为 WebLibre 无法检查哪些网页应用和自定义标签页在使用其存储。请重试。';
 
   @override
   String get tabs_deleteContainerSiteDataPending => '容器已删除；网站数据清理待完成';
@@ -10625,32 +10579,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_httpsOnlyModePrivateOnlyLabel => '仅隐私模式';
 
   @override
-  String get settings_privacySectionUploadsTitle => 'Uploads';
+  String get settings_privacySectionUploadsTitle => '上传';
 
   @override
-  String get settings_uploadMetadataReviewTitle => 'Image Metadata on Upload';
+  String get settings_uploadMetadataReviewTitle => '上传时的图片元数据';
 
   @override
   String get settings_uploadMetadataReviewDescription =>
-      'Checks JPEG and PNG images for hidden details such as location before a website receives them. Videos and other files are not changed.';
+      '在网站接收 JPEG 和 PNG 图片之前，检查其中是否包含位置等隐藏信息。视频和其他文件不会被更改。';
 
   @override
-  String get settings_indexUploadMetadataReviewSubtitle =>
-      'Remove hidden details such as location from images before uploading';
+  String get settings_indexUploadMetadataReviewSubtitle => '上传前移除图片中的位置等隐藏信息';
 
   @override
   String get settings_uploadMetadataReviewKeywords =>
-      'metadata, exif, gps, location, photo, image, picture, upload, privacy';
+      '元数据,exif,gps,位置,照片,图片,上传,隐私,metadata,location,photo';
 
   @override
-  String get settings_uploadMetadataReviewAskLabel => 'Ask';
+  String get settings_uploadMetadataReviewAskLabel => '询问';
 
   @override
-  String get settings_uploadMetadataReviewRemoveAutomaticallyLabel =>
-      'Remove Automatically';
+  String get settings_uploadMetadataReviewRemoveAutomaticallyLabel => '自动移除';
 
   @override
-  String get settings_uploadMetadataReviewOffLabel => 'Off';
+  String get settings_uploadMetadataReviewOffLabel => '关闭';
 
   @override
   String get settings_dnsOverHttpsTileTitle => '安全 DNS';
@@ -14223,7 +14175,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webPush_notificationStorageClearing =>
-      'This site\'s container is still deleting its data, so its notification did not open. Tap it again in a moment.';
+      '此网站所在的容器仍在删除其数据，因此通知未打开。请稍后再次点按。';
 
   @override
   String get webPush_notificationRoutingNotReady =>

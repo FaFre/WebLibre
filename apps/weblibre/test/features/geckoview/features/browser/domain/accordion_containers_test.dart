@@ -172,7 +172,7 @@ void main() {
         await _readAccordionIds(container, awaitLastUsed: false),
         _ids(_manual),
       );
-      expect(container.exists(watchContainerLastUsedProvider), isFalse);
+      expect(container.read(watchContainerLastUsedProvider.exists), isFalse);
     });
 
     test('orders by recent use while the setting is on', () async {

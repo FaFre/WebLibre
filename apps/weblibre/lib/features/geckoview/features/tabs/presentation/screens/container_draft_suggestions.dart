@@ -176,8 +176,8 @@ class ContainerDraftSuggestionsScreen extends HookConsumerWidget {
 
                 final namedContainer = initialContainer.copyWith(
                   name:
-                      (ref.exists(
-                        tabsTopicProvider(EquatableValue(selectedTabs!)),
+                      (ref.read(
+                        tabsTopicProvider(EquatableValue(selectedTabs!)).exists,
                       ))
                       ? ref
                                 .read(

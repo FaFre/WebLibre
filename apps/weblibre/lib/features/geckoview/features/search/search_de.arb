@@ -80,5 +80,6 @@
   "search_actionUnnamedContainer": "Unbenannter Container",
   "search_actionUntitledFeed": "Feed ohne Titel",
   "search_actionDeleteFromHistory": "Aus dem Verlauf löschen",
-  "search_deletedFromHistory": "{site} aus dem Verlauf gelöscht"
+  "search_deletedFromHistory": "{site} aus dem Verlauf gelöscht",
+  "search_moduleLabelBookmarkFolder": "Lesezeichenordner"
 }

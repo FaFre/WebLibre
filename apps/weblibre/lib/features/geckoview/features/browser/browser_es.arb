@@ -6,6 +6,7 @@
   "browser_bookmarkAllFastSubtitle": "Añadir automáticamente todas las pestañas a una carpeta seleccionada",
   "browser_bookmarkAllDetailedTitle": "Detallado",
   "browser_bookmarkAllDetailedSubtitle": "Revisar y editar cada marcador por separado",
+  "browser_bookmarkAllFailed": "No se pudieron añadir las pestañas a marcadores",
   "browser_clearSiteDataTitle": "Borrar datos del sitio",
   "browser_clearSiteDataContent": "Se borrarán los siguientes datos de {host}, incluidos sus subdominios, en todos los contenedores y en las pestañas privadas y aisladas:\n{formattedTypes}\n\nEs posible que tengas que volver a iniciar sesión.",
   "browser_contentSelectionExtractedTitle": "Contenido extraído",
@@ -89,6 +90,10 @@
   "browser_containerDataClearedSuccess": "Datos del contenedor borrados correctamente",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, =1{Datos del contenedor borrados. Se cerró 1 pestaña.} other{Datos del contenedor borrados. Se cerraron {count} pestañas.}}",
   "browser_errorClearingData": "Error al borrar los datos: {error}",
+  "browser_containerTabsNotReopened": "No se pudieron volver a abrir las pestañas del contenedor",
+  "browser_containerDataNotClearedTabsNotReopened": "No se pudieron borrar los datos del contenedor ni volver a abrir sus pestañas",
+  "browser_containerDataClearPendingTabsNotReopened": "Los datos del contenedor aún se están eliminando, así que no se volvieron a abrir sus pestañas",
+  "browser_containerDataClearPending": "{count, plural, =1{{count} pestaña cerrada. Los datos del contenedor aún se están eliminando.} other{{count} pestañas cerradas. Los datos del contenedor aún se están eliminando.}}",
   "browser_appLinksSectionTitle": "Enlaces de aplicaciones",
   "browser_openLinksForThisSite": "Abrir los enlaces de este sitio",
   "browser_followsTheDefault": "Sigue el valor predeterminado",
@@ -201,6 +206,8 @@
   "browser_lockedTabCannotMove": "Desbloquea esta pestaña para moverla a un contenedor con almacenamiento propio",
   "browser_tabMoveFailed": "La pestaña no se movió. Inténtalo de nuevo.",
   "browser_containerBeingDeleted": "Este contenedor se está eliminando",
+  "browser_containerStorageClearing": "Los datos de este contenedor aún se están eliminando. Vuelve a intentarlo en un momento.",
+  "browser_tabConnectionNotReady": "La conexión de esta pestaña aún no está lista, así que no se abrió. Vuelve a intentarlo en un momento.",
   "browser_containerFrozen": "Reanuda primero el contenedor",
   "browser_tabIsLocked": "Esta pestaña está bloqueada",
   "browser_closeFailed": "No se cerró nada. Inténtalo de nuevo.",
@@ -245,6 +252,7 @@
   "browser_freezeSharedStorage": "Una pestaña aislada de este contenedor comparte su almacenamiento con una pestaña de fuera, así que no se puede congelar",
   "browser_resumeSharedWithFrozen": "Una pestaña aislada de otro contenedor congelado comparte el almacenamiento de este contenedor. Reanuda primero ese contenedor.",
   "browser_freezeRecoveryPending": "Se están restableciendo los contenedores congelados. Inténtalo de nuevo en un momento.",
+  "browser_freezeWindowsUnknown": "El contenedor no se congeló porque WebLibre no pudo comprobar qué aplicaciones web y pestañas personalizadas usan su almacenamiento. Vuelve a intentarlo.",
   "browser_undoWaitsForSiteData": "Esta pestaña no puede volver hasta que se eliminen sus datos de sitios",
   "browser_resumeFreezeStateUnknown": "El contenedor no se reanudó porque WebLibre no pudo comprobar qué está congelado. Inténtalo de nuevo.",
   "browser_freezeBusy": "Este contenedor está ocupado. Inténtalo de nuevo en un momento.",
@@ -402,5 +410,6 @@
   "browser_unlockTabShort": "Desbloquear",
   "browser_sleepTabShort": "Suspender",
   "browser_wakeTabShort": "Reactivar",
-  "browser_tabKeptAwakeLabel": "Mantenida activa"
+  "browser_tabKeptAwakeLabel": "Mantenida activa",
+  "browser_menuEditBookmark": "Editar marcador"
 }

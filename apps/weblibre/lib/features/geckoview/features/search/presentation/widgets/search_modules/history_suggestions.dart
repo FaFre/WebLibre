@@ -53,7 +53,7 @@ class HistorySuggestions extends HookConsumerWidget {
       searchTextListenable,
       () => searchTextListenable.value.text,
       () async {
-        if (ref.exists(engineSuggestionsProvider)) {
+        if (ref.read(engineSuggestionsProvider.exists)) {
           await ref
               .read(engineSuggestionsProvider.notifier)
               .addQuery(searchTextListenable.value.text);

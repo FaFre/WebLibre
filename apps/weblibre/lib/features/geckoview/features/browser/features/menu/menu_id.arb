@@ -159,5 +159,6 @@
   "menu_connectionUsageContainerCount": "{count, plural, =1{1 kontainer} other{{count} kontainer}}",
   "menu_connectionUsageIsolatedTabCount": "{count, plural, =1{1 tab terisolasi} other{{count} tab terisolasi}}",
   "menu_connectionUsageBlocked": "Diblokir",
-  "menu_itemSplitView": "Pisah"
+  "menu_itemSplitView": "Pisah",
+  "menu_itemEditBookmark": "Edit Markah"
 }

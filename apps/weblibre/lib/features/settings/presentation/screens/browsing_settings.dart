@@ -17,7 +17,6 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fast_equatable/fast_equatable.dart';
@@ -1365,13 +1364,11 @@ class _ContainerAppLinkOverridesSubsection extends ConsumerWidget {
                           ),
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => unawaited(
-                    showDialog<void>(
-                      context: context,
-                      builder: (_) => ContainerAppLinkSettingsDialog(
-                        contextId: contextId,
-                        containerName: container.name,
-                      ),
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => ContainerAppLinkSettingsDialog(
+                      contextId: contextId,
+                      containerName: container.name,
                     ),
                   ),
                 );

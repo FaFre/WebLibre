@@ -79,5 +79,6 @@
   "search_actionUnnamedContainer": "Contenedor sin nombre",
   "search_actionUntitledFeed": "Fuente sin título",
   "search_actionDeleteFromHistory": "Eliminar del historial",
-  "search_deletedFromHistory": "Se eliminó {site} del historial"
+  "search_deletedFromHistory": "Se eliminó {site} del historial",
+  "search_moduleLabelBookmarkFolder": "Carpeta de marcadores"
 }

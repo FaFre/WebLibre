@@ -65,10 +65,10 @@ String _$openTabTypesHash() => r'bbc2639f8363c8266172a8070168bdd4b4b2f9ba';
 /// Whether the tray's header shows the tab type filter bar.
 ///
 /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
-/// Otherwise only once there is a choice to make: while tabs of more than one kind are
-/// open, or while the filter is set — the filter persists, and must never hide
-/// tabs out of sight. Not in the tree view, which ignores the filter, nor for
-/// synced tabs, which have no kind.
+/// Otherwise only once there is a choice to make: while tabs of more than one
+/// kind are open, or while the filter is set — the filter persists, and must
+/// never hide tabs out of sight. Not in the tree view, which ignores the
+/// filter, nor for synced tabs, which have no kind.
 
 @ProviderFor(tabTypeFilterBarVisible)
 final tabTypeFilterBarVisibleProvider = TabTypeFilterBarVisibleFamily._();
@@ -76,10 +76,10 @@ final tabTypeFilterBarVisibleProvider = TabTypeFilterBarVisibleFamily._();
 /// Whether the tray's header shows the tab type filter bar.
 ///
 /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
-/// Otherwise only once there is a choice to make: while tabs of more than one kind are
-/// open, or while the filter is set — the filter persists, and must never hide
-/// tabs out of sight. Not in the tree view, which ignores the filter, nor for
-/// synced tabs, which have no kind.
+/// Otherwise only once there is a choice to make: while tabs of more than one
+/// kind are open, or while the filter is set — the filter persists, and must
+/// never hide tabs out of sight. Not in the tree view, which ignores the
+/// filter, nor for synced tabs, which have no kind.
 
 final class TabTypeFilterBarVisibleProvider
     extends $FunctionalProvider<bool, bool, bool>
@@ -87,10 +87,10 @@ final class TabTypeFilterBarVisibleProvider
   /// Whether the tray's header shows the tab type filter bar.
   ///
   /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
-  /// Otherwise only once there is a choice to make: while tabs of more than one kind are
-  /// open, or while the filter is set — the filter persists, and must never hide
-  /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
-  /// synced tabs, which have no kind.
+  /// Otherwise only once there is a choice to make: while tabs of more than one
+  /// kind are open, or while the filter is set — the filter persists, and must
+  /// never hide tabs out of sight. Not in the tree view, which ignores the
+  /// filter, nor for synced tabs, which have no kind.
   TabTypeFilterBarVisibleProvider._({
     required TabTypeFilterBarVisibleFamily super.from,
     required TabsViewMode super.argument,
@@ -149,10 +149,10 @@ String _$tabTypeFilterBarVisibleHash() =>
 /// Whether the tray's header shows the tab type filter bar.
 ///
 /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
-/// Otherwise only once there is a choice to make: while tabs of more than one kind are
-/// open, or while the filter is set — the filter persists, and must never hide
-/// tabs out of sight. Not in the tree view, which ignores the filter, nor for
-/// synced tabs, which have no kind.
+/// Otherwise only once there is a choice to make: while tabs of more than one
+/// kind are open, or while the filter is set — the filter persists, and must
+/// never hide tabs out of sight. Not in the tree view, which ignores the
+/// filter, nor for synced tabs, which have no kind.
 
 final class TabTypeFilterBarVisibleFamily extends $Family
     with $FunctionalFamilyOverride<bool, TabsViewMode> {
@@ -168,10 +168,10 @@ final class TabTypeFilterBarVisibleFamily extends $Family
   /// Whether the tray's header shows the tab type filter bar.
   ///
   /// Never while switched off ([GeneralSettings.tabTrayShowTypeFilter]).
-  /// Otherwise only once there is a choice to make: while tabs of more than one kind are
-  /// open, or while the filter is set — the filter persists, and must never hide
-  /// tabs out of sight. Not in the tree view, which ignores the filter, nor for
-  /// synced tabs, which have no kind.
+  /// Otherwise only once there is a choice to make: while tabs of more than one
+  /// kind are open, or while the filter is set — the filter persists, and must
+  /// never hide tabs out of sight. Not in the tree view, which ignores the
+  /// filter, nor for synced tabs, which have no kind.
 
   TabTypeFilterBarVisibleProvider call(TabsViewMode tabsViewMode) =>
       TabTypeFilterBarVisibleProvider._(argument: tabsViewMode, from: this);

@@ -6,6 +6,7 @@
   "browser_bookmarkAllFastSubtitle": "Tambahkan semua tab ke folder yang dipilih secara otomatis",
   "browser_bookmarkAllDetailedTitle": "Terperinci",
   "browser_bookmarkAllDetailedSubtitle": "Tinjau dan edit setiap markah satu per satu",
+  "browser_bookmarkAllFailed": "Tidak dapat memarkahi tab",
   "browser_clearSiteDataTitle": "Hapus Data Situs",
   "browser_clearSiteDataContent": "Ini akan menghapus data berikut untuk {host}, termasuk subdomainnya, di semua kontainer serta di tab pribadi dan tab terisolasi:\n{formattedTypes}\n\nAnda mungkin perlu masuk kembali.",
   "browser_contentSelectionExtractedTitle": "Konten yang Diekstrak",
@@ -89,6 +90,10 @@
   "browser_containerDataClearedSuccess": "Data kontainer berhasil dihapus",
   "browser_containerDataClearedWithTabsClosed": "{count, plural, =1{Data kontainer dihapus. 1 tab ditutup.} other{Data kontainer dihapus. {count} tab ditutup.}}",
   "browser_errorClearingData": "Galat saat menghapus data: {error}",
+  "browser_containerTabsNotReopened": "Tidak dapat membuka kembali tab kontainer",
+  "browser_containerDataNotClearedTabsNotReopened": "Tidak dapat menghapus data kontainer atau membuka kembali tab-nya",
+  "browser_containerDataClearPendingTabsNotReopened": "Data kontainer masih dalam proses penghapusan, sehingga tab-nya tidak dibuka kembali",
+  "browser_containerDataClearPending": "{count, plural, =1{{count} tab ditutup. Data kontainer masih dalam proses penghapusan.} other{{count} tab ditutup. Data kontainer masih dalam proses penghapusan.}}",
   "browser_appLinksSectionTitle": "Tautan Aplikasi",
   "browser_openLinksForThisSite": "Buka tautan untuk situs ini",
   "browser_followsTheDefault": "Mengikuti bawaan",
@@ -201,6 +206,8 @@
   "browser_lockedTabCannotMove": "Buka kunci tab ini untuk memindahkannya ke kontainer dengan penyimpanan sendiri",
   "browser_tabMoveFailed": "Tab tidak dipindahkan. Coba lagi.",
   "browser_containerBeingDeleted": "Kontainer ini sedang dihapus",
+  "browser_containerStorageClearing": "Data kontainer ini masih dalam proses penghapusan. Coba lagi sebentar lagi.",
+  "browser_tabConnectionNotReady": "Koneksi untuk tab ini belum siap, sehingga tab tidak dibuka. Coba lagi sebentar lagi.",
   "browser_containerFrozen": "Lanjutkan kontainer terlebih dahulu",
   "browser_tabIsLocked": "Tab ini terkunci",
   "browser_closeFailed": "Tidak ada yang ditutup. Coba lagi.",
@@ -245,6 +252,7 @@
   "browser_freezeSharedStorage": "Tab terisolasi di kontainer ini berbagi penyimpanan dengan tab di luarnya, sehingga tidak dapat dibekukan",
   "browser_resumeSharedWithFrozen": "Tab terisolasi dari kontainer lain yang dibekukan berbagi penyimpanan dengan kontainer ini. Lanjutkan kontainer itu terlebih dahulu.",
   "browser_freezeRecoveryPending": "Kontainer yang dibekukan sedang dipulihkan. Coba lagi sebentar lagi.",
+  "browser_freezeWindowsUnknown": "Kontainer tidak dibekukan karena WebLibre tidak dapat memeriksa aplikasi web dan tab kustom mana yang menggunakan penyimpanannya. Coba lagi.",
   "browser_undoWaitsForSiteData": "Tab ini tidak dapat dibuka kembali sampai data situsnya dihapus",
   "browser_resumeFreezeStateUnknown": "Kontainer tidak dilanjutkan karena WebLibre tidak dapat memeriksa apa yang dibekukan. Coba lagi.",
   "browser_freezeBusy": "Kontainer ini sedang sibuk. Coba lagi sebentar lagi.",
@@ -402,5 +410,6 @@
   "browser_unlockTabShort": "Buka kunci",
   "browser_sleepTabShort": "Tidurkan",
   "browser_wakeTabShort": "Bangunkan",
-  "browser_tabKeptAwakeLabel": "Dijaga tetap aktif"
+  "browser_tabKeptAwakeLabel": "Dijaga tetap aktif",
+  "browser_menuEditBookmark": "Edit Markah"
 }

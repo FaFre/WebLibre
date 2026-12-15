@@ -17,7 +17,6 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,11 +108,9 @@ void main() {
   testWidgets('a dialog barrier still dims the bar region', (tester) async {
     await _pumpPage(tester, buttonsAtBottom: true);
 
-    unawaited(
-      showDialog<void>(
-        context: tester.element(find.byKey(_pageKey)),
-        builder: (_) => const AlertDialog(content: Text('dialog')),
-      ),
+    showDialog<void>(
+      context: tester.element(find.byKey(_pageKey)),
+      builder: (_) => const AlertDialog(content: Text('dialog')),
     );
     await tester.pumpAndSettle();
 

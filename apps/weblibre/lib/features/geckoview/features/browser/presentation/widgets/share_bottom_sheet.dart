@@ -251,16 +251,14 @@ class _ShareHeader extends StatelessWidget {
     return InkWell(
       onTap: hasTappableDetails
           ? () {
-              unawaited(
-                showDialog(
-                  context: context,
-                  anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
-                  builder: (context) => TrackingDetailsDialog(
-                    currentUrl: url.toString(),
-                    result: cleanerResult!,
-                    allowReferralMarketing: allowReferralMarketing,
-                    onApplySelectedRemovals: onApplySelectedRemovals,
-                  ),
+              showDialog(
+                context: context,
+                anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
+                builder: (context) => TrackingDetailsDialog(
+                  currentUrl: url.toString(),
+                  result: cleanerResult!,
+                  allowReferralMarketing: allowReferralMarketing,
+                  onApplySelectedRemovals: onApplySelectedRemovals,
                 ),
               );
             }

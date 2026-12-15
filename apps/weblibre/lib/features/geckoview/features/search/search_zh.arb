@@ -79,5 +79,6 @@
   "search_actionUnnamedContainer": "未命名容器",
   "search_actionUntitledFeed": "无标题订阅源",
   "search_actionDeleteFromHistory": "从历史记录中删除",
-  "search_deletedFromHistory": "已从历史记录中删除 {site}"
+  "search_deletedFromHistory": "已从历史记录中删除 {site}",
+  "search_moduleLabelBookmarkFolder": "书签文件夹"
 }

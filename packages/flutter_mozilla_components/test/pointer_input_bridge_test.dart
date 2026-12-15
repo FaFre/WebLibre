@@ -4,8 +4,6 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import 'dart:async';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -272,11 +270,9 @@ void main() {
     tester,
   ) async {
     await pump(tester, _surface(1));
-    unawaited(
-      showDialog<void>(
-        context: tester.element(find.byType(PlatformViewSurface)),
-        builder: (_) => const AlertDialog(content: Text('Dialog')),
-      ),
+    showDialog<void>(
+      context: tester.element(find.byType(PlatformViewSurface)),
+      builder: (_) => const AlertDialog(content: Text('Dialog')),
     );
     await tester.pumpAndSettle();
     expect(

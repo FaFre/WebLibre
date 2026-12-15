@@ -385,8 +385,8 @@ class TabViewHeader extends HookConsumerWidget {
           // Leaving search drops the text too, so reopening starts empty
           // instead of showing a query that no longer filters anything.
           searchTextController.clear();
-          if (ref.exists(
-            tabSearchRepositoryProvider(TabSearchPartition.preview),
+          if (ref.read(
+            tabSearchRepositoryProvider(TabSearchPartition.preview).exists,
           )) {
             unawaited(
               ref
@@ -405,7 +405,9 @@ class TabViewHeader extends HookConsumerWidget {
     }, [searchMode]);
 
     useOnListenableChange(searchTextController, () async {
-      if (ref.exists(tabSearchRepositoryProvider(TabSearchPartition.preview))) {
+      if (ref.read(
+        tabSearchRepositoryProvider(TabSearchPartition.preview).exists,
+      )) {
         await ref
             .read(
               tabSearchRepositoryProvider(TabSearchPartition.preview).notifier,

@@ -207,6 +207,7 @@
   "browser_tabMoveFailed": "Der Tab wurde nicht verschoben. Erneut versuchen.",
   "browser_containerBeingDeleted": "Dieser Container wird gerade gelöscht",
   "browser_containerStorageClearing": "Die Daten dieses Containers werden noch gelöscht. Gleich noch einmal versuchen.",
+  "browser_tabConnectionNotReady": "Die Verbindung für diesen Tab ist noch nicht bereit, daher wurde er nicht geöffnet. Gleich noch einmal versuchen.",
   "browser_containerFrozen": "Container zuerst fortsetzen",
   "browser_tabIsLocked": "Dieser Tab ist gesperrt",
   "browser_closeFailed": "Nichts wurde geschlossen. Erneut versuchen.",
@@ -409,5 +410,6 @@
   "browser_unlockTabShort": "Entsperren",
   "browser_sleepTabShort": "Schlafen",
   "browser_wakeTabShort": "Aufwecken",
-  "browser_tabKeptAwakeLabel": "Wach gehalten"
+  "browser_tabKeptAwakeLabel": "Wach gehalten",
+  "browser_menuEditBookmark": "Lesezeichen ändern"
 }

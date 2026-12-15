@@ -79,5 +79,6 @@
   "search_actionUnnamedContainer": "Контейнер без названия",
   "search_actionUntitledFeed": "Лента без названия",
   "search_actionDeleteFromHistory": "Удалить из истории",
-  "search_deletedFromHistory": "Удалено из истории: {site}"
+  "search_deletedFromHistory": "Удалено из истории: {site}",
+  "search_moduleLabelBookmarkFolder": "Папка закладок"
 }

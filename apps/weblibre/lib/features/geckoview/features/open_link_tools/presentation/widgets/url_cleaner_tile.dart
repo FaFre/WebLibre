@@ -17,7 +17,6 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'dart:async';
 
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,16 +97,14 @@ class UrlCleanerTile extends StatelessWidget {
       dense: true,
       onTap: hasParams
           ? () {
-              unawaited(
-                showDialog(
-                  context: context,
-                  anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
-                  builder: (context) => TrackingDetailsDialog(
-                    currentUrl: currentUrl,
-                    result: result,
-                    allowReferralMarketing: allowReferralMarketing,
-                    onApplySelectedRemovals: onApplySelectedRemovals,
-                  ),
+              showDialog(
+                context: context,
+                anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
+                builder: (context) => TrackingDetailsDialog(
+                  currentUrl: currentUrl,
+                  result: result,
+                  allowReferralMarketing: allowReferralMarketing,
+                  onApplySelectedRemovals: onApplySelectedRemovals,
                 ),
               );
             }
