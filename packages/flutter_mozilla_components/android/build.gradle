@@ -130,9 +130,14 @@ dependencies {
     // notification posting (E12) and lazy listener handoff patches. The last
     // keeps a built-in extension's native connect from being dropped at
     // startup (gecko-weblibre-lazy-listener-handoff.patch, not upstream yet).
+    // Also the request session context patch: a container's requests without
+    // a tab, such as a service worker's, take the container's proxy route
+    // (gecko-weblibre-request-session-context.patch,
+    // https://bugzilla.mozilla.org/show_bug.cgi?id=1948114). Ship it only
+    // with an app that contains b7e92f097, the proxy extension's side of it.
     // AC pins its own build with `requires`, so this higher build wins; drop
     // it once AC is published against a GeckoView that has the patches.
-    implementation "org.mozilla.geckoview:geckoview-omni:160.0.20261122064810"
+    implementation "org.mozilla.geckoview:geckoview-omni:160.0.20261215114200"
     implementation "org.mozilla.components:browser-errorpages:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-state:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-session-storage:$mozillaComponentsVersion"
