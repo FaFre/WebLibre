@@ -11424,6 +11424,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_uploadMetadataReviewOffLabel => 'Off';
 
   @override
+  String get settings_faviconLookupTitle => 'Website Icons';
+
+  @override
+  String get settings_faviconLookupSectionTitle => 'Source';
+
+  @override
+  String get settings_faviconLookupSubtitle =>
+      'Icons for sites in your lists that no page has supplied';
+
+  @override
+  String get settings_indexFaviconLookupSubtitle =>
+      'Choose who is asked for missing icons in lists';
+
+  @override
+  String get settings_faviconLookupKeywords =>
+      'favicon, favicons, icons, site icons, duckduckgo, lookup, privacy';
+
+  @override
+  String get settings_faviconLookupDescription =>
+      'Bookmarks, history and other lists show the icon a site supplied when you last visited it. For a site without one, an icon can be looked up.';
+
+  @override
+  String get settings_faviconLookupSourceTitle => 'Look Up Missing Icons';
+
+  @override
+  String get settings_faviconLookupOffLabel => 'Off';
+
+  @override
+  String get settings_faviconLookupOffDescription =>
+      'Don\'t fetch missing icons for lists. Pages still load their own icons.';
+
+  @override
+  String get settings_faviconLookupDuckDuckGoDescription =>
+      'Asks DuckDuckGo, which learns the names of the sites in your lists.';
+
+  @override
+  String get settings_faviconLookupWebsiteLabel => 'From the Website';
+
+  @override
+  String get settings_faviconLookupWebsiteDescription =>
+      'Asks each site in your bookmarks and history directly. The site sees your IP address.';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => 'Secure DNS';
 
   @override

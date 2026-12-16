@@ -46,7 +46,7 @@ import 'package:weblibre/features/user/data/models/legacy_setting_fallbacks.dart
 )
 class UserDatabase extends $UserDatabase {
   @override
-  final int schemaVersion = 12;
+  final int schemaVersion = 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -162,6 +162,14 @@ class UserDatabase extends $UserDatabase {
           [key, partition, stored],
         );
       }
+    },
+    // Data only: empty the icon cache once (#739). Earlier versions stored
+    // the icons of private tabs and private sandbox captures there with
+    // nothing to tell them apart, and entries never expired. Sites get their
+    // icon back when they are visited again. A restored older backup runs
+    // this too, so its private entries go as well.
+    from12To13: (m, schema) async {
+      await m.database.customStatement('DELETE FROM icon_cache');
     },
   );
 }

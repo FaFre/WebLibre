@@ -149,6 +149,8 @@ abstract class _$GeneralSettingsCWProxy {
     UploadMetadataReviewMode uploadMetadataReview,
   );
 
+  GeneralSettings faviconLookup(FaviconLookup faviconLookup);
+
   GeneralSettings downloadDirectoryUri(String? downloadDirectoryUri);
 
   GeneralSettings doubleBackCloseTab(bool doubleBackCloseTab);
@@ -339,6 +341,7 @@ abstract class _$GeneralSettingsCWProxy {
     double pullToRefreshTriggerDistance,
     bool useExternalDownloadManager,
     UploadMetadataReviewMode uploadMetadataReview,
+    FaviconLookup faviconLookup,
     String? downloadDirectoryUri,
     bool doubleBackCloseTab,
     Duration unassignedTabsAutoCleanInterval,
@@ -650,6 +653,10 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
   ) => call(uploadMetadataReview: uploadMetadataReview);
 
   @override
+  GeneralSettings faviconLookup(FaviconLookup faviconLookup) =>
+      call(faviconLookup: faviconLookup);
+
+  @override
   GeneralSettings downloadDirectoryUri(String? downloadDirectoryUri) =>
       call(downloadDirectoryUri: downloadDirectoryUri);
 
@@ -932,6 +939,7 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
     Object? pullToRefreshTriggerDistance = const $CopyWithPlaceholder(),
     Object? useExternalDownloadManager = const $CopyWithPlaceholder(),
     Object? uploadMetadataReview = const $CopyWithPlaceholder(),
+    Object? faviconLookup = const $CopyWithPlaceholder(),
     Object? downloadDirectoryUri = const $CopyWithPlaceholder(),
     Object? doubleBackCloseTab = const $CopyWithPlaceholder(),
     Object? unassignedTabsAutoCleanInterval = const $CopyWithPlaceholder(),
@@ -1321,6 +1329,11 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
           ? _value.uploadMetadataReview
           // ignore: cast_nullable_to_non_nullable
           : uploadMetadataReview as UploadMetadataReviewMode,
+      faviconLookup:
+          faviconLookup == const $CopyWithPlaceholder() || faviconLookup == null
+          ? _value.faviconLookup
+          // ignore: cast_nullable_to_non_nullable
+          : faviconLookup as FaviconLookup,
       downloadDirectoryUri: downloadDirectoryUri == const $CopyWithPlaceholder()
           ? _value.downloadDirectoryUri
           // ignore: cast_nullable_to_non_nullable
@@ -1750,6 +1763,11 @@ GeneralSettings _$GeneralSettingsFromJson(
     json['uploadMetadataReview'],
     unknownValue: UploadMetadataReviewMode.ask,
   ),
+  faviconLookup: $enumDecodeNullable(
+    _$FaviconLookupEnumMap,
+    json['faviconLookup'],
+    unknownValue: FaviconLookup.off,
+  ),
   downloadDirectoryUri: json['downloadDirectoryUri'] as String?,
   doubleBackCloseTab: json['doubleBackCloseTab'] as bool?,
   unassignedTabsAutoCleanInterval:
@@ -1914,6 +1932,7 @@ Map<String, dynamic> _$GeneralSettingsToJson(
   'useExternalDownloadManager': instance.useExternalDownloadManager,
   'uploadMetadataReview':
       _$UploadMetadataReviewModeEnumMap[instance.uploadMetadataReview]!,
+  'faviconLookup': _$FaviconLookupEnumMap[instance.faviconLookup]!,
   'downloadDirectoryUri': instance.downloadDirectoryUri,
   'doubleBackCloseTab': instance.doubleBackCloseTab,
   'unassignedTabsAutoCleanInterval':
@@ -2100,6 +2119,12 @@ const _$UploadMetadataReviewModeEnumMap = {
   UploadMetadataReviewMode.ask: 'ask',
   UploadMetadataReviewMode.removeAutomatically: 'removeAutomatically',
   UploadMetadataReviewMode.off: 'off',
+};
+
+const _$FaviconLookupEnumMap = {
+  FaviconLookup.off: 'off',
+  FaviconLookup.duckDuckGo: 'duckDuckGo',
+  FaviconLookup.website: 'website',
 };
 
 const _$TabChipCloseButtonModeEnumMap = {

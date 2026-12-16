@@ -35,6 +35,7 @@ import 'package:weblibre/features/intent_gatekeeper/domain/services/package_labe
 import 'package:weblibre/features/settings/domain/hidden_settings.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/web_engine_hardening_group.dart';
+import 'package:weblibre/features/settings/presentation/utils/favicon_lookup_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/upload_metadata_review_mode_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/sections.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
@@ -166,6 +167,14 @@ List<SettingsSectionDefinition> privacySecuritySettingsSections(
           keywords: settingsKeywords(l10n.settings_indexDnsOverHttpsKeywords),
           opensScreen: true,
           child: const _DnsTile(),
+        ),
+        SettingsEntryDefinition(
+          title: l10n.settings_faviconLookupTitle,
+          feature: FeatureId.privacyFaviconLookup,
+          subtitle: l10n.settings_indexFaviconLookupSubtitle,
+          keywords: settingsKeywords(l10n.settings_faviconLookupKeywords),
+          opensScreen: true,
+          child: const _FaviconLookupTile(),
         ),
       ],
     ),
@@ -899,6 +908,32 @@ class _UploadMetadataReviewSection extends HookConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _FaviconLookupTile extends HookConsumerWidget {
+  const _FaviconLookupTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lookup = ref.watch(
+      storedGeneralSettingsProvider.select((s) => s.faviconLookup),
+    );
+    final l10n = AppLocalizations.of(context);
+
+    return ListTile(
+      title: Text(l10n.settings_faviconLookupTitle),
+      subtitle: Text(lookup.label(context)),
+      contentPadding: const EdgeInsets.symmetric(
+        vertical: 8.0,
+        horizontal: 16.0,
+      ),
+      leading: const Icon(MdiIcons.imageSearchOutline),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        await FaviconLookupSettingsRoute().push(context);
+      },
     );
   }
 }

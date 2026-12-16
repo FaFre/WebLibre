@@ -313,7 +313,11 @@ class _InstallConfigSheet extends HookConsumerWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      RepaintBoundary(child: UrlIcon([url], iconSize: 32)),
+                      // The tab's own site, which may be private: never
+                      // looked up (#739).
+                      RepaintBoundary(
+                        child: UrlIcon([url], iconSize: 32, cacheOnly: true),
+                      ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: UriBreadcrumb(

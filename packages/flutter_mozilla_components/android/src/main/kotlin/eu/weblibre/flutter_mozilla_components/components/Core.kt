@@ -65,7 +65,7 @@ import eu.weblibre.flutter_mozilla_components.push.WebNotificationDrainCoordinat
 import kotlinx.coroutines.FlowPreview
 import mozilla.components.browser.engine.gecko.permission.GeckoSitePermissionsStorage
 import mozilla.components.browser.engine.gecko.util.EngineDownloadDelegate
-import mozilla.components.browser.icons.BrowserIcons
+import eu.weblibre.flutter_mozilla_components.feature.pageicons.PageIconFeature
 import mozilla.components.browser.session.storage.RecoverableBrowserState
 import mozilla.components.browser.session.storage.SessionStorage
 import mozilla.components.browser.state.engine.EngineMiddleware
@@ -211,7 +211,8 @@ class Core(
 
     val thumbnailStorage by lazy { ThumbnailStorage(context) }
 
-    val icons by lazy { BrowserIcons(context, client) }
+    /** Icons for pages, web apps, shortcuts and web notifications. */
+    val icons by lazy { appBrowserIcons(context, client) }
 
     /**
      * A storage component for site permissions.
@@ -551,7 +552,12 @@ class Core(
                 context = context.applicationContext,
             ).also { it.start() }
 
-            icons.install(engine, this)
+            // Not AC's icons.install: its download ignores the tab's route
+            // and cookie jar (#739). The page fetches its own icon.
+            PageIconFeature(
+                store = this,
+                decoder = PageIconFeature.decoder(context, client),
+            ).install(engine)
 
             // The drain coordinator is the engine's notification delegate, so
             // headless deliveries observe onShowNotification while notifications

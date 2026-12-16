@@ -50,9 +50,14 @@ Stream<double> iconCacheSizeMegabytes(Ref ref) {
 
 /// A change signal for [origin]'s entry in the favicon cache.
 ///
-/// Emits the cache's revision number whenever that origin's icon changes or the
-/// whole cache is cleared, so a widget can key its icon lookup on this and be
-/// rebuilt when — and only when — the icon actually changes.
+/// Emits the cache's revision number whenever that origin's icon changes, so a
+/// widget can key its icon lookup on this and be rebuilt when — and only when —
+/// the icon actually changes.
+///
+/// A clear of the whole cache (a history deletion, the Clear button) is not
+/// one of those changes: rows still on screen keep what they show rather than
+/// resolve again, which with lookups on would ask about the deleted sites and
+/// store them again (#739).
 ///
 /// This exists instead of a provider that watches the icon row itself. Every
 /// row of every list renders a `UrlIcon`, so a reactive query here meant one
@@ -74,7 +79,7 @@ Stream<int> iconCacheRevision(Ref ref, String origin) {
   final repository = ref.watch(cacheRepositoryProvider.notifier);
 
   return repository.iconInvalidations
-      .where((event) => event.origin == null || event.origin == origin)
+      .where((event) => event.origin == origin)
       .map((event) => event.revision);
 }
 

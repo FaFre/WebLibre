@@ -214,11 +214,17 @@ class TabSearch extends HookConsumerWidget {
                               image: icon,
                               height: 24,
                               width: 24,
-                              fallback: UrlIcon([result.url], iconSize: 24),
+                              fallback: UrlIcon(
+                                [result.url],
+                                iconSize: 24,
+                                cacheOnly: true,
+                              ),
                               borderRadius: faviconBorderRadius(24),
                             ),
                           ) ??
-                          UrlIcon([result.url], iconSize: 24),
+                          // An open tab's site, which may be private: never
+                          // looked up (#739).
+                          UrlIcon([result.url], iconSize: 24, cacheOnly: true),
                     ),
                     title: result.title.mapNotNull(
                       (title) => Text.rich(

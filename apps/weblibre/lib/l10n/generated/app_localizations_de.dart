@@ -11652,6 +11652,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings_uploadMetadataReviewOffLabel => 'Aus';
 
   @override
+  String get settings_faviconLookupTitle => 'Website-Symbole';
+
+  @override
+  String get settings_faviconLookupSectionTitle => 'Quelle';
+
+  @override
+  String get settings_faviconLookupSubtitle =>
+      'Symbole für Websites in Listen, die noch keine Seite geliefert hat';
+
+  @override
+  String get settings_indexFaviconLookupSubtitle =>
+      'Festlegen, wer nach fehlenden Symbolen in Listen gefragt wird';
+
+  @override
+  String get settings_faviconLookupKeywords =>
+      'favicon, favicons, symbole, website-symbole, duckduckgo, nachschlagen, datenschutz';
+
+  @override
+  String get settings_faviconLookupDescription =>
+      'Lesezeichen, Verlauf und andere Listen zeigen das Symbol, das eine Website beim letzten Besuch geliefert hat. Fehlt es, kann ein Symbol nachgeschlagen werden.';
+
+  @override
+  String get settings_faviconLookupSourceTitle =>
+      'Fehlende Symbole nachschlagen';
+
+  @override
+  String get settings_faviconLookupOffLabel => 'Aus';
+
+  @override
+  String get settings_faviconLookupOffDescription =>
+      'Keine fehlenden Symbole für Listen abrufen. Seiten laden ihre eigenen Symbole weiterhin.';
+
+  @override
+  String get settings_faviconLookupDuckDuckGoDescription =>
+      'Fragt DuckDuckGo, das so die Namen der Websites in den Listen erfährt.';
+
+  @override
+  String get settings_faviconLookupWebsiteLabel => 'Von der Website';
+
+  @override
+  String get settings_faviconLookupWebsiteDescription =>
+      'Fragt jede Website aus Lesezeichen und Verlauf direkt. Die Website sieht die IP-Adresse.';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => 'Sicheres DNS';
 
   @override

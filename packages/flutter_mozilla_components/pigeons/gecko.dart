@@ -3844,6 +3844,10 @@ class GeckoFetchRequest {
   final String? referrerUrl;
   final bool conservative;
 
+  /// The most body bytes read; a larger body fails the fetch rather than
+  /// being read whole. Null reads any size.
+  final int? maxBodyBytes;
+
   GeckoFetchRequest({
     required this.url,
     required this.method,
@@ -3858,6 +3862,7 @@ class GeckoFetchRequest {
     required this.useOhttp,
     required this.referrerUrl,
     required this.conservative,
+    required this.maxBodyBytes,
   });
 }
 

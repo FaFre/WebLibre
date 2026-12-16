@@ -7305,7 +7305,12 @@ data class GeckoFetchRequest (
   val private: Boolean,
   val useOhttp: Boolean,
   val referrerUrl: String? = null,
-  val conservative: Boolean
+  val conservative: Boolean,
+  /**
+   * The most body bytes read; a larger body fails the fetch rather than
+   * being read whole. Null reads any size.
+   */
+  val maxBodyBytes: Long? = null
 )
  {
   companion object {
@@ -7323,7 +7328,8 @@ data class GeckoFetchRequest (
       val useOhttp = pigeonVar_list[10] as Boolean
       val referrerUrl = pigeonVar_list[11] as String?
       val conservative = pigeonVar_list[12] as Boolean
-      return GeckoFetchRequest(url, method, headers, connectTimeoutMillis, readTimeoutMillis, body, redirect, cookiePolicy, useCaches, private, useOhttp, referrerUrl, conservative)
+      val maxBodyBytes = pigeonVar_list[13] as Long?
+      return GeckoFetchRequest(url, method, headers, connectTimeoutMillis, readTimeoutMillis, body, redirect, cookiePolicy, useCaches, private, useOhttp, referrerUrl, conservative, maxBodyBytes)
     }
   }
   fun toList(): List<Any?> {
@@ -7341,6 +7347,7 @@ data class GeckoFetchRequest (
       useOhttp,
       referrerUrl,
       conservative,
+      maxBodyBytes,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -7351,7 +7358,7 @@ data class GeckoFetchRequest (
       return true
     }
     val other = other as GeckoFetchRequest
-    return GeckoPigeonUtils.deepEquals(this.url, other.url) && GeckoPigeonUtils.deepEquals(this.method, other.method) && GeckoPigeonUtils.deepEquals(this.headers, other.headers) && GeckoPigeonUtils.deepEquals(this.connectTimeoutMillis, other.connectTimeoutMillis) && GeckoPigeonUtils.deepEquals(this.readTimeoutMillis, other.readTimeoutMillis) && GeckoPigeonUtils.deepEquals(this.body, other.body) && GeckoPigeonUtils.deepEquals(this.redirect, other.redirect) && GeckoPigeonUtils.deepEquals(this.cookiePolicy, other.cookiePolicy) && GeckoPigeonUtils.deepEquals(this.useCaches, other.useCaches) && GeckoPigeonUtils.deepEquals(this.private, other.private) && GeckoPigeonUtils.deepEquals(this.useOhttp, other.useOhttp) && GeckoPigeonUtils.deepEquals(this.referrerUrl, other.referrerUrl) && GeckoPigeonUtils.deepEquals(this.conservative, other.conservative)
+    return GeckoPigeonUtils.deepEquals(this.url, other.url) && GeckoPigeonUtils.deepEquals(this.method, other.method) && GeckoPigeonUtils.deepEquals(this.headers, other.headers) && GeckoPigeonUtils.deepEquals(this.connectTimeoutMillis, other.connectTimeoutMillis) && GeckoPigeonUtils.deepEquals(this.readTimeoutMillis, other.readTimeoutMillis) && GeckoPigeonUtils.deepEquals(this.body, other.body) && GeckoPigeonUtils.deepEquals(this.redirect, other.redirect) && GeckoPigeonUtils.deepEquals(this.cookiePolicy, other.cookiePolicy) && GeckoPigeonUtils.deepEquals(this.useCaches, other.useCaches) && GeckoPigeonUtils.deepEquals(this.private, other.private) && GeckoPigeonUtils.deepEquals(this.useOhttp, other.useOhttp) && GeckoPigeonUtils.deepEquals(this.referrerUrl, other.referrerUrl) && GeckoPigeonUtils.deepEquals(this.conservative, other.conservative) && GeckoPigeonUtils.deepEquals(this.maxBodyBytes, other.maxBodyBytes)
   }
 
   override fun hashCode(): Int {
@@ -7369,10 +7376,11 @@ data class GeckoFetchRequest (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.useOhttp)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.referrerUrl)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.conservative)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.maxBodyBytes)
     return result
   }
   override fun toString(): String {
-    return "GeckoFetchRequest(url=$url, method=$method, headers=$headers, connectTimeoutMillis=$connectTimeoutMillis, readTimeoutMillis=$readTimeoutMillis, body=$body, redirect=$redirect, cookiePolicy=$cookiePolicy, useCaches=$useCaches, private=$private, useOhttp=$useOhttp, referrerUrl=$referrerUrl, conservative=$conservative)"
+    return "GeckoFetchRequest(url=$url, method=$method, headers=$headers, connectTimeoutMillis=$connectTimeoutMillis, readTimeoutMillis=$readTimeoutMillis, body=$body, redirect=$redirect, cookiePolicy=$cookiePolicy, useCaches=$useCaches, private=$private, useOhttp=$useOhttp, referrerUrl=$referrerUrl, conservative=$conservative, maxBodyBytes=$maxBodyBytes)"
   }
 }
 

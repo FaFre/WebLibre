@@ -29,6 +29,7 @@ import 'package:weblibre/features/geckoview/features/tabs/data/database/daos/vis
 import 'package:weblibre/features/geckoview/features/tabs/data/database/definitions.drift.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/local_index_pruner.dart';
+import 'package:weblibre/features/user/domain/repositories/cache.dart';
 import 'package:weblibre/utils/url_canonical.dart';
 
 part 'container_history.g.dart';
@@ -116,6 +117,10 @@ class ContainerHistoryRepository extends _$ContainerHistoryRepository {
     );
 
     await history.deleteVisitsBetween(start, end);
+    // The icons of the sites last visited in the range name them too (#739).
+    await ref
+        .read(cacheRepositoryProvider.notifier)
+        .deleteIconsFetchedBetween(start, end);
     // The download list is the engine's download store, not Places, so the
     // range delete above doesn't reach it.
     await history.deleteDownloadsBetween(start, end);

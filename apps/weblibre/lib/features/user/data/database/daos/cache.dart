@@ -17,6 +17,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart';
 import 'package:weblibre/data/database/extensions/database_table_size.dart';
 import 'package:weblibre/features/user/data/database/daos/cache.drift.dart';
@@ -36,6 +37,42 @@ class CacheDao extends DatabaseAccessor<UserDatabase> with $CacheDaoMixin {
     return db.iconCache.deleteAll();
   }
 
+  /// Deletes the entries whose `fetch_date` lies in [start]..[end], both
+  /// included.
+  ///
+  /// `fetch_date` is renewed each time a page supplies its icon, so it says
+  /// when the site was last visited: what a history deletion of that range
+  /// removes. An entry a lookup stored in the range goes too.
+  Future<int> deleteIconsFetchedBetween(DateTime start, DateTime end) {
+    return (db.iconCache.delete()
+          ..where((row) => row.fetchDate.isBetweenValues(start, end)))
+        .go();
+  }
+
+  /// Deletes every "this origin has no icon" entry, real icons kept.
+  ///
+  /// A marker records one provider's answer, so it means nothing once another
+  /// provider is asked.
+  Future<int> deleteMissingIconMarkers() {
+    return transaction(() async {
+      // A marker is a few dozen bytes; real icons are read only when they are
+      // as small, rather than every stored icon.
+      final query = selectOnly(db.iconCache)
+        ..addColumns([db.iconCache.origin, db.iconCache.iconData])
+        ..where(db.iconCache.iconData.length.isSmallerOrEqualValue(256));
+      final markers = [
+        for (final row in await query.get())
+          if (isMissingIconMarker(row.read(db.iconCache.iconData)))
+            row.read(db.iconCache.origin)!,
+      ];
+      if (markers.isEmpty) return 0;
+
+      return await (db.iconCache.delete()
+            ..where((row) => row.origin.isIn(markers)))
+          .go();
+    });
+  }
+
   SingleOrNullSelectable<Uint8List?> getCachedIcon(String origin) {
     final query = selectOnly(db.iconCache)
       ..addColumns([db.iconCache.iconData])
@@ -53,17 +90,16 @@ class CacheDao extends DatabaseAccessor<UserDatabase> with $CacheDaoMixin {
   }
 
   Future<int> cacheIcon(String origin, Uint8List bytes) {
+    final now = clock.now();
     return db.iconCache.insertOne(
       IconCacheCompanion.insert(
         origin: origin,
         iconData: bytes,
-        fetchDate: DateTime.now(),
+        fetchDate: now,
       ),
       onConflict: DoUpdate(
-        (old) => IconCacheCompanion(
-          iconData: Value(bytes),
-          fetchDate: Value(DateTime.now()),
-        ),
+        (old) =>
+            IconCacheCompanion(iconData: Value(bytes), fetchDate: Value(now)),
       ),
     );
   }
@@ -99,8 +135,20 @@ class CacheDao extends DatabaseAccessor<UserDatabase> with $CacheDaoMixin {
     });
   }
 
+  /// Records that [origin] has no icon, unless it has a real one: a "no icon"
+  /// answer never replaces an icon a page or an earlier lookup supplied.
+  /// Reports whether that changed what a reader would render, which it never
+  /// does.
   Future<bool> cacheMissingIcon(String origin) {
-    return cacheIconReportingChange(origin, missingIconMarkerBytes);
+    return transaction(() async {
+      final existing = await getCachedIcon(origin).getSingleOrNull();
+      if (existing != null && !isMissingIconMarker(existing)) {
+        return false;
+      }
+
+      await cacheIcon(origin, missingIconMarkerBytes);
+      return !_rendersTheSame(existing, missingIconMarkerBytes);
+    });
   }
 
   /// Whether [stored] and [next] would put the same thing on screen.

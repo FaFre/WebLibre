@@ -103,6 +103,8 @@ export 'src/pigeons/gecko.g.dart'
         GeckoComponentVersions,
         GeckoDeleteBrowsingDataController,
         GeckoEngineSettings,
+        GeckoFetchCookiePolicy,
+        GeckoFetchRedircet,
         GeckoFetchResponse,
         GeckoHistoryEvents,
         GeckoPref,

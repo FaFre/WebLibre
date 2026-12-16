@@ -120,7 +120,7 @@ final class PageInfoProvider
     with $FutureModifier<WebPageInfo>, $FutureProvider<WebPageInfo> {
   PageInfoProvider._({
     required PageInfoFamily super.from,
-    required (Uri, {bool isImageRequest, String? tabId}) super.argument,
+    required (Uri, {String? tabId}) super.argument,
   }) : super(
          retry: null,
          name: r'pageInfoProvider',
@@ -147,14 +147,8 @@ final class PageInfoProvider
 
   @override
   FutureOr<WebPageInfo> create(Ref ref) {
-    final argument =
-        this.argument as (Uri, {bool isImageRequest, String? tabId});
-    return pageInfo(
-      ref,
-      argument.$1,
-      isImageRequest: argument.isImageRequest,
-      tabId: argument.tabId,
-    );
+    final argument = this.argument as (Uri, {String? tabId});
+    return pageInfo(ref, argument.$1, tabId: argument.tabId);
   }
 
   @override
@@ -168,13 +162,13 @@ final class PageInfoProvider
   }
 }
 
-String _$pageInfoHash() => r'91ffe72d44f86790152b71c9a0936af06eeb2b3b';
+String _$pageInfoHash() => r'c63412500f4d63ba755abb3b36a989c9e5f60292';
 
 final class PageInfoFamily extends $Family
     with
         $FunctionalFamilyOverride<
           FutureOr<WebPageInfo>,
-          (Uri, {bool isImageRequest, String? tabId})
+          (Uri, {String? tabId})
         > {
   PageInfoFamily._()
     : super(
@@ -185,14 +179,8 @@ final class PageInfoFamily extends $Family
         isAutoDispose: true,
       );
 
-  PageInfoProvider call(
-    Uri url, {
-    required bool isImageRequest,
-    String? tabId,
-  }) => PageInfoProvider._(
-    argument: (url, isImageRequest: isImageRequest, tabId: tabId),
-    from: this,
-  );
+  PageInfoProvider call(Uri url, {String? tabId}) =>
+      PageInfoProvider._(argument: (url, tabId: tabId), from: this);
 
   @override
   String toString() => r'pageInfoProvider';
@@ -263,7 +251,7 @@ final class WebsiteFeedProviderProvider
 }
 
 String _$websiteFeedProviderHash() =>
-    r'bb9912adc2ce8a4c55a6881dacecb39933168153';
+    r'408a75a6e0f8f02689fcae5695347c9853d52252';
 
 final class WebsiteFeedProviderFamily extends $Family
     with

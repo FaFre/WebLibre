@@ -89,9 +89,29 @@ class CacheRepository extends _$CacheRepository {
     }
   }
 
+  /// Empties the cache. Announced as a whole-cache change, which readers
+  /// take as "drop what you hold" and lookups in flight as "store nothing"
+  /// (`GenericWebsiteService`).
   Future<void> clearCache() async {
     await ref.read(userDatabaseProvider).cacheDao.clearIconCache();
     _notifyIconChanged(null);
+  }
+
+  /// Deletes the icons of the sites last visited between [start] and [end],
+  /// for a history deletion of that range; announced as [clearCache] is.
+  Future<void> deleteIconsFetchedBetween(DateTime start, DateTime end) async {
+    await ref
+        .read(userDatabaseProvider)
+        .cacheDao
+        .deleteIconsFetchedBetween(start, end);
+    _notifyIconChanged(null);
+  }
+
+  /// Forgets every "this origin has no icon" answer, so the origins are asked
+  /// again. Announces nothing: to a reader a marker and an absent entry are
+  /// the same, no icon.
+  Future<void> deleteMissingIconMarkers() {
+    return ref.read(userDatabaseProvider).cacheDao.deleteMissingIconMarkers();
   }
 
   Future<void> cacheIcon(Uri url, Uint8List bytes) {

@@ -46,6 +46,38 @@ void main() {
     await db.close();
   });
 
+  // #739: the icon cache held private tabs' icons with nothing to tell them
+  // apart. A profile from before opens with it empty, and so does an older
+  // backup once restored, since restoring brings back its older database
+  // file, which is migrated when it is opened. Settings stay.
+  for (final fromVersion in [11, 12]) {
+    test('v13 empties the icon cache of a v$fromVersion database', () async {
+      final schema = await verifier.schemaAt(fromVersion);
+      schema.rawDatabase
+        ..execute(
+          'INSERT INTO icon_cache (origin, icon_data, fetch_date) '
+          "VALUES ('https://private.example', x'89504e47', 1700000000)",
+        )
+        ..execute(
+          'INSERT INTO icon_cache (origin, icon_data, fetch_date) '
+          "VALUES ('https://other.example', x'89504e47', 1700000001)",
+        )
+        ..execute(
+          'INSERT INTO setting ("key", partition_key, "value") '
+          "VALUES ('themeMode', 'general', 'dark')",
+        );
+      final db = UserDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 13);
+
+      expect(await db.select(db.iconCache).get(), isEmpty);
+      final theme = await (db.select(
+        db.setting,
+      )..where((row) => row.key.equals('themeMode'))).getSingleOrNull();
+      expect(theme?.key, 'themeMode');
+      await db.close();
+    });
+  }
+
   group('simple database migrations', () {
     // These simple tests verify all possible schema updates with a simple (no
     // data) migration. This is a quick way to ensure that written database

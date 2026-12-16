@@ -32,6 +32,7 @@ import mozilla.components.browser.state.action.LastAccessAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.WebExtensionAction
 import mozilla.components.browser.state.selector.findCustomTab
+import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.concept.engine.HitResult
 import mozilla.components.feature.addons.logger
@@ -132,6 +133,14 @@ class FlutterEventMiddleware(private val flutterEvents: GeckoStateEvents) : Midd
             is ContentAction.UpdateIconAction -> {
                 val pageUrl = action.pageUrl
                 val icon = action.icon
+                // Flutter stores this icon by origin, for good (#739). A private
+                // tab's origin must not be stored, and neither may one whose tab
+                // is unknown. The tab still shows its icon: TabState's icon
+                // comes from content.icon, which this action sets either way.
+                if (!mayStoreIconOf(store.state, action.sessionId)) {
+                    next(action)
+                    return
+                }
                 // See the matching comment in UpdateThumbnailAction above.
                 val sequence = EventSequence.next()
                 encodingScope.launch {
@@ -220,5 +229,14 @@ class FlutterEventMiddleware(private val flutterEvents: GeckoStateEvents) : Midd
 
     companion object {
         private const val TAG = "FlutterEventMiddleware"
+
+        /**
+         * Whether a page icon of [sessionId] may go to Flutter's icon cache:
+         * only for a tab that is known and not private.
+         */
+        internal fun mayStoreIconOf(state: BrowserState, sessionId: String): Boolean {
+            val tab = state.findTabOrCustomTab(sessionId) ?: return false
+            return !tab.content.private
+        }
     }
 }

@@ -10617,6 +10617,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_uploadMetadataReviewOffLabel => '关闭';
 
   @override
+  String get settings_faviconLookupTitle => '网站图标';
+
+  @override
+  String get settings_faviconLookupSectionTitle => '来源';
+
+  @override
+  String get settings_faviconLookupSubtitle => '列表中尚无页面提供图标的网站';
+
+  @override
+  String get settings_indexFaviconLookupSubtitle => '选择由谁提供列表中缺失的图标';
+
+  @override
+  String get settings_faviconLookupKeywords =>
+      '网站图标,favicon,图标,duckduckgo,查找,隐私';
+
+  @override
+  String get settings_faviconLookupDescription =>
+      '书签、历史记录和其他列表会显示网站在你上次访问时提供的图标。对于没有图标的网站，可以查找图标。';
+
+  @override
+  String get settings_faviconLookupSourceTitle => '查找缺失的图标';
+
+  @override
+  String get settings_faviconLookupOffLabel => '关闭';
+
+  @override
+  String get settings_faviconLookupOffDescription => '不为列表获取缺失的图标。页面仍会加载自己的图标。';
+
+  @override
+  String get settings_faviconLookupDuckDuckGoDescription =>
+      '向 DuckDuckGo 查询，DuckDuckGo 会因此得知你列表中的网站名称。';
+
+  @override
+  String get settings_faviconLookupWebsiteLabel => '从网站获取';
+
+  @override
+  String get settings_faviconLookupWebsiteDescription =>
+      '直接向书签和历史记录中的每个网站查询。网站会看到你的 IP 地址。';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => '安全 DNS';
 
   @override

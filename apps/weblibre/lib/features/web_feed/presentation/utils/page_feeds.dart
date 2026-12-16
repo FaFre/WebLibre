@@ -48,11 +48,7 @@ Future<void> subscribeToPageFeedsUsing(
   Set<Uri> feeds;
   try {
     final pageInfo = await read(
-      pageInfoProvider(
-        tabState.url,
-        isImageRequest: false,
-        tabId: tabId,
-      ).future,
+      pageInfoProvider(tabState.url, tabId: tabId).future,
     );
     feeds = pageInfo.feeds ?? const {};
   } catch (error, stackTrace) {

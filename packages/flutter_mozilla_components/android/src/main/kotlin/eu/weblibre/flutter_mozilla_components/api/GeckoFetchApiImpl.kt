@@ -1,7 +1,5 @@
 package eu.weblibre.flutter_mozilla_components.api
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoFetchApi
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoFetchCookiePolicy
@@ -10,8 +8,13 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoFetchRedircet
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoFetchRequest
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoFetchResponse
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoHeader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mozilla.components.concept.fetch.MutableHeaders
 import mozilla.components.concept.fetch.Request
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
 class GeckoFetchApiImpl : GeckoFetchApi {
@@ -19,14 +22,18 @@ class GeckoFetchApiImpl : GeckoFetchApi {
         requireNotNull(GlobalComponents.components) { "Components not initialized" }
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    override suspend fun fetch(request: GeckoFetchRequest): GeckoFetchResponse {
+    // On the IO dispatcher: Pigeon calls this on the main thread, and the
+    // client's fetch blocks until the whole response is read.
+    override suspend fun fetch(request: GeckoFetchRequest): GeckoFetchResponse =
+        withContext(Dispatchers.IO) { fetchBlocking(request) }
+
+    private fun fetchBlocking(request: GeckoFetchRequest): GeckoFetchResponse {
         val headers = MutableHeaders()
         for (header in request.headers) {
             headers.append(header.key, header.value)
         }
 
-        val request = Request(
+        val fetchRequest = Request(
             url = request.url,
             method = when (request.method) {
                 GeckoFetchMethod.GET -> Request.Method.GET
@@ -63,12 +70,35 @@ class GeckoFetchApiImpl : GeckoFetchApi {
             conservative = request.conservative
         )
 
-        val response = components.core.client.fetch(request)
-        return GeckoFetchResponse(
-            url = response.url,
-            status = response.status.toLong(),
-            body = response.body.useStream { stream -> stream.readBytes() },
-            headers = response.headers.map { it -> GeckoHeader(it.name, it.value) }
-        )
+        return components.core.client.fetch(fetchRequest).use { response ->
+            GeckoFetchResponse(
+                url = response.url,
+                status = response.status.toLong(),
+                body = response.body.useStream { stream ->
+                    stream.readAtMost(request.maxBodyBytes?.toInt())
+                },
+                headers = response.headers.map { GeckoHeader(it.name, it.value) },
+            )
+        }
     }
+}
+
+/**
+ * Reads the whole stream, or throws once it passes [maxBytes]: a body over the
+ * caller's limit is never read whole into memory.
+ */
+internal fun InputStream.readAtMost(maxBytes: Int?): ByteArray {
+    if (maxBytes == null) return readBytes()
+
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    while (true) {
+        val read = read(buffer)
+        if (read < 0) break
+        if (out.size() + read > maxBytes) {
+            throw IOException("Response body is larger than $maxBytes bytes")
+        }
+        out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
 }

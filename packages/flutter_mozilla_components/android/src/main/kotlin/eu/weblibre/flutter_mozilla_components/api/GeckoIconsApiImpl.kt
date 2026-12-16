@@ -12,15 +12,6 @@ import eu.weblibre.flutter_mozilla_components.pigeons.*
 import kotlinx.coroutines.*
 import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.icons.Icon
-import mozilla.components.browser.icons.loader.DataUriIconLoader
-import mozilla.components.browser.icons.loader.DiskIconLoader
-import mozilla.components.browser.icons.loader.MemoryIconLoader
-import mozilla.components.browser.icons.preparer.DiskIconPreparer
-import mozilla.components.browser.icons.preparer.MemoryIconPreparer
-import mozilla.components.browser.icons.processor.DiskIconProcessor
-import mozilla.components.browser.icons.processor.MemoryIconProcessor
-import mozilla.components.browser.icons.utils.IconDiskCache
-import mozilla.components.browser.icons.utils.IconMemoryCache
 import mozilla.components.concept.engine.manifest.Size as HtmlSize
 import mozilla.components.feature.addons.logger
 
@@ -41,26 +32,21 @@ class GeckoIconsApiImpl : GeckoIconsApi {
         requireNotNull(GlobalComponents.components) { "Components not initialized" }
     }
 
-    private val noNetworkIcons by lazy {
-        val memoryCache = IconMemoryCache()
-        val diskCache = IconDiskCache()
-
+    /**
+     * Draws a letter icon and nothing else: no network, no disk, no memory
+     * cache (#739).
+     *
+     * The icons Flutter shows live in its own icon cache, which history
+     * deletions and the Clear button empty. A cache here would hand an icon
+     * back after such a clear, and Flutter would store it again.
+     */
+    private val letterIcons by lazy {
         BrowserIcons(
             context = components.profileApplicationContext,
             httpClient = components.core.client,
-            preparers = listOf(
-                MemoryIconPreparer(memoryCache),
-                DiskIconPreparer(diskCache),
-            ),
-            loaders = listOf(
-                MemoryIconLoader(memoryCache),
-                DiskIconLoader(diskCache),
-                DataUriIconLoader(),
-            ),
-            processors = listOf(
-                MemoryIconProcessor(memoryCache),
-                DiskIconProcessor(diskCache),
-            ),
+            preparers = emptyList(),
+            loaders = emptyList(),
+            processors = emptyList(),
         )
     }
 
@@ -79,12 +65,9 @@ class GeckoIconsApiImpl : GeckoIconsApi {
 
     private suspend fun loadIconAsync(request: MozillaIconRequest): IconResult {
         return try {
-            val browserIcons = if (request.waitOnNetworkLoad) {
-                components.core.icons
-            } else {
-                noNetworkIcons
-            }
-            val result = browserIcons.loadIcon(request).await()
+            // Always the letter: a download here would carry no tab, so it
+            // would take the general route whatever list asked for it.
+            val result = letterIcons.loadIcon(request).await()
             val imageBytes = result.bitmap.toWebPBytes()
             IconResult(
                 image = imageBytes,

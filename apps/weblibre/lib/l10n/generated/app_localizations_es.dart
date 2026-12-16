@@ -11705,6 +11705,49 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settings_uploadMetadataReviewOffLabel => 'Desactivado';
 
   @override
+  String get settings_faviconLookupTitle => 'Iconos de sitios web';
+
+  @override
+  String get settings_faviconLookupSectionTitle => 'Origen';
+
+  @override
+  String get settings_faviconLookupSubtitle =>
+      'Iconos de los sitios de tus listas que ninguna página ha proporcionado';
+
+  @override
+  String get settings_indexFaviconLookupSubtitle =>
+      'Elige a quién se piden los iconos que faltan en las listas';
+
+  @override
+  String get settings_faviconLookupKeywords =>
+      'favicon, favicons, iconos, iconos de sitios, duckduckgo, buscar, privacidad';
+
+  @override
+  String get settings_faviconLookupDescription =>
+      'Los marcadores, el historial y otras listas muestran el icono que un sitio proporcionó en tu última visita. Si un sitio no tiene uno, se puede buscar.';
+
+  @override
+  String get settings_faviconLookupSourceTitle => 'Buscar iconos que faltan';
+
+  @override
+  String get settings_faviconLookupOffLabel => 'Desactivado';
+
+  @override
+  String get settings_faviconLookupOffDescription =>
+      'No se obtienen iconos que faltan para las listas. Las páginas siguen cargando sus propios iconos.';
+
+  @override
+  String get settings_faviconLookupDuckDuckGoDescription =>
+      'Pregunta a DuckDuckGo, que así conoce los nombres de los sitios de tus listas.';
+
+  @override
+  String get settings_faviconLookupWebsiteLabel => 'Desde el sitio web';
+
+  @override
+  String get settings_faviconLookupWebsiteDescription =>
+      'Pregunta directamente a cada sitio de tus marcadores e historial. El sitio ve tu dirección IP.';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => 'DNS seguro';
 
   @override

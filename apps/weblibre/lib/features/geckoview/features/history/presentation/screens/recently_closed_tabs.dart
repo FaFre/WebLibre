@@ -187,7 +187,18 @@ class RecentlyClosedTabTile extends HookConsumerWidget {
       // As in the history list: the ⋮ glyph 16 from the edge (#651).
       contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
       leading: uri != null
-          ? UrlIcon([uri], iconSize: 24)
+          ? UrlIcon(
+              [uri],
+              iconSize: 24,
+              // As in the history list: only a tab known to have been in no
+              // container may ask its site, since the lookup takes the
+              // selected tab's route (#739). A close WebLibre did not record
+              // (no closedAt) could have been in one.
+              allowSiteLookup:
+                  entry.closedAt != null &&
+                  container == null &&
+                  !entry.containerDeleted,
+            )
           : const Icon(MdiIcons.web, size: 24),
       title: Text(
         entry.tab.title.isNotEmpty ? entry.tab.title : entry.tab.url,

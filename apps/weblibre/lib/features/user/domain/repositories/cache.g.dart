@@ -41,7 +41,7 @@ final class CacheRepositoryProvider
   }
 }
 
-String _$cacheRepositoryHash() => r'b6c4693518c6eacdc39997c466fc57b01142154d';
+String _$cacheRepositoryHash() => r'33387f87a114785d18261a6124dbbb2fe1e0f3b9';
 
 abstract class _$CacheRepository extends $Notifier<void> {
   void build();

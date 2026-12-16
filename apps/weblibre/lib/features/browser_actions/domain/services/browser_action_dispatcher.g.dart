@@ -57,7 +57,7 @@ final class BrowserActionDispatcherProvider
 }
 
 String _$browserActionDispatcherHash() =>
-    r'cf4765854939b633d3357149abba7798625d043c';
+    r'd8749b257c2740345979394a591d63eab8597b40';
 
 /// Carries out [BrowserAction]s against the currently selected tab.
 ///

@@ -45,9 +45,14 @@ String _$iconCacheSizeMegabytesHash() =>
 
 /// A change signal for [origin]'s entry in the favicon cache.
 ///
-/// Emits the cache's revision number whenever that origin's icon changes or the
-/// whole cache is cleared, so a widget can key its icon lookup on this and be
-/// rebuilt when — and only when — the icon actually changes.
+/// Emits the cache's revision number whenever that origin's icon changes, so a
+/// widget can key its icon lookup on this and be rebuilt when — and only when —
+/// the icon actually changes.
+///
+/// A clear of the whole cache (a history deletion, the Clear button) is not
+/// one of those changes: rows still on screen keep what they show rather than
+/// resolve again, which with lookups on would ask about the deleted sites and
+/// store them again (#739).
 ///
 /// This exists instead of a provider that watches the icon row itself. Every
 /// row of every list renders a `UrlIcon`, so a reactive query here meant one
@@ -70,9 +75,14 @@ final iconCacheRevisionProvider = IconCacheRevisionFamily._();
 
 /// A change signal for [origin]'s entry in the favicon cache.
 ///
-/// Emits the cache's revision number whenever that origin's icon changes or the
-/// whole cache is cleared, so a widget can key its icon lookup on this and be
-/// rebuilt when — and only when — the icon actually changes.
+/// Emits the cache's revision number whenever that origin's icon changes, so a
+/// widget can key its icon lookup on this and be rebuilt when — and only when —
+/// the icon actually changes.
+///
+/// A clear of the whole cache (a history deletion, the Clear button) is not
+/// one of those changes: rows still on screen keep what they show rather than
+/// resolve again, which with lookups on would ask about the deleted sites and
+/// store them again (#739).
 ///
 /// This exists instead of a provider that watches the icon row itself. Every
 /// row of every list renders a `UrlIcon`, so a reactive query here meant one
@@ -95,9 +105,14 @@ final class IconCacheRevisionProvider
     with $FutureModifier<int>, $StreamProvider<int> {
   /// A change signal for [origin]'s entry in the favicon cache.
   ///
-  /// Emits the cache's revision number whenever that origin's icon changes or the
-  /// whole cache is cleared, so a widget can key its icon lookup on this and be
-  /// rebuilt when — and only when — the icon actually changes.
+  /// Emits the cache's revision number whenever that origin's icon changes, so a
+  /// widget can key its icon lookup on this and be rebuilt when — and only when —
+  /// the icon actually changes.
+  ///
+  /// A clear of the whole cache (a history deletion, the Clear button) is not
+  /// one of those changes: rows still on screen keep what they show rather than
+  /// resolve again, which with lookups on would ask about the deleted sites and
+  /// store them again (#739).
   ///
   /// This exists instead of a provider that watches the icon row itself. Every
   /// row of every list renders a `UrlIcon`, so a reactive query here meant one
@@ -157,13 +172,18 @@ final class IconCacheRevisionProvider
   }
 }
 
-String _$iconCacheRevisionHash() => r'4fcad249668b71f087c3f65e19c8bbd739b8f68f';
+String _$iconCacheRevisionHash() => r'58380d385232723b69dd91011a382e52ccf68571';
 
 /// A change signal for [origin]'s entry in the favicon cache.
 ///
-/// Emits the cache's revision number whenever that origin's icon changes or the
-/// whole cache is cleared, so a widget can key its icon lookup on this and be
-/// rebuilt when — and only when — the icon actually changes.
+/// Emits the cache's revision number whenever that origin's icon changes, so a
+/// widget can key its icon lookup on this and be rebuilt when — and only when —
+/// the icon actually changes.
+///
+/// A clear of the whole cache (a history deletion, the Clear button) is not
+/// one of those changes: rows still on screen keep what they show rather than
+/// resolve again, which with lookups on would ask about the deleted sites and
+/// store them again (#739).
 ///
 /// This exists instead of a provider that watches the icon row itself. Every
 /// row of every list renders a `UrlIcon`, so a reactive query here meant one
@@ -194,9 +214,14 @@ final class IconCacheRevisionFamily extends $Family
 
   /// A change signal for [origin]'s entry in the favicon cache.
   ///
-  /// Emits the cache's revision number whenever that origin's icon changes or the
-  /// whole cache is cleared, so a widget can key its icon lookup on this and be
-  /// rebuilt when — and only when — the icon actually changes.
+  /// Emits the cache's revision number whenever that origin's icon changes, so a
+  /// widget can key its icon lookup on this and be rebuilt when — and only when —
+  /// the icon actually changes.
+  ///
+  /// A clear of the whole cache (a history deletion, the Clear button) is not
+  /// one of those changes: rows still on screen keep what they show rather than
+  /// resolve again, which with lookups on would ask about the deleted sites and
+  /// store them again (#739).
   ///
   /// This exists instead of a provider that watches the icon row itself. Every
   /// row of every list renders a `UrlIcon`, so a reactive query here meant one

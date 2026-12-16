@@ -16,10 +16,13 @@ class Search(
     private val core: Core,
     private val useCases: UseCases,
 ) {
+    // No icons: AC downloads a suggestion's icon in the background on the
+    // general route, and asked Mozilla's CDN for popular sites. The Flutter row
+    // falls back to the icon cache and the favicon lookup setting (#739).
     val sessionSuggestions by lazy {
         SessionSuggestionProvider(
             store = core.store,
-            icons = core.icons,
+            icons = null,
             selectTabUseCase = useCases.tabsUseCases.selectTab,
             switchToTabDescription = "Switch to tab"
         )
@@ -36,8 +39,8 @@ class Search(
         HistoryStorageSuggestionProvider(
             core.historyStorage,
             useCases.sessionUseCases.loadUrl,
-            core.icons,
-            core.engine,
+            icons = null,
+            engine = core.engine,
         )
     }
 }

@@ -281,7 +281,9 @@ class _ShareHeader extends StatelessWidget {
                     // changes, and what the highlight below says changed.
                     UriBreadcrumb(
                       uri: url!,
-                      icon: UrlIcon([url!], iconSize: 20),
+                      // Opening a menu never looks a site up, the
+                      // selected tab's site may be a private one (#739).
+                      icon: UrlIcon([url!], iconSize: 20, cacheOnly: true),
                       showHttpScheme: false,
                       showQuery: true,
                       wrap: true,

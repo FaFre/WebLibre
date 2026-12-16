@@ -451,6 +451,82 @@ final class SandboxCaptureErrorsProvider
 String _$sandboxCaptureErrorsHash() =>
     r'da9021ba394d2769140408577983bbcf45b0e0fe';
 
+/// Stores the icon a capture returned, unless the capture's tab is private
+/// or unknown: the icon cache keeps the origin, as a private tab's page icon
+/// must not (#739). A function, as `selectedTabRoutingPolicy` is: the
+/// controller calls it per capture, and tests call it without the
+/// controller's host channels.
+
+@ProviderFor(sandboxCaptureIconStore)
+final sandboxCaptureIconStoreProvider = SandboxCaptureIconStoreProvider._();
+
+/// Stores the icon a capture returned, unless the capture's tab is private
+/// or unknown: the icon cache keeps the origin, as a private tab's page icon
+/// must not (#739). A function, as `selectedTabRoutingPolicy` is: the
+/// controller calls it per capture, and tests call it without the
+/// controller's host channels.
+
+final class SandboxCaptureIconStoreProvider
+    extends
+        $FunctionalProvider<
+          Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>,
+          Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>,
+          Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>
+        >
+    with
+        $Provider<
+          Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>
+        > {
+  /// Stores the icon a capture returned, unless the capture's tab is private
+  /// or unknown: the icon cache keeps the origin, as a private tab's page icon
+  /// must not (#739). A function, as `selectedTabRoutingPolicy` is: the
+  /// controller calls it per capture, and tests call it without the
+  /// controller's host channels.
+  SandboxCaptureIconStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sandboxCaptureIconStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sandboxCaptureIconStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<
+    Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>
+  >
+  $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)> create(
+    Ref ref,
+  ) {
+    return sandboxCaptureIconStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(
+    Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)> value,
+  ) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<
+            Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>
+          >(value),
+    );
+  }
+}
+
+String _$sandboxCaptureIconStoreHash() =>
+    r'aff79373cca364c1427562d0979f6d581bc378f2';
+
 /// Orchestrates sandbox capture browsing:
 ///
 /// 1. Listens for dispatch events from Kotlin (`onSandboxLinkClick`,
@@ -515,7 +591,7 @@ final class SandboxCaptureControllerProvider
 }
 
 String _$sandboxCaptureControllerHash() =>
-    r'6c37f1e22fdec6216bd9030044c54591bf3508a0';
+    r'b71bb8f9bad7e71b9c080076a351de4d34b69078';
 
 /// Orchestrates sandbox capture browsing:
 ///

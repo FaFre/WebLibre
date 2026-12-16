@@ -29,6 +29,7 @@ import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
+import 'package:weblibre/features/user/domain/repositories/cache.dart';
 
 part 'browser_data.g.dart';
 
@@ -112,6 +113,8 @@ class BrowserDataService extends _$BrowserDataService {
           await db.visitContainerDao.clearAll();
           // The recently closed list went with the history.
           await db.tabDao.retainClosedTabContainers(const []);
+          // Each stored icon names a site that was visited (#739).
+          await ref.read(cacheRepositoryProvider.notifier).clearCache();
         }
       case DeleteBrowsingDataType.recentSearches:
         await ref

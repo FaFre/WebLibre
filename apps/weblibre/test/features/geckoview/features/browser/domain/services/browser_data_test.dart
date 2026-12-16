@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
@@ -12,7 +13,9 @@ import 'package:weblibre/features/geckoview/features/tabs/data/database/database
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
+import 'package:weblibre/features/user/data/database/database.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
+import 'package:weblibre/features/user/data/providers.dart';
 
 class _FakeGeckoDeleteBrowserDataService extends GeckoDeleteBrowserDataService {
   final clearedContexts = <String>[];
@@ -581,6 +584,7 @@ void main() {
 
   group('BrowserDataService.deleteData', () {
     late TabDatabase db;
+    late UserDatabase userDb;
     late ProviderContainer container;
     late _FakeGeckoDeleteBrowserDataService gecko;
 
@@ -593,10 +597,14 @@ void main() {
           },
         ),
       );
+      userDb = UserDatabase(
+        NativeDatabase.memory(setup: registerLexorankFunctions),
+      );
       gecko = _FakeGeckoDeleteBrowserDataService();
       container = ProviderContainer(
         overrides: [
           tabDatabaseProvider.overrideWith((ref) => db),
+          userDatabaseProvider.overrideWith((ref) => userDb),
           browserDataServiceProvider.overrideWith(
             () => BrowserDataService(service: gecko),
           ),
@@ -607,6 +615,7 @@ void main() {
     tearDown(() async {
       container.dispose();
       await db.close();
+      await userDb.close();
     });
 
     BrowserDataService service() =>
@@ -645,6 +654,10 @@ void main() {
         'INSERT INTO closed_tab_container (tab_id, container_id, closed_at) '
         "VALUES ('closed', 'work', 0)",
       );
+      await userDb.cacheDao.cacheIcon(
+        'https://a.example',
+        Uint8List.fromList([1, 2, 3]),
+      );
 
       await expectLater(
         service().deleteDataType(DeleteBrowsingDataType.history),
@@ -655,6 +668,8 @@ void main() {
       expect(await db.historyDao.countRows(), 0);
       expect(await db.visitContainerDao.relationsForContainer('work'), isEmpty);
       expect(await db.tabDao.closedTabContainers(['closed']), isEmpty);
+      // Each stored icon names a visited site (#739).
+      expect(await userDb.select(userDb.iconCache).get(), isEmpty);
     });
   });
 }

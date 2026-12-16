@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:clock/clock.dart';
 import 'package:drift/native.dart';
 // The notifier subclasses below are test doubles: driving a collaborator's
 // state from the test is their whole purpose.
@@ -15,6 +18,8 @@ import 'package:weblibre/features/geckoview/features/history/domain/repositories
 import 'package:weblibre/features/geckoview/features/tabs/data/database/database.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/local_index_pruner.dart';
+import 'package:weblibre/features/user/data/database/database.dart';
+import 'package:weblibre/features/user/data/providers.dart';
 import 'package:weblibre/utils/url_canonical.dart';
 
 VisitInfo _visit(String url, int time) {
@@ -158,6 +163,7 @@ void main() {
 
   group('deleteVisitsBetween', () {
     late TabDatabase db;
+    late UserDatabase userDb;
     late ProviderContainer container;
     late _FakeHistoryRepository history;
     late _FakeLocalIndexPruner pruner;
@@ -175,12 +181,16 @@ void main() {
         'INSERT INTO container (id, color, order_key, is_pinned, metadata) '
         "VALUES ('work', 0, 'work', 0, '{}')",
       );
+      userDb = UserDatabase(
+        NativeDatabase.memory(setup: registerLexorankFunctions),
+      );
       pruner = _FakeLocalIndexPruner();
     });
 
     tearDown(() async {
       container.dispose();
       await db.close();
+      await userDb.close();
     });
 
     Future<void> seed(
@@ -199,6 +209,7 @@ void main() {
       container = ProviderContainer(
         overrides: [
           tabDatabaseProvider.overrideWith((ref) => db),
+          userDatabaseProvider.overrideWith((ref) => userDb),
           historyRepositoryProvider.overrideWith(() => history),
           localIndexPrunerProvider.overrideWith(() => pruner),
         ],
@@ -235,6 +246,28 @@ void main() {
       expect(history.deletedDownloadRanges, [range]);
       await pumpEventQueue();
       expect(pruner.pruned, 1);
+    });
+
+    // #739: an icon's fetch date is when its site was last visited.
+    test('deletes the icons of the sites last visited in the range', () async {
+      await seed(const [], const []);
+      Future<void> cacheAt(String origin, int millis) => withClock(
+        Clock.fixed(DateTime.fromMillisecondsSinceEpoch(millis)),
+        () => userDb.cacheDao.cacheIcon(origin, Uint8List.fromList([1])),
+      );
+      await cacheAt('https://before.example', 99000);
+      await cacheAt('https://inside.example', 150000);
+      await cacheAt('https://after.example', 201000);
+
+      await deleteRange(100000, 200000);
+
+      expect(
+        {
+          for (final row in await userDb.select(userDb.iconCache).get())
+            row.origin,
+        },
+        {'https://before.example', 'https://after.example'},
+      );
     });
 
     test('drops the tags of the deleted visits, not the tags stamped in the '

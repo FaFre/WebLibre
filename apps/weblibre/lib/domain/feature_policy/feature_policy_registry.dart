@@ -220,6 +220,14 @@ enum FeatureId {
     FeaturePolicy.guarded([VisibilitySwitch.privacyAdvanced]),
   ),
 
+  /// Where list icons come from when no page supplied one (Website icons)
+  // Always available: Privacy: everyone can turn off requests to a third
+  // party.
+  privacyFaviconLookup(
+    'privacy.favicon_lookup',
+    FeaturePolicy.alwaysAvailable(),
+  ),
+
   /// Safe Browsing malware and phishing switches
   privacySafeBrowsingSwitches(
     'privacy.safe_browsing_switches',

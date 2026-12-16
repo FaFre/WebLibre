@@ -17,14 +17,13 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'dart:async';
-
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:weblibre/domain/services/generic_website.dart';
+import 'package:weblibre/extensions/uri.dart';
 import 'package:weblibre/features/geckoview/domain/entities/browser_icon.dart';
 import 'package:weblibre/features/user/domain/providers.dart';
 import 'package:weblibre/presentation/hooks/cached_future.dart';
@@ -37,23 +36,31 @@ const _bundledIconByOrigin = {
   'https://weblibre.eu': 'assets/icon/bang_icon.png',
 };
 
+/// An http(s) URL with a host. `Uri.origin` throws for anything else, such
+/// as `https:///x`, which then shows the placeholder.
+bool _hasOrigin(Uri url) => url.isHttpOrHttps && url.host.isNotEmpty;
+
 class UrlIcon extends StatelessWidget {
   final double iconSize;
   final List<Uri> urlList;
   final bool cacheOnly;
 
+  /// Whether "From the website" may ask the site itself. Only for lists of
+  /// sites the user saved or visited whose route is not in doubt: bookmarks
+  /// and recently closed tabs (#739).
+  final bool allowSiteLookup;
+
   const UrlIcon(
     this.urlList, {
     required this.iconSize,
     this.cacheOnly = false,
+    this.allowSiteLookup = false,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
-    final eligibleUrls = urlList
-        .where((u) => u.isScheme('http') || u.isScheme('https'))
-        .toList();
+    final eligibleUrls = urlList.where(_hasOrigin).toList();
 
     for (final url in eligibleUrls) {
       final asset = _bundledIconByOrigin[url.origin];
@@ -77,23 +84,26 @@ class UrlIcon extends StatelessWidget {
       eligibleUrls: eligibleUrls,
       iconSize: iconSize,
       cacheOnly: cacheOnly,
+      allowSiteLookup: allowSiteLookup,
     );
   }
 }
 
 /// [UrlIcon] for URLs without a bundled icon: resolved from the icon cache,
-/// or fetched unless [cacheOnly].
+/// or looked up as the favicon lookup setting allows unless [cacheOnly].
 class _ResolvedUrlIcon extends HookConsumerWidget {
   final double iconSize;
   final List<Uri> urlList;
   final List<Uri> eligibleUrls;
   final bool cacheOnly;
+  final bool allowSiteLookup;
 
   const _ResolvedUrlIcon(
     this.urlList, {
     required this.eligibleUrls,
     required this.iconSize,
     required this.cacheOnly,
+    required this.allowSiteLookup,
   });
 
   @override
@@ -113,6 +123,7 @@ class _ResolvedUrlIcon extends HookConsumerWidget {
       EquatableValue(urlList),
       ...cacheRevisions,
       cacheOnly,
+      allowSiteLookup,
     ]);
 
     return Skeletonizer(
@@ -155,18 +166,10 @@ class _ResolvedUrlIcon extends HookConsumerWidget {
   Future<BrowserIcon?> _resolveIcon(WidgetRef ref) async {
     final service = ref.read(genericWebsiteServiceProvider.notifier);
 
-    final icon = await service.getUrlIcon(urlList, cacheOnly: cacheOnly);
-
-    if (!cacheOnly) {
-      _scheduleStaleRefresh(service);
-    }
-
-    return icon;
-  }
-
-  void _scheduleStaleRefresh(GenericWebsiteService service) {
-    for (final url in urlList) {
-      unawaited(service.refreshIconIfStale(url));
-    }
+    return await service.getUrlIcon(
+      urlList,
+      cacheOnly: cacheOnly,
+      allowSiteLookup: allowSiteLookup,
+    );
   }
 }

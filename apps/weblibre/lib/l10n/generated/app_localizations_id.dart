@@ -11550,6 +11550,49 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings_uploadMetadataReviewOffLabel => 'Nonaktif';
 
   @override
+  String get settings_faviconLookupTitle => 'Ikon Situs Web';
+
+  @override
+  String get settings_faviconLookupSectionTitle => 'Sumber';
+
+  @override
+  String get settings_faviconLookupSubtitle =>
+      'Ikon untuk situs di daftar Anda yang belum diberikan oleh halaman';
+
+  @override
+  String get settings_indexFaviconLookupSubtitle =>
+      'Pilih siapa yang ditanya untuk ikon yang hilang di daftar';
+
+  @override
+  String get settings_faviconLookupKeywords =>
+      'favicon, ikon, ikon situs, duckduckgo, cari, privasi';
+
+  @override
+  String get settings_faviconLookupDescription =>
+      'Markah, riwayat, dan daftar lain menampilkan ikon yang diberikan situs saat terakhir dikunjungi. Untuk situs tanpa ikon, ikon dapat dicari.';
+
+  @override
+  String get settings_faviconLookupSourceTitle => 'Cari Ikon yang Hilang';
+
+  @override
+  String get settings_faviconLookupOffLabel => 'Nonaktif';
+
+  @override
+  String get settings_faviconLookupOffDescription =>
+      'Jangan ambil ikon yang hilang untuk daftar. Halaman tetap memuat ikonnya sendiri.';
+
+  @override
+  String get settings_faviconLookupDuckDuckGoDescription =>
+      'Bertanya ke DuckDuckGo, yang dengan begitu mengetahui nama situs di daftar Anda.';
+
+  @override
+  String get settings_faviconLookupWebsiteLabel => 'Dari Situs Web';
+
+  @override
+  String get settings_faviconLookupWebsiteDescription =>
+      'Bertanya langsung ke setiap situs di markah dan riwayat Anda. Situs melihat alamat IP Anda.';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => 'DNS Aman';
 
   @override

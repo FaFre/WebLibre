@@ -66,7 +66,7 @@ class BookmarkEntryTile extends HookConsumerWidget {
         enabled: enabled,
         // The checkbox where the ⋮ button is otherwise.
         contentPadding: const EdgeInsetsDirectional.only(end: 4),
-        leading: UrlIcon([bookmark.url], iconSize: 34.0),
+        leading: UrlIcon([bookmark.url], iconSize: 34.0, allowSiteLookup: true),
         trailing: Checkbox(
           value: isSelected,
           onChanged: enabled ? (_) => onToggleSelected() : null,
@@ -86,7 +86,7 @@ class BookmarkEntryTile extends HookConsumerWidget {
       // Its ⋮ icon 16 from the edge, as an M3 list item's trailing icon and
       // as in folder rows (4 + the button's own 12).
       contentPadding: const EdgeInsetsDirectional.only(end: 4),
-      leading: UrlIcon([bookmark.url], iconSize: 34.0),
+      leading: UrlIcon([bookmark.url], iconSize: 34.0, allowSiteLookup: true),
       trailing: MenuAnchor(
         controller: controller,
         onOpen: menuCallbacks.onOpen,

@@ -21,6 +21,7 @@ class GeckoFetchService {
     bool useOhttp = false,
     String? referrerUrl,
     bool conservative = false,
+    int? maxBodyBytes,
   }) {
     return _api.fetch(
       GeckoFetchRequest(
@@ -37,6 +38,7 @@ class GeckoFetchService {
         useOhttp: useOhttp,
         referrerUrl: referrerUrl,
         conservative: conservative,
+        maxBodyBytes: maxBodyBytes,
       ),
     );
   }

@@ -115,7 +115,18 @@ class Section extends MultiSliver {
                              radius: 12,
                              child: Icon(Icons.check, size: 12),
                            )
-                         : UrlIcon([uri], iconSize: 24),
+                         : UrlIcon(
+                             [uri],
+                             iconSize: 24,
+                             // A download's host is one the site chose, and
+                             // the engine's list has private downloads with
+                             // nothing to tell them apart: stored icons only.
+                             cacheOnly: item.visitType == VisitType.download,
+                             // No allowSiteLookup: lookups take the selected
+                             // tab's route, not the visit's, and a row without
+                             // a container may have had one, since deleting a
+                             // container keeps its visits (#739).
+                           ),
                      title: item.title.mapNotNull(
                        (title) => Text(
                          switch (item.visitType) {

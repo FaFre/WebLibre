@@ -86,6 +86,7 @@ import 'package:weblibre/features/settings/presentation/screens/doh_settings.dar
 import 'package:weblibre/features/settings/presentation/screens/error_logs_screen.dart';
 import 'package:weblibre/features/settings/presentation/screens/experimental_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/extensions_settings.dart';
+import 'package:weblibre/features/settings/presentation/screens/favicon_lookup_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/feature_control_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/fingerprint_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/general_settings.dart';

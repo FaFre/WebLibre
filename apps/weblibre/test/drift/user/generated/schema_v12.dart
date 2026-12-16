@@ -1336,7 +1336,7 @@ class ToolbarButtonConfigs extends Table
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES toolbar_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES toolbar_button_configs(button_id) ON DELETE SET NULL',
   );
   late final GeneratedColumn<String> longPressAction = GeneratedColumn<String>(
     'long_press_action',
@@ -1648,7 +1648,7 @@ class QuickSwitcherButtonConfigs extends Table
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES quick_switcher_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES quick_switcher_button_configs(button_id) ON DELETE SET NULL',
   );
   late final GeneratedColumn<String> longPressAction = GeneratedColumn<String>(
     'long_press_action',

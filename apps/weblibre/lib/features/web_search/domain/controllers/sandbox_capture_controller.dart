@@ -18,6 +18,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
@@ -26,6 +27,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:search_client/search_client.dart';
 import 'package:weblibre/core/routing/routes.dart';
+import 'package:weblibre/domain/services/generic_website.dart';
 import 'package:weblibre/features/geckoview/domain/entities/states/tab.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
@@ -41,7 +43,6 @@ import 'package:weblibre/features/search_credits/domain/controllers/search_token
 import 'package:weblibre/features/search_credits/domain/providers.dart';
 import 'package:weblibre/features/search_credits/domain/providers/proxy_client.dart';
 import 'package:weblibre/features/search_credits/domain/repositories/search_token_stash_repository.dart';
-import 'package:weblibre/features/user/domain/repositories/cache.dart';
 import 'package:weblibre/features/web_search/domain/services/capture_artifact_downloader.dart';
 import 'package:weblibre/features/web_search/domain/services/capture_server.dart';
 import 'package:weblibre/features/web_search/domain/services/sandbox_capture_store.dart';
@@ -160,6 +161,40 @@ SandboxCaptureStore sandboxCaptureStore(Ref ref) => SandboxCaptureStore();
 Stream<SandboxCaptureError> sandboxCaptureErrors(Ref ref) {
   final ctrl = ref.watch(sandboxCaptureControllerProvider.notifier);
   return ctrl.errorStream();
+}
+
+/// Stores the icon a capture returned, unless the capture's tab is private
+/// or unknown: the icon cache keeps the origin, as a private tab's page icon
+/// must not (#739). A function, as `selectedTabRoutingPolicy` is: the
+/// controller calls it per capture, and tests call it without the
+/// controller's host channels.
+@Riverpod(keepAlive: true)
+Raw<Future<void> Function(String tabId, Uri url, Uint8List bytes)>
+sandboxCaptureIconStore(Ref ref) {
+  return (tabId, url, bytes) async {
+    try {
+      final tabMode =
+          ref.read(tabStatesProvider)[tabId]?.tabMode ??
+          await ref
+              .read(tabDatabaseProvider)
+              .tabDao
+              .getTabMode(tabId)
+              .getSingleOrNull();
+      if (tabMode == null || tabMode is PrivateTabMode) return;
+
+      await ref
+          .read(genericWebsiteServiceProvider.notifier)
+          .primeCachedIcon(url, bytes);
+    } catch (error, stackTrace) {
+      ref
+          .read(searchClientLoggerProvider)
+          .w(
+            'Sandbox capture: could not store the icon (tabId=$tabId)',
+            error: error,
+            stackTrace: stackTrace,
+          );
+    }
+  };
 }
 
 /// Orchestrates sandbox capture browsing:
@@ -461,11 +496,13 @@ class SandboxCaptureController extends _$SandboxCaptureController {
         await stash.commitReserved(reservation.id);
         heldReservation = null;
 
-        if (result.faviconBytes != null) {
+        if (result.faviconBytes case final faviconBytes?) {
           unawaited(
-            ref
-                .read(cacheRepositoryProvider.notifier)
-                .cacheIconIfAbsent(receipt.url, result.faviconBytes!),
+            ref.read(sandboxCaptureIconStoreProvider)(
+              newTabId,
+              receipt.url,
+              faviconBytes,
+            ),
           );
         }
       } on OneShotCaptureException catch (e) {

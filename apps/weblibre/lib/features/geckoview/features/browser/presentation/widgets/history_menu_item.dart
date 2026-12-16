@@ -41,7 +41,8 @@ class HistoryMenuItem extends HookConsumerWidget {
     final theme = Theme.of(context);
 
     return MenuItemButton(
-      leadingIcon: UrlIcon([item.url], iconSize: 24),
+      // Opening a menu never looks a site up: the tab may be private (#739).
+      leadingIcon: UrlIcon([item.url], iconSize: 24, cacheOnly: true),
       closeOnActivate: false,
       onPressed: () async {
         await ref

@@ -103,9 +103,7 @@ class _PageInfoTile extends ConsumerWidget {
         error: (error, stackTrace) {
           return FailureWidget(
             title: error.toString(),
-            onRetry: () => ref.refresh(
-              pageInfoProvider(initialTabState.url, isImageRequest: false),
-            ),
+            onRetry: () => ref.refresh(pageInfoProvider(initialTabState.url)),
           );
         },
         loading: () => ListTile(

@@ -12,6 +12,7 @@ import 'package:weblibre/domain/services/favicon_resolver.dart';
 import 'package:weblibre/domain/services/generic_website.dart';
 import 'package:weblibre/features/proxy/domain/services/app_routing_policy.dart';
 import 'package:weblibre/features/user/data/database/database.dart';
+import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/data/providers.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 
@@ -37,7 +38,12 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         userDatabaseProvider.overrideWith((ref) => db),
-        faviconResolverProvider.overrideWithValue(_NeverCalledResolver()),
+        faviconResolverProvider.overrideWith(
+          (ref, lookup) => _NeverCalledResolver(),
+        ),
+        faviconLookupSettingProvider.overrideWithValue(
+          FaviconLookup.duckDuckGo,
+        ),
         geckoIconServiceProvider.overrideWithValue(_FakeGeckoIconService()),
       ],
     );
@@ -75,7 +81,12 @@ void main() {
       ProviderScope(
         overrides: [
           userDatabaseProvider.overrideWith((ref) => db),
-          faviconResolverProvider.overrideWithValue(_NeverCalledResolver()),
+          faviconResolverProvider.overrideWith(
+            (ref, lookup) => _NeverCalledResolver(),
+          ),
+          faviconLookupSettingProvider.overrideWithValue(
+            FaviconLookup.duckDuckGo,
+          ),
           geckoIconServiceProvider.overrideWithValue(_FakeGeckoIconService()),
         ],
         child: MaterialApp(
@@ -121,7 +132,12 @@ void main() {
       ProviderScope(
         overrides: [
           userDatabaseProvider.overrideWith((ref) => db),
-          faviconResolverProvider.overrideWithValue(_NeverCalledResolver()),
+          faviconResolverProvider.overrideWith(
+            (ref, lookup) => _NeverCalledResolver(),
+          ),
+          faviconLookupSettingProvider.overrideWithValue(
+            FaviconLookup.duckDuckGo,
+          ),
           geckoIconServiceProvider.overrideWithValue(_FakeGeckoIconService()),
         ],
         child: MaterialApp(

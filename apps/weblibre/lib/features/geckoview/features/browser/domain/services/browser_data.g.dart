@@ -113,7 +113,7 @@ final class BrowserDataServiceProvider
 }
 
 String _$browserDataServiceHash() =>
-    r'364074aa36f6a40d703d71d6b1dd0614def1b8b3';
+    r'14f711102033d0102c58b0b139adf77db61d0e8b';
 
 abstract class _$BrowserDataService extends $Notifier<void> {
   void build();

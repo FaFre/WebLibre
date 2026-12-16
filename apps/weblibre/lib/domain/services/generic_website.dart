@@ -21,60 +21,117 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:clock/clock.dart';
 import 'package:exceptions/exceptions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:http/io_client.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:weblibre/core/http_error_handler.dart';
 import 'package:weblibre/data/models/web_page_info.dart';
 import 'package:weblibre/domain/services/favicon_resolver.dart';
+import 'package:weblibre/domain/services/favicon_transport.dart';
 import 'package:weblibre/extensions/http_encoding.dart';
 import 'package:weblibre/extensions/uri.dart';
 import 'package:weblibre/features/geckoview/domain/entities/browser_icon.dart';
 import 'package:weblibre/features/proxy/domain/services/app_routing_policy.dart';
+import 'package:weblibre/features/proxy/domain/services/container_routing_snapshot.dart';
 import 'package:weblibre/features/proxy/domain/services/routed_http_client.dart';
+import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/cache.dart';
+import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/web_feed/utils/feed_finder.dart';
 import 'package:weblibre/utils/lru_cache.dart';
 
 part 'generic_website.g.dart';
 
+/// How lookups leave the device: through Gecko, for Secure DNS, when that is
+/// their route, and through Dart's client otherwise ([RoutedFaviconTransport]).
 @Riverpod(keepAlive: true)
-FaviconResolver faviconResolver(Ref ref) => DdgFaviconResolver();
+FaviconTransport faviconTransport(Ref ref) => RoutedFaviconTransport(
+  generalPolicy: () => resolveAppRoutingPolicy(ref, generalContextId),
+);
+
+/// The resolver [lookup] asks, or null for [FaviconLookup.off], which asks
+/// no one.
+@Riverpod(keepAlive: true)
+FaviconResolver? faviconResolver(Ref ref, FaviconLookup lookup) =>
+    switch (lookup) {
+      FaviconLookup.off => null,
+      FaviconLookup.duckDuckGo => DdgFaviconResolver(
+        ref.watch(faviconTransportProvider),
+      ),
+      FaviconLookup.website => WebsiteFaviconResolver(
+        ref.watch(faviconTransportProvider),
+        siteOf: GeckoPublicSuffixListApi().getPublicSuffixPlusOne,
+      ),
+    };
+
+/// The favicon lookup choice once the settings have loaded; null before, when
+/// no lookup runs whatever the stored choice is.
+@Riverpod(keepAlive: true)
+FaviconLookup? faviconLookupSetting(Ref ref) {
+  final loaded = ref.watch(
+    generalSettingsRepositoryProvider.select((value) => value.hasValue),
+  );
+  final lookup = ref.watch(
+    generalSettingsWithDefaultsProvider.select((value) => value.faviconLookup),
+  );
+  return loaded ? lookup : null;
+}
 
 @Riverpod(keepAlive: true)
 GeckoIconService geckoIconService(Ref ref) => GeckoIconService();
 
+/// Host suffixes no public resolver can know, so a lookup would only tell it
+/// the name of a private network.
+const _privateHostSuffixes = [
+  '.local',
+  '.internal',
+  '.lan',
+  '.home',
+  '.home.arpa',
+  '.corp',
+  '.test',
+  '.invalid',
+  '.i2p',
+  '.onion',
+];
+
 @Riverpod(keepAlive: true)
 class GenericWebsiteService extends _$GenericWebsiteService {
   late CacheRepository _cacheRepository;
-  late FaviconResolver _faviconResolver;
   late GeckoIconService _iconsService;
   late final LRUCache<String, BrowserIcon> _browserIconCache;
   final _inFlightIconFetches = <String, Future<BrowserIcon?>>{};
 
   GenericWebsiteService() : _browserIconCache = LRUCache(50);
 
-  /// The earliest time each origin's on-disk entry may be age-checked again.
+  /// How long an origin whose lookup failed is not asked again.
+  static const _errorBackoff = Duration(minutes: 5);
+
+  /// Deadlines held by [_lookupNotBefore] before it is pruned.
+  static const _maxLookupWaits = 512;
+
+  /// After a failed lookup, the earliest time each origin may be asked again.
   ///
-  /// [refreshIconIfStale] is called every time a row resolves an icon, and each
-  /// call costs two database reads before it can conclude that a 7-to-30-day
-  /// TTL has not elapsed. Scrolling a list re-asks for the same origins over
-  /// and over, so the answer is remembered — but as a *deadline*, never as a
-  /// "done" flag. A fresh entry is suppressed exactly until its TTL expires,
-  /// and an attempt that wrote nothing (a resolver error, or a "missing" answer
-  /// for an origin that still holds a real icon) is retried after
-  /// [_staleRecheckBackoff]. Remembering "checked" instead would strand such an
-  /// origin on its old icon until the process restarted.
-  final _staleCheckNotBefore = <String, DateTime>{};
+  /// Without it every build of a row would ask again, each waiting for the
+  /// resolver's timeout. In memory only: a restart may ask once more.
+  final _lookupNotBefore = <String, DateTime>{};
+
+  /// How often the whole cache was cleared (a history deletion, the Clear
+  /// button). A lookup stores its answer only if this did not change while it
+  /// ran, so a lookup that outlives a clear cannot put back what it deleted.
+  var _cacheClears = 0;
+
+  static const _missingIconStaleTtl = Duration(days: 7);
 
   @override
   void build() {
     _cacheRepository = ref.watch(cacheRepositoryProvider.notifier);
-    _faviconResolver = ref.watch(faviconResolverProvider);
     _iconsService = ref.watch(geckoIconServiceProvider);
 
     // The decoded-icon cache is keyed by origin with no notion of the row it
@@ -91,26 +148,46 @@ class GenericWebsiteService extends _$GenericWebsiteService {
     final sub = _cacheRepository.iconInvalidations.listen((event) {
       final origin = event.origin;
       if (origin == null) {
+        _cacheClears++;
         _browserIconCache.clear();
-        _staleCheckNotBefore.clear();
       } else {
         _browserIconCache.remove(origin);
-        _staleCheckNotBefore.remove(origin);
       }
     });
 
     ref.onDispose(sub.cancel);
   }
 
-  static bool _isHttpUrl(Uri url) => url.isHttpOrHttps;
+  /// Forgets every "no icon" answer and every wait after an error, for a new
+  /// favicon lookup choice: another provider gives other answers (#739).
+  ///
+  /// Called where the choice is changed rather than by watching the setting,
+  /// so that showing an icon never starts the settings stream.
+  Future<void> forgetLookupAnswers() async {
+    _lookupNotBefore.clear();
+    await _cacheRepository.deleteMissingIconMarkers();
+  }
 
+  /// An http(s) URL with a host: the only kind with an origin to look up.
+  /// `Uri.origin` throws for anything else (`https:///x`).
+  static bool _isHttpUrl(Uri url) => url.isHttpOrHttps && url.host.isNotEmpty;
+
+  /// Whether a public resolver may be asked about [url]'s host: never a name
+  /// only the local network knows (an address, a single label, a private
+  /// suffix).
   static bool _isResolverEligible(Uri url) {
-    if (!_isHttpUrl(url) || url.host.isEmpty || url.isLocalhost) {
+    if (!_isHttpUrl(url) || url.isLocalhost) {
       return false;
     }
 
-    final host = url.host.toLowerCase();
-    if (host.endsWith('.onion')) {
+    var host = url.host.toLowerCase();
+    if (host.endsWith('.')) {
+      host = host.substring(0, host.length - 1);
+    }
+    if (!host.contains('.')) {
+      return false;
+    }
+    if (_privateHostSuffixes.any(host.endsWith)) {
       return false;
     }
 
@@ -119,14 +196,11 @@ class GenericWebsiteService extends _$GenericWebsiteService {
 
   Future<Result<WebPageInfo>> fetchPageInfo({
     required Uri url,
-    required bool isImageRequest,
     required AppRoutingPolicy policy,
-    bool forceRefresh = false,
   }) {
     return Result.fromAsync(() async {
       final result = await compute((args) async {
-        final [String urlString, bool isImageRequest, AppRoutingPolicy policy] =
-            args;
+        final [String urlString, AppRoutingPolicy policy] = args;
 
         final httpClient = HttpClient();
         // Throws for a blocked policy, which surfaces as a failed Result rather
@@ -139,16 +213,6 @@ class GenericWebsiteService extends _$GenericWebsiteService {
           final response = await client
               .get(baseUri)
               .timeout(const Duration(seconds: 15));
-
-          //When this is a request for an icon and we hit an image, directly return it
-          if (isImageRequest) {
-            final contentType = response.headers['content-type'];
-            if (contentType?.contains('image/') == true) {
-              return {
-                'imageBytes': [response.bodyBytes],
-              };
-            }
-          }
 
           final document = html_parser.parse(response.bodyUnicodeFallback);
 
@@ -165,20 +229,7 @@ class GenericWebsiteService extends _$GenericWebsiteService {
         } finally {
           client.close();
         }
-      }, <dynamic>[url.toString(), isImageRequest, policy]);
-
-      if (result['imageBytes'] case final Uint8List imageBytes) {
-        final favicon = await BrowserIcon.fromBytes(
-          imageBytes,
-          dominantColor: null,
-          source: IconSource.download,
-        );
-        if (favicon != null) {
-          await _cacheRepository.cacheIcon(url, imageBytes);
-          _browserIconCache.set(url.origin, favicon);
-        }
-        return WebPageInfo(url: url, favicon: favicon);
-      }
+      }, <dynamic>[url.toString(), policy]);
 
       return WebPageInfo(
         url: url,
@@ -217,10 +268,7 @@ class GenericWebsiteService extends _$GenericWebsiteService {
     return null;
   }
 
-  Future<BrowserIcon?> _resolveIconWithDdg(
-    Uri url, {
-    required bool cacheMissing,
-  }) {
+  Future<BrowserIcon?> _lookUpIcon(Uri url, FaviconResolver resolver) {
     final origin = url.origin;
     final existing = _inFlightIconFetches[origin];
     if (existing != null) {
@@ -228,102 +276,45 @@ class GenericWebsiteService extends _$GenericWebsiteService {
     }
 
     late final Future<BrowserIcon?> inFlight;
-    inFlight = _fetchAndCacheDdgIcon(url, cacheMissing: cacheMissing)
-        .whenComplete(() {
-          if (identical(_inFlightIconFetches[origin], inFlight)) {
-            _inFlightIconFetches.remove(origin)?.ignore();
-          }
-        });
+    inFlight = _fetchAndCacheIcon(url, resolver).whenComplete(() {
+      if (identical(_inFlightIconFetches[origin], inFlight)) {
+        _inFlightIconFetches.remove(origin)?.ignore();
+      }
+    });
 
     _inFlightIconFetches[origin] = inFlight;
     return inFlight;
   }
 
+  /// Stores [bytes] as [url]'s icon unless it already has one, and only when
+  /// they are an image of at most [maxFaviconBytes]: a stored icon that cannot
+  /// be decoded would keep a good one out.
   Future<void> primeCachedIcon(Uri url, Uint8List bytes) async {
+    if (!_isHttpUrl(url) || bytes.isEmpty || bytes.length > maxFaviconBytes) {
+      return;
+    }
+
+    final decoded = await BrowserIcon.fromBytes(
+      bytes,
+      dominantColor: null,
+      source: IconSource.download,
+    );
+    if (decoded == null) return;
+
     await _cacheRepository.cacheIconIfAbsent(url, bytes);
   }
 
-  /// Deadlines held by [_staleCheckNotBefore] before it is pruned.
-  static const _maxStaleCheckEntries = 512;
-
-  /// How long to wait before re-checking an origin whose refresh attempt wrote
-  /// nothing.
-  static const _staleRecheckBackoff = Duration(minutes: 30);
-
-  static const _iconStaleTtl = Duration(days: 30);
-  static const _missingIconStaleTtl = Duration(days: 7);
-
-  Future<void> refreshIconIfStale(Uri url) async {
-    // Nothing this method does can help an origin the resolver will not serve,
-    // and deciding that is pure — cheaper than the two reads it saves. It also
-    // guarantees the `url.origin` reads below cannot throw, since eligibility
-    // implies an http(s) url with a host.
-    if (!_isResolverEligible(url)) return;
-
-    final origin = url.origin;
-    if (_inFlightIconFetches.containsKey(origin)) return;
-
-    final now = DateTime.now();
-    final notBefore = _staleCheckNotBefore[origin];
-    if (notBefore != null && now.isBefore(notBefore)) return;
-
-    final rawIcon = await _cacheRepository.getCachedIconRaw(origin);
-    final fetchedAt = rawIcon == null
-        ? null
-        : await _cacheRepository.getCachedIconFetchDate(origin);
-
-    if (rawIcon == null || fetchedAt == null) {
-      // Nothing cached to age out. Whatever eventually caches an icon here
-      // announces itself and clears this deadline, so a plain backoff is enough
-      // to stop every scroll pass from re-asking in the meantime.
-      _deferStaleCheck(origin, now.add(_staleRecheckBackoff));
-      return;
-    }
-
-    final isMissing = _cacheRepository.isMissingIconBytes(rawIcon);
-    final expiresAt = fetchedAt.add(
-      isMissing ? _missingIconStaleTtl : _iconStaleTtl,
-    );
-
-    if (now.isBefore(expiresAt)) {
-      // Known fresh: there is nothing worth asking again until the TTL runs
-      // out, which is the whole point of remembering a deadline.
-      _deferStaleCheck(origin, expiresAt);
-      return;
-    }
-
-    // Bound the retry rate *before* the attempt. A resolver error, or a
-    // "missing" answer for an origin that still holds a real icon, writes
-    // nothing and therefore announces nothing — without this the next scroll
-    // pass would ask again immediately. A refresh that succeeds does write,
-    // which clears this deadline and lets the next check read the new fetch
-    // date instead.
-    _deferStaleCheck(origin, now.add(_staleRecheckBackoff));
-
-    if (!ref.mounted) return;
-    await _resolveIconWithDdg(url, cacheMissing: isMissing);
-  }
-
-  void _deferStaleCheck(String origin, DateTime notBefore) {
-    if (_staleCheckNotBefore.length >= _maxStaleCheckEntries &&
-        !_staleCheckNotBefore.containsKey(origin)) {
-      // Bounded rather than precise: drop the deadlines that have already
-      // passed, and start over if that frees nothing. Forgetting costs one more
-      // round of checks, whereas growing without limit would not.
-      final now = DateTime.now();
-      _staleCheckNotBefore.removeWhere((_, at) => !now.isBefore(at));
-
-      if (_staleCheckNotBefore.length >= _maxStaleCheckEntries) {
-        _staleCheckNotBefore.clear();
-      }
-    }
-
-    _staleCheckNotBefore[origin] = notBefore;
-  }
-
+  /// The icon for the first of [urlList] that has one: stored, or looked up
+  /// as the favicon lookup setting allows.
+  ///
+  /// [cacheOnly] looks nothing up. [allowSiteLookup] lets "From the website"
+  /// contact the site; without it that choice asks no one, so a list whose
+  /// hosts a third party chose (feeds, suggestions, search engines) never
+  /// makes the app contact them (#739).
   Future<BrowserIcon?> getUrlIcon(
     List<Uri> urlList, {
     bool cacheOnly = false,
+    bool allowSiteLookup = false,
   }) async {
     final eligibleUrls = urlList.where(_isHttpUrl).toList();
     if (eligibleUrls.isEmpty) {
@@ -337,46 +328,69 @@ class GenericWebsiteService extends _$GenericWebsiteService {
       }
     }
 
-    if (cacheOnly) {
-      return await _loadIconWithoutNetwork(eligibleUrls.first);
-    }
+    // Read now rather than at build: a change applies to the next lookup, and
+    // settings that have not loaded yet ask no one.
+    final lookup = cacheOnly
+        ? FaviconLookup.off
+        : ref.read(faviconLookupSettingProvider) ?? FaviconLookup.off;
+    final resolver = switch (lookup) {
+      FaviconLookup.off => null,
+      FaviconLookup.website when !allowSiteLookup => null,
+      _ => ref.read(faviconResolverProvider(lookup)),
+    };
 
-    for (final url in eligibleUrls) {
-      if (!_isResolverEligible(url)) {
-        continue;
-      }
+    if (resolver != null) {
+      for (final url in eligibleUrls) {
+        if (!_isResolverEligible(url) || _isWaitingAfterError(url.origin)) {
+          continue;
+        }
 
-      if (await _hasFreshMissingIcon(url)) {
-        continue;
-      }
+        if (await _hasFreshMissingIcon(url)) {
+          continue;
+        }
 
-      if (ref.mounted) {
-        final resolved = await _resolveIconWithDdg(url, cacheMissing: true);
+        if (!ref.mounted) break;
+        final resolved = await _lookUpIcon(url, resolver);
         if (resolved != null) {
           return resolved;
         }
       }
     }
 
-    BrowserIcon? generatedFallback;
-    for (final url in eligibleUrls) {
-      final icon = await _loadIconWithoutNetwork(url);
-      if (icon == null) {
-        continue;
-      }
-      if (icon.source != IconSource.generator) {
-        return icon;
-      }
-      generatedFallback ??= icon;
-    }
-
-    return generatedFallback;
+    return await _generateIcon(eligibleUrls.first);
   }
 
-  Future<BrowserIcon?> _fetchAndCacheDdgIcon(
-    Uri url, {
-    required bool cacheMissing,
-  }) async {
+  bool _isWaitingAfterError(String origin) {
+    final notBefore = _lookupNotBefore[origin];
+    if (notBefore == null) return false;
+    if (clock.now().isBefore(notBefore)) return true;
+
+    _lookupNotBefore.remove(origin);
+    return false;
+  }
+
+  void _waitAfterError(String origin) {
+    if (_lookupNotBefore.length >= _maxLookupWaits &&
+        !_lookupNotBefore.containsKey(origin)) {
+      // Bounded rather than precise: drop the waits that have passed, and
+      // start over if that frees nothing. Forgetting costs one more request.
+      final now = clock.now();
+      _lookupNotBefore.removeWhere((_, at) => !now.isBefore(at));
+
+      if (_lookupNotBefore.length >= _maxLookupWaits) {
+        _lookupNotBefore.clear();
+      }
+    }
+
+    _lookupNotBefore[origin] = clock.now().add(_errorBackoff);
+  }
+
+  Future<BrowserIcon?> _fetchAndCacheIcon(
+    Uri url,
+    FaviconResolver resolver,
+  ) async {
+    final clearsAtStart = _cacheClears;
+
     // The lookup tells the resolver which host is being displayed, so it has to
     // travel the route of the tab that is displaying it. Falling back to the
     // general container would hand that host to a third party over a direct
@@ -387,13 +401,18 @@ class GenericWebsiteService extends _$GenericWebsiteService {
     // than overreach: the icon cache is global and keyed by origin, so whichever
     // surface asks first decides the route for all of them, and a contextless
     // request routed direct would leak the host just as surely. The cost is
-    // bounded — a blocked lookup resolves to an error, which yields a generated
-    // placeholder and is not negatively cached, so it retries once the route
-    // works again.
-    final result = await _faviconResolver.resolve(
+    // bounded — a blocked lookup yields a generated placeholder and is neither
+    // negatively cached nor waited on, so it is asked again once the route
+    // works.
+    final result = await resolver.resolve(
       url,
       policy: await ref.read(selectedTabRoutingPolicyProvider)(),
     );
+
+    // A clear while the lookup ran deleted what it would store: storing it now
+    // would put the site back.
+    bool mayStore() => ref.mounted && _cacheClears == clearsAtStart;
+
     switch (result.status) {
       case FaviconResolveStatus.hit:
         final bytes = result.bytes!;
@@ -403,17 +422,26 @@ class GenericWebsiteService extends _$GenericWebsiteService {
           source: IconSource.download,
         );
         if (decoded == null) {
+          // Not an image: no better than a failed request.
+          _waitAfterError(url.origin);
           return null;
         }
 
-        await _cacheRepository.cacheIcon(url, bytes);
-        return _browserIconCache.set(url.origin, decoded);
+        if (!mayStore()) return decoded;
+
+        // Never over an icon stored meanwhile (the page's own, loaded while
+        // the lookup ran): show whatever is stored now.
+        await _cacheRepository.cacheIconIfAbsent(url, bytes);
+        return await getCachedIcon(url) ?? decoded;
       case FaviconResolveStatus.missing:
-        if (cacheMissing) {
+        if (mayStore()) {
           await _cacheRepository.cacheMissingIcon(url);
         }
         return null;
       case FaviconResolveStatus.error:
+        _waitAfterError(url.origin);
+        return null;
+      case FaviconResolveStatus.blocked:
         return null;
     }
   }
@@ -429,34 +457,21 @@ class GenericWebsiteService extends _$GenericWebsiteService {
       return false;
     }
 
-    return DateTime.now().difference(fetchedAt) < _missingIconStaleTtl;
+    return clock.now().difference(fetchedAt) < _missingIconStaleTtl;
   }
 
-  Future<BrowserIcon?> _loadIconWithoutNetwork(Uri url) async {
+  /// A placeholder drawn from [url]'s name. Native draws it and stores
+  /// nothing, so it can never refill the cache behind a clear.
+  Future<BrowserIcon?> _generateIcon(Uri url) async {
     final result = await _iconsService.loadIcon(
       url: url,
       waitOnNetworkLoad: false,
     );
 
-    final decoded = await BrowserIcon.fromBytes(
+    return await BrowserIcon.fromBytes(
       result.image,
       dominantColor: result.color == null ? null : Color(result.color!),
       source: result.source,
     );
-    if (decoded == null) {
-      return null;
-    }
-
-    if (result.source == IconSource.generator) {
-      _browserIconCache.remove(url.origin);
-      return decoded;
-    }
-
-    if (result.source != IconSource.generator &&
-        result.source != IconSource.memory) {
-      await _cacheRepository.cacheIcon(url, result.image);
-    }
-
-    return _browserIconCache.set(url.origin, decoded);
   }
 }

@@ -49,7 +49,7 @@ final class ContainerHistoryRepositoryProvider
 }
 
 String _$containerHistoryRepositoryHash() =>
-    r'7b1b701a1c9faaa55d274781cf2726df9ccc01e3';
+    r'a8bac9157ba99a24d28cd2c8d6815fe33e3cfb45';
 
 /// Mutations that combine the visit→container relation (`visit_container`) with
 /// Mozilla Places, the source of truth for the visits themselves.

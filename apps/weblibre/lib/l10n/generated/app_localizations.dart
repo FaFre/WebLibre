@@ -18709,6 +18709,78 @@ abstract class AppLocalizations {
   /// **'Off'**
   String get settings_uploadMetadataReviewOffLabel;
 
+  /// Title of the setting that decides where icons for sites in lists (bookmarks, history, search suggestions) come from when no visited page supplied one, of its row in Privacy & Security and of its screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Website Icons'**
+  String get settings_faviconLookupTitle;
+
+  /// Section heading on the Website Icons screen, above the choice of who is asked for a missing icon. One short word.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get settings_faviconLookupSectionTitle;
+
+  /// Subtitle of the Website Icons screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Icons for sites in your lists that no page has supplied'**
+  String get settings_faviconLookupSubtitle;
+
+  /// Subtitle of the Website Icons row in Privacy & Security and in the settings search.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who is asked for missing icons in lists'**
+  String get settings_indexFaviconLookupSubtitle;
+
+  /// Comma-separated search terms for this setting. Not displayed; include synonyms users might type.
+  ///
+  /// In en, this message translates to:
+  /// **'favicon, favicons, icons, site icons, duckduckgo, lookup, privacy'**
+  String get settings_faviconLookupKeywords;
+
+  /// Explanation at the top of the Website Icons screen, above the choices of who is asked for a missing icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks, history and other lists show the icon a site supplied when you last visited it. For a site without one, an icon can be looked up.'**
+  String get settings_faviconLookupDescription;
+
+  /// Heading above the choices of who is asked for an icon that no visited page supplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Look Up Missing Icons'**
+  String get settings_faviconLookupSourceTitle;
+
+  /// Website icons choice: no icon is looked up; lists show stored icons and placeholders.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settings_faviconLookupOffLabel;
+
+  /// Explanation under the Off choice for website icons: nothing is requested for lists, but the pages the user opens still show their own icons.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t fetch missing icons for lists. Pages still load their own icons.'**
+  String get settings_faviconLookupOffDescription;
+
+  /// Explanation under the DuckDuckGo choice for website icons: says who learns what. DuckDuckGo is a brand name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks DuckDuckGo, which learns the names of the sites in your lists.'**
+  String get settings_faviconLookupDuckDuckGoDescription;
+
+  /// Website icons choice: the icon is requested from each site itself.
+  ///
+  /// In en, this message translates to:
+  /// **'From the Website'**
+  String get settings_faviconLookupWebsiteLabel;
+
+  /// Explanation under the From the Website choice for website icons: says who learns what.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks each site in your bookmarks and history directly. The site sees your IP address.'**
+  String get settings_faviconLookupWebsiteDescription;
+
   /// Row that opens the secure DNS settings. Secure DNS is DNS over HTTPS: encrypted lookups of website addresses. Use the plain term people know from their phone or other browsers.
   ///
   /// In en, this message translates to:

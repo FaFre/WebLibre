@@ -1598,7 +1598,7 @@ class ToolbarButtonConfigs extends Table
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES toolbar_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES toolbar_button_configs(button_id) ON DELETE SET NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [

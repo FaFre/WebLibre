@@ -2315,6 +2315,54 @@
   "@settings_uploadMetadataReviewOffLabel": {
     "description": "Image metadata option: images are uploaded as they are, without being checked. One of three segments sharing a single row on a phone: keep it to one or two short words."
   },
+  "settings_faviconLookupTitle": "Website Icons",
+  "@settings_faviconLookupTitle": {
+    "description": "Title of the setting that decides where icons for sites in lists (bookmarks, history, search suggestions) come from when no visited page supplied one, of its row in Privacy & Security and of its screen."
+  },
+  "settings_faviconLookupSectionTitle": "Source",
+  "@settings_faviconLookupSectionTitle": {
+    "description": "Section heading on the Website Icons screen, above the choice of who is asked for a missing icon. One short word."
+  },
+  "settings_faviconLookupSubtitle": "Icons for sites in your lists that no page has supplied",
+  "@settings_faviconLookupSubtitle": {
+    "description": "Subtitle of the Website Icons screen."
+  },
+  "settings_indexFaviconLookupSubtitle": "Choose who is asked for missing icons in lists",
+  "@settings_indexFaviconLookupSubtitle": {
+    "description": "Subtitle of the Website Icons row in Privacy & Security and in the settings search."
+  },
+  "settings_faviconLookupKeywords": "favicon, favicons, icons, site icons, duckduckgo, lookup, privacy",
+  "@settings_faviconLookupKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "settings_faviconLookupDescription": "Bookmarks, history and other lists show the icon a site supplied when you last visited it. For a site without one, an icon can be looked up.",
+  "@settings_faviconLookupDescription": {
+    "description": "Explanation at the top of the Website Icons screen, above the choices of who is asked for a missing icon."
+  },
+  "settings_faviconLookupSourceTitle": "Look Up Missing Icons",
+  "@settings_faviconLookupSourceTitle": {
+    "description": "Heading above the choices of who is asked for an icon that no visited page supplied."
+  },
+  "settings_faviconLookupOffLabel": "Off",
+  "@settings_faviconLookupOffLabel": {
+    "description": "Website icons choice: no icon is looked up; lists show stored icons and placeholders."
+  },
+  "settings_faviconLookupOffDescription": "Don't fetch missing icons for lists. Pages still load their own icons.",
+  "@settings_faviconLookupOffDescription": {
+    "description": "Explanation under the Off choice for website icons: nothing is requested for lists, but the pages the user opens still show their own icons."
+  },
+  "settings_faviconLookupDuckDuckGoDescription": "Asks DuckDuckGo, which learns the names of the sites in your lists.",
+  "@settings_faviconLookupDuckDuckGoDescription": {
+    "description": "Explanation under the DuckDuckGo choice for website icons: says who learns what. DuckDuckGo is a brand name and stays as it is."
+  },
+  "settings_faviconLookupWebsiteLabel": "From the Website",
+  "@settings_faviconLookupWebsiteLabel": {
+    "description": "Website icons choice: the icon is requested from each site itself."
+  },
+  "settings_faviconLookupWebsiteDescription": "Asks each site in your bookmarks and history directly. The site sees your IP address.",
+  "@settings_faviconLookupWebsiteDescription": {
+    "description": "Explanation under the From the Website choice for website icons: says who learns what."
+  },
   "settings_dnsOverHttpsTileTitle": "Secure DNS",
   "@settings_dnsOverHttpsTileTitle": {
     "description": "Row that opens the secure DNS settings. Secure DNS is DNS over HTTPS: encrypted lookups of website addresses. Use the plain term people know from their phone or other browsers."

@@ -1336,7 +1336,7 @@ class ToolbarButtonConfigs extends Table
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES toolbar_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES toolbar_button_configs(button_id) ON DELETE SET NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1607,7 +1607,7 @@ class QuickSwitcherButtonConfigs extends Table
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     $customConstraints:
-        'REFERENCES quick_switcher_button_configs(button_id)ON DELETE SET NULL',
+        'REFERENCES quick_switcher_button_configs(button_id) ON DELETE SET NULL',
   );
   @override
   List<GeneratedColumn> get $columns => [

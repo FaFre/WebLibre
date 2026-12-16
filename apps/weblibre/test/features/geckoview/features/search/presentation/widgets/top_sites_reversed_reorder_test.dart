@@ -51,10 +51,8 @@ class _NoIcons extends GenericWebsiteService {
   Future<BrowserIcon?> getUrlIcon(
     List<Uri> urlList, {
     bool cacheOnly = false,
+    bool allowSiteLookup = false,
   }) async => null;
-
-  @override
-  Future<void> refreshIconIfStale(Uri url) async {}
 }
 
 /// Six shortcuts — two rows of four in a phone-wide grid — and two

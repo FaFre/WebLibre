@@ -11817,6 +11817,49 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings_uploadMetadataReviewOffLabel => 'Выкл.';
 
   @override
+  String get settings_faviconLookupTitle => 'Значки сайтов';
+
+  @override
+  String get settings_faviconLookupSectionTitle => 'Источник';
+
+  @override
+  String get settings_faviconLookupSubtitle =>
+      'Значки сайтов из ваших списков, которые ещё не предоставила ни одна страница';
+
+  @override
+  String get settings_indexFaviconLookupSubtitle =>
+      'Выберите, у кого запрашивать недостающие значки в списках';
+
+  @override
+  String get settings_faviconLookupKeywords =>
+      'фавикон, favicon, значки, значки сайтов, duckduckgo, приватность';
+
+  @override
+  String get settings_faviconLookupDescription =>
+      'Закладки, история и другие списки показывают значок, который сайт предоставил при последнем посещении. Если у сайта его нет, значок можно запросить.';
+
+  @override
+  String get settings_faviconLookupSourceTitle => 'Запрос недостающих значков';
+
+  @override
+  String get settings_faviconLookupOffLabel => 'Выкл.';
+
+  @override
+  String get settings_faviconLookupOffDescription =>
+      'Не загружать недостающие значки для списков. Страницы по-прежнему загружают свои значки.';
+
+  @override
+  String get settings_faviconLookupDuckDuckGoDescription =>
+      'Запрашивает DuckDuckGo, который так узнаёт названия сайтов из ваших списков.';
+
+  @override
+  String get settings_faviconLookupWebsiteLabel => 'С сайта';
+
+  @override
+  String get settings_faviconLookupWebsiteDescription =>
+      'Запрашивает каждый сайт из закладок и истории напрямую. Сайт видит ваш IP-адрес.';
+
+  @override
   String get settings_dnsOverHttpsTileTitle => 'Безопасный DNS';
 
   @override

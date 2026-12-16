@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "icons@mozac.org"
+    }
+  },
+  "name": "WebLibre Page Icons",
+  "description": "Loads a page's icon from the page itself, on the page's own route and cookie jar. Replaces Android Components' browser-icons extension under its id.",
+  "version": "739.1.2",
+  "content_scripts": [
+    {
+      "matches": ["*://*/*"],
+      "js": ["icons.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "permissions": [
+    "<all_urls>",
+    "geckoViewAddons",
+    "nativeMessaging",
+    "nativeMessagingFromContent"
+  ]
+}

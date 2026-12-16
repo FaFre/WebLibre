@@ -99,6 +99,10 @@ part of 'routes.dart';
       ],
     ),
     TypedGoRoute<DohSettingsRoute>(name: 'DohSettingsRoute', path: 'doh'),
+    TypedGoRoute<FaviconLookupSettingsRoute>(
+      name: 'FaviconLookupSettingsRoute',
+      path: 'favicons',
+    ),
     TypedGoRoute<FingerprintSettingsRoute>(
       name: 'FingerprintSettingsRoute',
       path: 'fingerprint',
@@ -343,6 +347,14 @@ class DohSettingsRoute extends GoRouteData with $DohSettingsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const DohSettingsScreen();
+  }
+}
+
+class FaviconLookupSettingsRoute extends GoRouteData
+    with $FaviconLookupSettingsRoute {
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const FaviconLookupSettingsScreen();
   }
 }
 

@@ -71,6 +71,7 @@ import 'package:weblibre/features/share_intent/domain/entities/intent_container_
 import 'package:weblibre/features/share_intent/domain/entities/shared_content.dart';
 import 'package:weblibre/features/tor/domain/services/tor_proxy.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
+import 'package:weblibre/features/user/domain/repositories/cache.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/wallpaper/domain/providers.dart';
 import 'package:weblibre/features/web_feed/domain/providers/add_dialog_blocking.dart';
@@ -222,12 +223,17 @@ class _BrowserViewState extends ConsumerState<BrowserView>
           .fetchSettings()
           .then((settings) async {
             if (settings.historyAutoCleanInterval > Duration.zero) {
+              final expiredBefore = DateTime.now().subtract(
+                settings.historyAutoCleanInterval,
+              );
               await ref
                   .read(historyRepositoryProvider.notifier)
-                  .deleteVisitsBetween(
-                    DateTime(0),
-                    DateTime.now().subtract(settings.historyAutoCleanInterval),
-                  );
+                  .deleteVisitsBetween(DateTime(0), expiredBefore);
+              // The icons of sites not visited since go with their visits
+              // (#739).
+              await ref
+                  .read(cacheRepositoryProvider.notifier)
+                  .deleteIconsFetchedBetween(DateTime(0), expiredBefore);
 
               unawaited(ref.read(localIndexPrunerProvider.notifier).prune());
             }

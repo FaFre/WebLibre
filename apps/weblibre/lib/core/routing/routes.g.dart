@@ -1812,6 +1812,12 @@ RouteBase get $settingsRoute => GoRouteData.$route(
       factory: $DohSettingsRoute._fromState,
     ),
     GoRouteData.$route(
+      path: 'favicons',
+      name: 'FaviconLookupSettingsRoute',
+      hasOverriddenOnExit: false,
+      factory: $FaviconLookupSettingsRoute._fromState,
+    ),
+    GoRouteData.$route(
       path: 'fingerprint',
       name: 'FingerprintSettingsRoute',
       hasOverriddenOnExit: false,
@@ -2395,6 +2401,27 @@ mixin $DohSettingsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/settings/doh');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $FaviconLookupSettingsRoute on GoRouteData {
+  static FaviconLookupSettingsRoute _fromState(GoRouterState state) =>
+      FaviconLookupSettingsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/settings/favicons');
 
   @override
   void go(BuildContext context) => context.go(location);

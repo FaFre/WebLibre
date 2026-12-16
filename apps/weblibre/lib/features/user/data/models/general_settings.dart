@@ -341,6 +341,15 @@ enum HomeSearchBarPlacement { auto, top, tabBar }
 /// best match sits next to it.
 enum SearchFieldPlacement { auto, top, bottom }
 
+/// Where an icon a list shows comes from when no page has supplied one
+/// (#739).
+///
+/// [off] makes no request at all: lists show the icons pages stored and
+/// placeholders. [duckDuckGo] asks DuckDuckGo, which learns the names of the
+/// sites in the lists. [website] asks each site in the bookmarks, history and
+/// recently closed tabs for its `/favicon.ico`; the site sees the IP address.
+enum FaviconLookup { off, duckDuckGo, website }
+
 enum DeleteBrowsingDataType {
   tabs,
   history,
@@ -573,6 +582,13 @@ class GeneralSettings with FastEquatable {
   @JsonKey(unknownEnumValue: UploadMetadataReviewMode.ask)
   final UploadMetadataReviewMode uploadMetadataReview;
 
+  /// Where icons for lists come from when no page has supplied one. Read when
+  /// a lookup would start, so a change applies to the next one. Defaults to
+  /// [FaviconLookup.off], also for existing installs; an unknown value from a
+  /// newer version reads as off, the choice that sends nothing.
+  @JsonKey(unknownEnumValue: FaviconLookup.off)
+  final FaviconLookup faviconLookup;
+
   /// Where downloads are saved: a Storage Access Framework tree URI
   /// (`content://…`) the app holds a persisted write grant for, or null for the
   /// system's public Downloads folder.
@@ -803,6 +819,7 @@ class GeneralSettings with FastEquatable {
     required this.pullToRefreshTriggerDistance,
     required this.useExternalDownloadManager,
     required this.uploadMetadataReview,
+    required this.faviconLookup,
     required this.downloadDirectoryUri,
     required this.doubleBackCloseTab,
     required this.unassignedTabsAutoCleanInterval,
@@ -913,6 +930,7 @@ class GeneralSettings with FastEquatable {
     double? pullToRefreshTriggerDistance,
     bool? useExternalDownloadManager,
     UploadMetadataReviewMode? uploadMetadataReview,
+    FaviconLookup? faviconLookup,
     this.downloadDirectoryUri,
     bool? doubleBackCloseTab,
     Duration? unassignedTabsAutoCleanInterval,
@@ -1041,6 +1059,7 @@ class GeneralSettings with FastEquatable {
        useExternalDownloadManager = useExternalDownloadManager ?? false,
        uploadMetadataReview =
            uploadMetadataReview ?? UploadMetadataReviewMode.ask,
+       faviconLookup = faviconLookup ?? FaviconLookup.off,
        doubleBackCloseTab = doubleBackCloseTab ?? true,
        unassignedTabsAutoCleanInterval =
            unassignedTabsAutoCleanInterval ?? Duration.zero,
@@ -1617,6 +1636,7 @@ class GeneralSettings with FastEquatable {
     pullToRefreshTriggerDistance,
     useExternalDownloadManager,
     uploadMetadataReview,
+    faviconLookup,
     downloadDirectoryUri,
     doubleBackCloseTab,
     unassignedTabsAutoCleanInterval,

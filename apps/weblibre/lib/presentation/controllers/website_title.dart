@@ -71,7 +71,6 @@ class CompletePageInfo extends _$CompletePageInfo {
 Future<WebPageInfo> pageInfo(
   Ref ref,
   Uri url, {
-  required bool isImageRequest,
 
   /// The tab the page belongs to, whose route the request must take. Null
   /// means the selected tab, which is right for callers that only ever look
@@ -94,7 +93,7 @@ Future<WebPageInfo> pageInfo(
 
   final result = await ref
       .watch(genericWebsiteServiceProvider.notifier)
-      .fetchPageInfo(url: url, isImageRequest: isImageRequest, policy: policy);
+      .fetchPageInfo(url: url, policy: policy);
 
   if (!result.isSuccess) {
     link.close();
@@ -112,7 +111,6 @@ AsyncValue<EquatableValue<Set<Uri>?>> websiteFeedProvider(
   final feeds = ref.watch(
     pageInfoProvider(
       tabState.url,
-      isImageRequest: false,
       tabId: tabId,
     ).select((value) => value.whenData((data) => EquatableValue(data.feeds))),
   );

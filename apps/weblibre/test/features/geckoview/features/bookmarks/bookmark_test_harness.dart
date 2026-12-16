@@ -40,10 +40,8 @@ class _NoIcons extends GenericWebsiteService {
   Future<BrowserIcon?> getUrlIcon(
     List<Uri> urlList, {
     bool cacheOnly = false,
+    bool allowSiteLookup = false,
   }) async => null;
-
-  @override
-  Future<void> refreshIconIfStale(Uri url) async {}
 }
 
 /// `persist()` storage kept in memory, for tests without widgets.

@@ -7693,6 +7693,7 @@ class GeckoFetchRequest {
     required this.useOhttp,
     this.referrerUrl,
     required this.conservative,
+    this.maxBodyBytes,
   });
 
   String url;
@@ -7721,6 +7722,10 @@ class GeckoFetchRequest {
 
   bool conservative;
 
+  /// The most body bytes read; a larger body fails the fetch rather than
+  /// being read whole. Null reads any size.
+  int? maxBodyBytes;
+
   List<Object?> _toList() {
     return <Object?>[
       url,
@@ -7736,6 +7741,7 @@ class GeckoFetchRequest {
       useOhttp,
       referrerUrl,
       conservative,
+      maxBodyBytes,
     ];
   }
 
@@ -7759,6 +7765,7 @@ class GeckoFetchRequest {
       useOhttp: result[10]! as bool,
       referrerUrl: result[11] as String?,
       conservative: result[12]! as bool,
+      maxBodyBytes: result[13] as int?,
     );
   }
 
@@ -7783,7 +7790,8 @@ class GeckoFetchRequest {
         _deepEquals(private, other.private) &&
         _deepEquals(useOhttp, other.useOhttp) &&
         _deepEquals(referrerUrl, other.referrerUrl) &&
-        _deepEquals(conservative, other.conservative);
+        _deepEquals(conservative, other.conservative) &&
+        _deepEquals(maxBodyBytes, other.maxBodyBytes);
   }
 
   @override
@@ -7792,7 +7800,7 @@ class GeckoFetchRequest {
 
   @override
   String toString() {
-    return 'GeckoFetchRequest(url: $url, method: $method, headers: $headers, connectTimeoutMillis: $connectTimeoutMillis, readTimeoutMillis: $readTimeoutMillis, body: $body, redirect: $redirect, cookiePolicy: $cookiePolicy, useCaches: $useCaches, private: $private, useOhttp: $useOhttp, referrerUrl: $referrerUrl, conservative: $conservative)';
+    return 'GeckoFetchRequest(url: $url, method: $method, headers: $headers, connectTimeoutMillis: $connectTimeoutMillis, readTimeoutMillis: $readTimeoutMillis, body: $body, redirect: $redirect, cookiePolicy: $cookiePolicy, useCaches: $useCaches, private: $private, useOhttp: $useOhttp, referrerUrl: $referrerUrl, conservative: $conservative, maxBodyBytes: $maxBodyBytes)';
   }
 }
 

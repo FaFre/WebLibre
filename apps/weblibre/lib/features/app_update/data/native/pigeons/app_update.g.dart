@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -46,9 +46,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -97,12 +96,23 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
+
 /// A distribution channel (BuildConfig.DISTRIBUTION).
-enum BuildDistribution { github, play, fdroid }
+enum BuildDistribution {
+  github,
+  play,
+  fdroid;
+}
 
-enum BuildTrack { stable, alpha }
+enum BuildTrack {
+  stable,
+  alpha;
+}
 
-enum BuildRenderer { skia, impeller }
+enum BuildRenderer {
+  skia,
+  impeller;
+}
 
 /// A bundled component of the build manifest.
 enum BuildComponent {
@@ -110,10 +120,14 @@ enum BuildComponent {
   androidComponents,
   applicationServices,
   tor,
-  singbox,
+  singbox;
 }
 
-enum ComponentStatus { known, unknown, notBundled }
+enum ComponentStatus {
+  known,
+  unknown,
+  notBundled;
+}
 
 /// Why native verification or installation failed. Dart maps each to an
 /// `UpdateFailureKind`.
@@ -130,9 +144,8 @@ enum NativeFailure {
   installStorage,
   installBlocked,
   installUnknown,
-
   /// A live session holds the reservation (7.5 step 7); nothing failed.
-  reservationActive,
+  reservationActive;
 }
 
 /// Installer journal phases (7.5), also the phases of a status event.
@@ -144,21 +157,41 @@ enum InstallerPhase {
   abandonRequested,
   succeeded,
   failed,
-  abandoned,
+  abandoned;
 }
 
 /// What stage 1 of recovery found Android doing (7.6).
-enum ReconcileResult { none, succeeded, inProgress, awaitingUserAction, failed }
+enum ReconcileResult {
+  none,
+  succeeded,
+  inProgress,
+  awaitingUserAction,
+  failed;
+}
 
-enum PlayAvailability { notAvailable, available, inProgress, unknown, error }
+enum PlayAvailability {
+  notAvailable,
+  available,
+  inProgress,
+  unknown,
+  error;
+}
 
 /// What a Play `InstallErrorCode` means for the user, mapped natively where
 /// the codes are defined (8.7).
-enum PlayFailure { notOwned, unavailable, other }
+enum PlayFailure {
+  notOwned,
+  unavailable,
+  other;
+}
 
 /// How the flexible flow's consent sheet was answered: the flow's result
 /// code (`RESULT_OK`, `RESULT_CANCELED`, `RESULT_IN_APP_UPDATE_FAILED`).
-enum PlayFlowResult { accepted, declined, failed }
+enum PlayFlowResult {
+  accepted,
+  declined,
+  failed;
+}
 
 /// Play's install status.
 enum PlayInstallStatus {
@@ -169,7 +202,7 @@ enum PlayInstallStatus {
   installing,
   installed,
   failed,
-  canceled,
+  canceled;
 }
 
 /// One bundled component, from the build manifest.
@@ -193,12 +226,17 @@ class ComponentIdentityMessage {
   String? revision;
 
   List<Object?> _toList() {
-    return <Object?>[id, status, version, buildId, revision];
+    return <Object?>[
+      id,
+      status,
+      version,
+      buildId,
+      revision,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ComponentIdentityMessage decode(Object result) {
     result as List<Object?>;
@@ -214,18 +252,13 @@ class ComponentIdentityMessage {
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! ComponentIdentityMessage ||
-        other.runtimeType != runtimeType) {
+    if (other is! ComponentIdentityMessage || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) &&
-        _deepEquals(status, other.status) &&
-        _deepEquals(version, other.version) &&
-        _deepEquals(buildId, other.buildId) &&
-        _deepEquals(revision, other.revision);
+    return _deepEquals(id, other.id) && _deepEquals(status, other.status) && _deepEquals(version, other.version) && _deepEquals(buildId, other.buildId) && _deepEquals(revision, other.revision);
   }
 
   @override
@@ -324,8 +357,7 @@ class InstalledBuildInfo {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InstalledBuildInfo decode(Object result) {
     result as List<Object?>;
@@ -346,8 +378,7 @@ class InstalledBuildInfo {
       logicalReleaseSequence: result[13]! as int,
       buildTimeEpochMs: result[14]! as int,
       sdkInt: result[15]! as int,
-      components: (result[16]! as List<Object?>)
-          .cast<ComponentIdentityMessage>(),
+      components: (result[16]! as List<Object?>).cast<ComponentIdentityMessage>(),
     );
   }
 
@@ -360,23 +391,7 @@ class InstalledBuildInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageId, other.packageId) &&
-        _deepEquals(versionCode, other.versionCode) &&
-        _deepEquals(versionName, other.versionName) &&
-        _deepEquals(distribution, other.distribution) &&
-        _deepEquals(track, other.track) &&
-        _deepEquals(renderer, other.renderer) &&
-        _deepEquals(abi, other.abi) &&
-        _deepEquals(debugBuild, other.debugBuild) &&
-        _deepEquals(signerTrusted, other.signerTrusted) &&
-        _deepEquals(installerPackage, other.installerPackage) &&
-        _deepEquals(installerLabel, other.installerLabel) &&
-        _deepEquals(installerIsSystem, other.installerIsSystem) &&
-        _deepEquals(installerIsSelf, other.installerIsSelf) &&
-        _deepEquals(logicalReleaseSequence, other.logicalReleaseSequence) &&
-        _deepEquals(buildTimeEpochMs, other.buildTimeEpochMs) &&
-        _deepEquals(sdkInt, other.sdkInt) &&
-        _deepEquals(components, other.components);
+    return _deepEquals(packageId, other.packageId) && _deepEquals(versionCode, other.versionCode) && _deepEquals(versionName, other.versionName) && _deepEquals(distribution, other.distribution) && _deepEquals(track, other.track) && _deepEquals(renderer, other.renderer) && _deepEquals(abi, other.abi) && _deepEquals(debugBuild, other.debugBuild) && _deepEquals(signerTrusted, other.signerTrusted) && _deepEquals(installerPackage, other.installerPackage) && _deepEquals(installerLabel, other.installerLabel) && _deepEquals(installerIsSystem, other.installerIsSystem) && _deepEquals(installerIsSelf, other.installerIsSelf) && _deepEquals(logicalReleaseSequence, other.logicalReleaseSequence) && _deepEquals(buildTimeEpochMs, other.buildTimeEpochMs) && _deepEquals(sdkInt, other.sdkInt) && _deepEquals(components, other.components);
   }
 
   @override
@@ -390,7 +405,10 @@ class InstalledBuildInfo {
 }
 
 class UpdateDirs {
-  UpdateDirs({required this.stateDir, required this.stagingDir});
+  UpdateDirs({
+    required this.stateDir,
+    required this.stagingDir,
+  });
 
   /// `noBackupFilesDir/app_update`: never backed up, never transferred.
   String stateDir;
@@ -399,12 +417,14 @@ class UpdateDirs {
   String stagingDir;
 
   List<Object?> _toList() {
-    return <Object?>[stateDir, stagingDir];
+    return <Object?>[
+      stateDir,
+      stagingDir,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static UpdateDirs decode(Object result) {
     result as List<Object?>;
@@ -423,8 +443,7 @@ class UpdateDirs {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(stateDir, other.stateDir) &&
-        _deepEquals(stagingDir, other.stagingDir);
+    return _deepEquals(stateDir, other.stateDir) && _deepEquals(stagingDir, other.stagingDir);
   }
 
   @override
@@ -488,8 +507,7 @@ class ExpectedArtifact {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ExpectedArtifact decode(Object result) {
     result as List<Object?>;
@@ -515,15 +533,7 @@ class ExpectedArtifact {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(sha256, other.sha256) &&
-        _deepEquals(byteLength, other.byteLength) &&
-        _deepEquals(versionCode, other.versionCode) &&
-        _deepEquals(logicalReleaseSequence, other.logicalReleaseSequence) &&
-        _deepEquals(distribution, other.distribution) &&
-        _deepEquals(track, other.track) &&
-        _deepEquals(renderer, other.renderer) &&
-        _deepEquals(abi, other.abi) &&
-        _deepEquals(authorizedUntilEpochMs, other.authorizedUntilEpochMs);
+    return _deepEquals(sha256, other.sha256) && _deepEquals(byteLength, other.byteLength) && _deepEquals(versionCode, other.versionCode) && _deepEquals(logicalReleaseSequence, other.logicalReleaseSequence) && _deepEquals(distribution, other.distribution) && _deepEquals(track, other.track) && _deepEquals(renderer, other.renderer) && _deepEquals(abi, other.abi) && _deepEquals(authorizedUntilEpochMs, other.authorizedUntilEpochMs);
   }
 
   @override
@@ -539,7 +549,11 @@ class ExpectedArtifact {
 /// Outcome of [AppUpdateHostApi.verifyAndPromote] and the verification inside
 /// [AppUpdateHostApi.commitInstall].
 class ApkVerificationResult {
-  ApkVerificationResult({required this.verified, this.failure, this.detail});
+  ApkVerificationResult({
+    required this.verified,
+    this.failure,
+    this.detail,
+  });
 
   bool verified;
 
@@ -549,12 +563,15 @@ class ApkVerificationResult {
   String? detail;
 
   List<Object?> _toList() {
-    return <Object?>[verified, failure, detail];
+    return <Object?>[
+      verified,
+      failure,
+      detail,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ApkVerificationResult decode(Object result) {
     result as List<Object?>;
@@ -574,9 +591,7 @@ class ApkVerificationResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(verified, other.verified) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(detail, other.detail);
+    return _deepEquals(verified, other.verified) && _deepEquals(failure, other.failure) && _deepEquals(detail, other.detail);
   }
 
   @override
@@ -619,12 +634,18 @@ class InstallCommitResult {
   String? nonce;
 
   List<Object?> _toList() {
-    return <Object?>[committed, phase, failure, detail, sessionId, nonce];
+    return <Object?>[
+      committed,
+      phase,
+      failure,
+      detail,
+      sessionId,
+      nonce,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InstallCommitResult decode(Object result) {
     result as List<Object?>;
@@ -647,12 +668,7 @@ class InstallCommitResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(committed, other.committed) &&
-        _deepEquals(phase, other.phase) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(detail, other.detail) &&
-        _deepEquals(sessionId, other.sessionId) &&
-        _deepEquals(nonce, other.nonce);
+    return _deepEquals(committed, other.committed) && _deepEquals(phase, other.phase) && _deepEquals(failure, other.failure) && _deepEquals(detail, other.detail) && _deepEquals(sessionId, other.sessionId) && _deepEquals(nonce, other.nonce);
   }
 
   @override
@@ -689,12 +705,17 @@ class InstallerReconciliation {
   ExpectedArtifact? expected;
 
   List<Object?> _toList() {
-    return <Object?>[result, ours, failure, detail, expected];
+    return <Object?>[
+      result,
+      ours,
+      failure,
+      detail,
+      expected,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InstallerReconciliation decode(Object result) {
     result as List<Object?>;
@@ -716,11 +737,7 @@ class InstallerReconciliation {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(result, other.result) &&
-        _deepEquals(ours, other.ours) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(detail, other.detail) &&
-        _deepEquals(expected, other.expected);
+    return _deepEquals(result, other.result) && _deepEquals(ours, other.ours) && _deepEquals(failure, other.failure) && _deepEquals(detail, other.detail) && _deepEquals(expected, other.expected);
   }
 
   @override
@@ -773,8 +790,7 @@ class PlayUpdateInfo {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static PlayUpdateInfo decode(Object result) {
     result as List<Object?>;
@@ -798,13 +814,7 @@ class PlayUpdateInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(availability, other.availability) &&
-        _deepEquals(installStatus, other.installStatus) &&
-        _deepEquals(availableVersionCode, other.availableVersionCode) &&
-        _deepEquals(bytesDownloaded, other.bytesDownloaded) &&
-        _deepEquals(totalBytesToDownload, other.totalBytesToDownload) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(errorCode, other.errorCode);
+    return _deepEquals(availability, other.availability) && _deepEquals(installStatus, other.installStatus) && _deepEquals(availableVersionCode, other.availableVersionCode) && _deepEquals(bytesDownloaded, other.bytesDownloaded) && _deepEquals(totalBytesToDownload, other.totalBytesToDownload) && _deepEquals(failure, other.failure) && _deepEquals(errorCode, other.errorCode);
   }
 
   @override
@@ -838,12 +848,17 @@ class InstallerStatusEvent {
   String? message;
 
   List<Object?> _toList() {
-    return <Object?>[sessionId, nonce, phase, failure, message];
+    return <Object?>[
+      sessionId,
+      nonce,
+      phase,
+      failure,
+      message,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static InstallerStatusEvent decode(Object result) {
     result as List<Object?>;
@@ -865,11 +880,7 @@ class InstallerStatusEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(sessionId, other.sessionId) &&
-        _deepEquals(nonce, other.nonce) &&
-        _deepEquals(phase, other.phase) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(message, other.message);
+    return _deepEquals(sessionId, other.sessionId) && _deepEquals(nonce, other.nonce) && _deepEquals(phase, other.phase) && _deepEquals(failure, other.failure) && _deepEquals(message, other.message);
   }
 
   @override
@@ -914,8 +925,7 @@ class PlayInstallStateEvent {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static PlayInstallStateEvent decode(Object result) {
     result as List<Object?>;
@@ -937,11 +947,7 @@ class PlayInstallStateEvent {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(installStatus, other.installStatus) &&
-        _deepEquals(bytesDownloaded, other.bytesDownloaded) &&
-        _deepEquals(totalBytesToDownload, other.totalBytesToDownload) &&
-        _deepEquals(failure, other.failure) &&
-        _deepEquals(errorCode, other.errorCode);
+    return _deepEquals(installStatus, other.installStatus) && _deepEquals(bytesDownloaded, other.bytesDownloaded) && _deepEquals(totalBytesToDownload, other.totalBytesToDownload) && _deepEquals(failure, other.failure) && _deepEquals(errorCode, other.errorCode);
   }
 
   @override
@@ -954,6 +960,7 @@ class PlayInstallStateEvent {
   }
 }
 
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -961,70 +968,70 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is BuildDistribution) {
+    }    else if (value is BuildDistribution) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is BuildTrack) {
+    }    else if (value is BuildTrack) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is BuildRenderer) {
+    }    else if (value is BuildRenderer) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is BuildComponent) {
+    }    else if (value is BuildComponent) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is ComponentStatus) {
+    }    else if (value is ComponentStatus) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is NativeFailure) {
+    }    else if (value is NativeFailure) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is InstallerPhase) {
+    }    else if (value is InstallerPhase) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    } else if (value is ReconcileResult) {
+    }    else if (value is ReconcileResult) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    } else if (value is PlayAvailability) {
+    }    else if (value is PlayAvailability) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    } else if (value is PlayFailure) {
+    }    else if (value is PlayFailure) {
       buffer.putUint8(138);
       writeValue(buffer, value.index);
-    } else if (value is PlayFlowResult) {
+    }    else if (value is PlayFlowResult) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    } else if (value is PlayInstallStatus) {
+    }    else if (value is PlayInstallStatus) {
       buffer.putUint8(140);
       writeValue(buffer, value.index);
-    } else if (value is ComponentIdentityMessage) {
+    }    else if (value is ComponentIdentityMessage) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is InstalledBuildInfo) {
+    }    else if (value is InstalledBuildInfo) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is UpdateDirs) {
+    }    else if (value is UpdateDirs) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is ExpectedArtifact) {
+    }    else if (value is ExpectedArtifact) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is ApkVerificationResult) {
+    }    else if (value is ApkVerificationResult) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is InstallCommitResult) {
+    }    else if (value is InstallCommitResult) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is InstallerReconciliation) {
+    }    else if (value is InstallerReconciliation) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is PlayUpdateInfo) {
+    }    else if (value is PlayUpdateInfo) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is InstallerStatusEvent) {
+    }    else if (value is InstallerStatusEvent) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    } else if (value is PlayInstallStateEvent) {
+    }    else if (value is PlayInstallStateEvent) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
     } else {
@@ -1097,30 +1104,27 @@ class _PigeonCodec extends StandardMessageCodec {
   }
 }
 
-const StandardMethodCodec pigeonMethodCodec = StandardMethodCodec(
-  _PigeonCodec(),
-);
+const StandardMethodCodec pigeonMethodCodec = StandardMethodCodec(_PigeonCodec());
 
 class AppUpdateHostApi {
   /// Constructor for [AppUpdateHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   AppUpdateHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<InstalledBuildInfo> getInstalledBuildInfo() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.getInstalledBuildInfo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.getInstalledBuildInfo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1129,16 +1133,16 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as InstalledBuildInfo;
   }
 
   Future<UpdateDirs> getDirs() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.getDirs$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.getDirs$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1147,16 +1151,16 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as UpdateDirs;
   }
 
   Future<int> usableStagingBytes() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.usableStagingBytes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.usableStagingBytes$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1165,16 +1169,16 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as int;
   }
 
   Future<bool> canRequestPackageInstalls() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.canRequestPackageInstalls$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.canRequestPackageInstalls$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1183,16 +1187,16 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> openInstallPermissionSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.openInstallPermissionSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.openInstallPermissionSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1201,55 +1205,50 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Reads `<stagingDir>/<sha256>.part`, runs every check of 7.4 and renames
   /// it to `<sha256>.apk` on success. A failure deletes the `.part` file.
-  Future<ApkVerificationResult> verifyAndPromote(
-    ExpectedArtifact expected,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.verifyAndPromote$pigeonVar_messageChannelSuffix';
+  Future<ApkVerificationResult> verifyAndPromote(ExpectedArtifact expected) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.verifyAndPromote$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[expected],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[expected]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as ApkVerificationResult;
   }
 
   /// Reads `<stagingDir>/<sha256>.apk` only, verifies it again and commits a
   /// session. Refuses while a live reservation exists (7.5 step 7).
   Future<InstallCommitResult> commitInstall(ExpectedArtifact expected) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.commitInstall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.commitInstall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[expected],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[expected]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as InstallCommitResult;
   }
 
@@ -1258,28 +1257,25 @@ class AppUpdateHostApi {
   /// native refuses as `commitInstall` does. False when the confirmation
   /// can't be shown any more or the bound has passed.
   Future<bool> continuePendingUserAction(int authorizedUntilEpochMs) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.continuePendingUserAction$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.continuePendingUserAction$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[authorizedUntilEpochMs],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[authorizedUntilEpochMs]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> abandonInstall() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.abandonInstall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.abandonInstall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1288,15 +1284,15 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<InstallerReconciliation> reconcileInstaller() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.reconcileInstaller$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.reconcileInstaller$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1305,10 +1301,11 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as InstallerReconciliation;
   }
 
@@ -1316,27 +1313,24 @@ class AppUpdateHostApi {
   /// failure only then: an event sent to a listener that dropped it, or to
   /// an engine that was already gone, stays for reconciliation.
   Future<void> acknowledgeInstallerFailure(int sessionId, String nonce) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.acknowledgeInstallerFailure$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.acknowledgeInstallerFailure$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[sessionId, nonce],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sessionId, nonce]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<PlayUpdateInfo> playCheck() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.playCheck$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.playCheck$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1345,18 +1339,18 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as PlayUpdateInfo;
   }
 
   /// Shows Play's consent sheet and answers once it was accepted, declined
   /// or closed.
   Future<PlayFlowResult> playStartFlexible() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.playStartFlexible$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.playStartFlexible$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1365,16 +1359,16 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as PlayFlowResult;
   }
 
   Future<void> playCompleteFlexible() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.weblibre.AppUpdateHostApi.playCompleteFlexible$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.weblibre.AppUpdateHostApi.playCompleteFlexible$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1383,10 +1377,11 @@ class AppUpdateHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -1396,36 +1391,31 @@ class AppUpdateHostApi {
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<InstallerStatusEvent> streamInstallerEvents({String instanceName = ''}) {
+Stream<InstallerStatusEvent> streamInstallerEvents( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel streamInstallerEventsChannel = EventChannel(
-    'dev.flutter.pigeon.weblibre.AppUpdateEventsApi.streamInstallerEvents$instanceName',
-    pigeonMethodCodec,
-  );
-  return streamInstallerEventsChannel.receiveBroadcastStream().map((
-    dynamic event,
-  ) {
+  final EventChannel streamInstallerEventsChannel =
+      EventChannel('dev.flutter.pigeon.weblibre.AppUpdateEventsApi.streamInstallerEvents$instanceName', pigeonMethodCodec);
+  return streamInstallerEventsChannel.receiveBroadcastStream().map((dynamic event) {
     return event as InstallerStatusEvent;
   });
 }
-
+    
 /// Returns a broadcast [Stream] of events from the `streamPlayEvents` event channel.
 ///
 /// Each call to this method creates a new [EventChannel], so it should
 /// not be called multiple times for the same `instanceName`. To deliver
 /// events to multiple listeners, call this method once and listen to the
 /// returned broadcast stream multiple times instead.
-Stream<PlayInstallStateEvent> streamPlayEvents({String instanceName = ''}) {
+Stream<PlayInstallStateEvent> streamPlayEvents( {String instanceName = ''}) {
   if (instanceName.isNotEmpty) {
     instanceName = '.$instanceName';
   }
-  final EventChannel streamPlayEventsChannel = EventChannel(
-    'dev.flutter.pigeon.weblibre.AppUpdateEventsApi.streamPlayEvents$instanceName',
-    pigeonMethodCodec,
-  );
+  final EventChannel streamPlayEventsChannel =
+      EventChannel('dev.flutter.pigeon.weblibre.AppUpdateEventsApi.streamPlayEvents$instanceName', pigeonMethodCodec);
   return streamPlayEventsChannel.receiveBroadcastStream().map((dynamic event) {
     return event as PlayInstallStateEvent;
   });
 }
+    
