@@ -19,6 +19,7 @@
  */
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:fast_equatable/fast_equatable.dart';
+import 'package:json_annotation/json_annotation.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 
 part 'split_pair.g.dart';
@@ -44,8 +45,9 @@ enum SplitRatioAxis { sideBySide, stacked }
 /// Two ordinary tabs shown together. Presentation only: pairing changes no
 /// container, context, route, privacy mode, parent, pin or tab order.
 ///
-/// There is at most one pair, held in memory for the app session.
+/// There is at most one pair. It is kept across restarts (`SavedSplitPairs`).
 @CopyWith()
+@JsonSerializable()
 class SplitPair with FastEquatable {
   /// New for every pair that is formed, so stale native events (a divider
   /// released after the pair was replaced) can be recognized.
@@ -79,6 +81,11 @@ class SplitPair with FastEquatable {
     this.stackedRatio = 0.5,
     this.focusedOnly = false,
   });
+
+  factory SplitPair.fromJson(Map<String, dynamic> json) =>
+      _$SplitPairFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SplitPairToJson(this);
 
   bool contains(String tabId) => tabId == firstTabId || tabId == secondTabId;
 

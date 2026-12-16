@@ -8,27 +8,30 @@ part of 'split_view.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The one split pair, held in memory for the life of the Flutter engine.
+/// The one split pair.
 ///
 /// Keep-alive so the pair outlives every widget, route and sheet. Rotation
-/// and resizing keep it (handled in place); an engine recreation or process
-/// death loses it. Nothing is persisted.
+/// and resizing keep it (handled in place). An engine recreation or process
+/// death loses it here; `splitViewPersistence` saves it and brings it back
+/// ([restore]).
 
 @ProviderFor(SplitViewController)
 final splitViewControllerProvider = SplitViewControllerProvider._();
 
-/// The one split pair, held in memory for the life of the Flutter engine.
+/// The one split pair.
 ///
 /// Keep-alive so the pair outlives every widget, route and sheet. Rotation
-/// and resizing keep it (handled in place); an engine recreation or process
-/// death loses it. Nothing is persisted.
+/// and resizing keep it (handled in place). An engine recreation or process
+/// death loses it here; `splitViewPersistence` saves it and brings it back
+/// ([restore]).
 final class SplitViewControllerProvider
     extends $NotifierProvider<SplitViewController, SplitPair?> {
-  /// The one split pair, held in memory for the life of the Flutter engine.
+  /// The one split pair.
   ///
   /// Keep-alive so the pair outlives every widget, route and sheet. Rotation
-  /// and resizing keep it (handled in place); an engine recreation or process
-  /// death loses it. Nothing is persisted.
+  /// and resizing keep it (handled in place). An engine recreation or process
+  /// death loses it here; `splitViewPersistence` saves it and brings it back
+  /// ([restore]).
   SplitViewControllerProvider._()
     : super(
         from: null,
@@ -57,13 +60,14 @@ final class SplitViewControllerProvider
 }
 
 String _$splitViewControllerHash() =>
-    r'f24d1fbecffd39c7a30d39fa91ca56c916b3dc42';
+    r'3f7b67b234cd6f5b839364c962a4ecb07d807c15';
 
-/// The one split pair, held in memory for the life of the Flutter engine.
+/// The one split pair.
 ///
 /// Keep-alive so the pair outlives every widget, route and sheet. Rotation
-/// and resizing keep it (handled in place); an engine recreation or process
-/// death loses it. Nothing is persisted.
+/// and resizing keep it (handled in place). An engine recreation or process
+/// death loses it here; `splitViewPersistence` saves it and brings it back
+/// ([restore]).
 
 abstract class _$SplitViewController extends $Notifier<SplitPair?> {
   SplitPair? build();

@@ -27,6 +27,7 @@ import 'package:weblibre/features/geckoview/domain/controllers/bottom_sheet.dart
 import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/sheet.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/entities/split_pair.dart';
+import 'package:weblibre/features/geckoview/features/split_view/domain/providers/saved_split_pairs.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/providers/split_view.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/providers/split_view_inputs.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/services/split_presentation.dart';
@@ -54,11 +55,12 @@ class SplitViewHost extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Both are keep-alive; listening here starts them with the browser
+    // All are keep-alive; listening here starts them with the browser
     // without rebuilding the host on every change of the synced state.
     ref
       ..listen(splitViewNativeSyncProvider, (_, _) {})
-      ..listen(splitViewReconciliationProvider, (_, _) {});
+      ..listen(splitViewReconciliationProvider, (_, _) {})
+      ..listen(splitViewPersistenceProvider, (_, _) {});
     final service = ref.watch(splitViewServiceProvider);
     final frozenViews = ref.watch(frozenContainersProvider).value;
     final freezeRecovery = ref.watch(freezeRecoveryModeProvider);

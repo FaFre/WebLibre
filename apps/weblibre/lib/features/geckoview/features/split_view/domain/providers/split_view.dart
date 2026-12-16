@@ -29,6 +29,7 @@ import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_list.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/split_view/domain/entities/saved_split_pairs.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/entities/split_pair.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/services/split_view_native_sync.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
@@ -40,11 +41,12 @@ part 'split_view.g.dart';
 /// is debounced and content state follows it, so a new tab shows up late.
 const _newTabArrival = Duration(seconds: 5);
 
-/// The one split pair, held in memory for the life of the Flutter engine.
+/// The one split pair.
 ///
 /// Keep-alive so the pair outlives every widget, route and sheet. Rotation
-/// and resizing keep it (handled in place); an engine recreation or process
-/// death loses it. Nothing is persisted.
+/// and resizing keep it (handled in place). An engine recreation or process
+/// death loses it here; `splitViewPersistence` saves it and brings it back
+/// ([restore]).
 @Riverpod(keepAlive: true)
 class SplitViewController extends _$SplitViewController {
   /// Members being recreated under a new id (container move, site
@@ -116,11 +118,45 @@ class SplitViewController extends _$SplitViewController {
   /// - [SplitViewErrorKind.notApplied] when native rejected the pair; the
   ///   previous pair, which native still shows, is put back.
   /// - Otherwise the kind of validation that failed.
-  Future<void> pair(
+  Future<void> pair(String first, String second, {SplitPair? arrangement}) =>
+      _form(first, second, () => _nextPair(first, second, arrangement));
+
+  /// Brings back the pairs of the last session, whose tabs the engine has
+  /// restored: [saved]'s current one is shown as it was, "Show only this
+  /// page" included, once both tabs' routing is installed, and the split
+  /// toggle finds every tab's last partner again.
+  ///
+  /// Selects nothing: the split shows when the selected tab is in it. A pair
+  /// formed or asked for since the start is newer, and wins.
+  ///
+  /// Throws [SplitViewError] as [pair] does.
+  Future<void> restore(SavedSplitPairs saved) async {
+    for (final pair in saved.remembered.reversed) {
+      _lastPairs.putIfAbsent(pair.firstTabId, () => pair);
+      _lastPairs.putIfAbsent(pair.secondTabId, () => pair);
+    }
+
+    final pair = saved.current;
+    if (pair == null || state != null || _pairingGeneration > 0) return;
+    await _form(
+      pair.firstTabId,
+      pair.secondTabId,
+      () => _newPair(
+        pair.firstTabId,
+        pair.secondTabId,
+        arrangement: pair,
+        focusedOnly: pair.focusedOnly,
+      ),
+    );
+  }
+
+  /// Makes [next] the pair once [first] and [second] can be shown together.
+  /// See [pair].
+  Future<void> _form(
     String first,
-    String second, {
-    SplitPair? arrangement,
-  }) async {
+    String second,
+    SplitPair Function() next,
+  ) async {
     // Rejected before bumping the generation, so an invalid request does not
     // cancel a valid one still waiting.
     if (first == second) {
@@ -156,8 +192,8 @@ class SplitViewController extends _$SplitViewController {
 
     // 4. Commit and push to native.
     final previous = state;
-    final next = _nextPair(first, second, arrangement);
-    state = next;
+    final formed = next();
+    state = formed;
 
     final applied = await flushSplitViewState(ref.container);
     // A newer request or [end] during the push decides what is shown and
@@ -166,7 +202,7 @@ class SplitViewController extends _$SplitViewController {
     if (!applied) {
       // Native still shows the previous pair. Put it back, unless something
       // else changed the pair meanwhile (that change is pushed on its own).
-      if (identical(state, next)) state = previous;
+      if (identical(state, formed)) state = previous;
       throw const SplitViewError(SplitViewErrorKind.notApplied);
     }
   }
@@ -355,13 +391,7 @@ class SplitViewController extends _$SplitViewController {
     final current = state;
 
     if (arrangement != null) {
-      return _newPair(
-        first,
-        second,
-        layout: arrangement.layout,
-        sideBySideRatio: arrangement.sideBySideRatio,
-        stackedRatio: arrangement.stackedRatio,
-      );
+      return _newPair(first, second, arrangement: arrangement);
     }
     if (current != null && current.contains(first)) {
       return current.withPartner(first, second).withBothPagesShown();
@@ -426,19 +456,20 @@ class SplitViewController extends _$SplitViewController {
   }
 }
 
+/// A new pair with the layout and ratios of [arrangement], or the defaults.
 SplitPair _newPair(
   String first,
   String second, {
-  SplitLayoutPreference layout = SplitLayoutPreference.automatic,
-  double sideBySideRatio = 0.5,
-  double stackedRatio = 0.5,
+  SplitPair? arrangement,
+  bool focusedOnly = false,
 }) => SplitPair(
   pairId: const Uuid().v4(),
   firstTabId: first,
   secondTabId: second,
-  layout: layout,
-  sideBySideRatio: sideBySideRatio,
-  stackedRatio: stackedRatio,
+  layout: arrangement?.layout ?? SplitLayoutPreference.automatic,
+  sideBySideRatio: arrangement?.sideBySideRatio ?? 0.5,
+  stackedRatio: arrangement?.stackedRatio ?? 0.5,
+  focusedOnly: focusedOnly,
 );
 
 extension on SplitPair {

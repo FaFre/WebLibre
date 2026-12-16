@@ -123,3 +123,35 @@ extension $SplitPairCopyWith on SplitPair {
   // ignore: library_private_types_in_public_api
   _$SplitPairCWProxy get copyWith => _$SplitPairCWProxyImpl(this);
 }
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+SplitPair _$SplitPairFromJson(Map<String, dynamic> json) => SplitPair(
+  pairId: json['pairId'] as String,
+  firstTabId: json['firstTabId'] as String,
+  secondTabId: json['secondTabId'] as String,
+  layout:
+      $enumDecodeNullable(_$SplitLayoutPreferenceEnumMap, json['layout']) ??
+      SplitLayoutPreference.automatic,
+  sideBySideRatio: (json['sideBySideRatio'] as num?)?.toDouble() ?? 0.5,
+  stackedRatio: (json['stackedRatio'] as num?)?.toDouble() ?? 0.5,
+  focusedOnly: json['focusedOnly'] as bool? ?? false,
+);
+
+Map<String, dynamic> _$SplitPairToJson(SplitPair instance) => <String, dynamic>{
+  'pairId': instance.pairId,
+  'firstTabId': instance.firstTabId,
+  'secondTabId': instance.secondTabId,
+  'layout': _$SplitLayoutPreferenceEnumMap[instance.layout]!,
+  'sideBySideRatio': instance.sideBySideRatio,
+  'stackedRatio': instance.stackedRatio,
+  'focusedOnly': instance.focusedOnly,
+};
+
+const _$SplitLayoutPreferenceEnumMap = {
+  SplitLayoutPreference.automatic: 'automatic',
+  SplitLayoutPreference.sideBySide: 'sideBySide',
+  SplitLayoutPreference.stacked: 'stacked',
+};
