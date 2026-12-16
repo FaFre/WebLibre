@@ -19,10 +19,12 @@
  */
 import 'dart:async';
 
+import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:riverpod/experimental/persist.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/last_filed_folder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/screens/bookmark_list.dart';
 
@@ -36,11 +38,15 @@ void main() {
 
   setUp(() => places = FakeBookmarksService());
 
-  Future<ProviderContainer> pumpList(WidgetTester tester) async {
+  Future<ProviderContainer> pumpList(
+    WidgetTester tester, {
+    String? entryGuid,
+    Storage<String, String>? storage,
+  }) async {
     await tester.pumpWidget(
       bookmarkTestApp(
-        overrides: bookmarkWidgetOverrides(places),
-        home: BookmarkListScreen(entryGuid: _mobile),
+        overrides: bookmarkWidgetOverrides(places, storage: storage),
+        home: BookmarkListScreen(entryGuid: entryGuid ?? _mobile),
       ),
     );
     await settle(tester);
@@ -89,6 +95,136 @@ void main() {
     await settle(tester);
     expect(places.exists(folder), isFalse);
     expect(find.text('Folder deleted'), findsOneWidget);
+  });
+
+  Future<void> toggleFolder(WidgetTester tester, String title) async {
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, title),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is IconButton &&
+              (widget.tooltip == 'Expand' || widget.tooltip == 'Collapse'),
+        ),
+      ),
+    );
+    await settle(tester);
+  }
+
+  Future<void> collapseAll(WidgetTester tester) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(MdiIcons.dotsVertical),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Visibility'));
+    await settle(tester);
+    await tester.tap(find.text('Collapse All'));
+    await settle(tester);
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await settle(tester);
+  }
+
+  testWidgets('the folders left open are open again the next time, after a '
+      'restart too', (tester) async {
+    final storage = Storage<String, String>.inMemory();
+    final outer = places.seedFolder(_mobile, 'Outer');
+    final inner = places.seedFolder(outer, 'Inner');
+    places.seedItem(inner, 'deep');
+
+    await pumpList(tester, storage: storage);
+    await toggleFolder(tester, 'Outer');
+    await toggleFolder(tester, 'Inner');
+    expect(find.text('deep'), findsOneWidget);
+
+    await close(tester);
+    await pumpList(tester, storage: storage);
+    expect(find.text('deep'), findsOneWidget);
+
+    await toggleFolder(tester, 'Outer');
+    await close(tester);
+    await pumpList(tester, storage: storage);
+    expect(find.text('Inner'), findsNothing);
+  });
+
+  testWidgets("Collapse All closes the folders shown, not the ones in another "
+      "folder's list", (tester) async {
+    final storage = Storage<String, String>.inMemory();
+    final shown = places.seedFolder(_mobile, 'Shown');
+    final nested = places.seedFolder(shown, 'Nested');
+    places.seedItem(nested, 'in nested');
+    final other = places.seedFolder(_mobile, 'Other');
+    places.seedItem(other, 'in other');
+
+    await pumpList(tester, storage: storage);
+    await toggleFolder(tester, 'Other');
+    await close(tester);
+
+    await pumpList(tester, storage: storage, entryGuid: shown);
+    await toggleFolder(tester, 'Nested');
+    expect(find.text('in nested'), findsOneWidget);
+    await collapseAll(tester);
+    expect(find.text('in nested'), findsNothing);
+    await close(tester);
+
+    await pumpList(tester, storage: storage);
+    expect(find.text('in other'), findsOneWidget);
+  });
+
+  testWidgets('Collapse All on the top level also closes a folder hidden in a '
+      'collapsed one', (tester) async {
+    final outer = places.seedFolder(_mobile, 'Outer');
+    final inner = places.seedFolder(outer, 'Inner');
+    places.seedItem(inner, 'deep');
+
+    await pumpList(tester, entryGuid: BookmarkRoot.root.id);
+    await toggleFolder(tester, 'Mobile Bookmarks');
+    await toggleFolder(tester, 'Outer');
+    await toggleFolder(tester, 'Inner');
+    await toggleFolder(tester, 'Mobile Bookmarks');
+    expect(find.text('Outer'), findsNothing);
+
+    await collapseAll(tester);
+
+    await toggleFolder(tester, 'Mobile Bookmarks');
+    expect(find.text('Inner'), findsNothing);
+    await toggleFolder(tester, 'Outer');
+    expect(find.text('deep'), findsNothing);
+  });
+
+  testWidgets('a bookmark without a title shows its address', (tester) async {
+    places.seedItem(_mobile, '', url: 'https://untitled.test/');
+    await pumpList(tester);
+
+    final row = tester.widget<ListTile>(find.byType(ListTile));
+    expect((row.title! as Text).data, 'https://untitled.test/');
+  });
+
+  testWidgets('the search button puts the cursor in the field, and the end of '
+      'a selection does not', (tester) async {
+    places.seedItem(_mobile, 'alpha');
+    await pumpList(tester);
+
+    await tester.tap(find.byTooltip('Search bookmarks'));
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.testTextInput.enterText('alp');
+    await settle(tester);
+
+    await tester.longPress(find.widgetWithText(ListTile, 'alpha'));
+    await settle(tester);
+    expect(find.byType(TextField), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await settle(tester);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('a failed search shows the failure, not the last results', (

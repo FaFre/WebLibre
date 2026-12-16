@@ -28,6 +28,7 @@ const _containerToolbar = 1;
 const _containerMenu = 2;
 const _containerUnfiled = 3;
 const _containerPlaces = 4;
+const _containerMobile = 5;
 
 const _exportIndent = '    ';
 
@@ -38,8 +39,9 @@ const _exportIndent = '    ';
 ///
 /// When [preserveRootFolders] is set, folders carrying Firefox root markers
 /// (`PERSONAL_TOOLBAR_FOLDER`, `BOOKMARKS_MENU`, `UNFILED_BOOKMARKS_FOLDER`,
-/// `PLACES_ROOT`) at the top level are routed to the matching Places root
-/// instead of being imported as ordinary folders. Everything else lands under
+/// `PLACES_ROOT`) or our own export's `MOBILE_BOOKMARKS_FOLDER` at the top
+/// level are routed to the matching Places root instead of being imported as
+/// ordinary folders. Everything else lands under
 /// [BookmarkRoot.menu].
 ImportBookmarkTree parseBookmarkHtml(
   String htmlString, {
@@ -259,25 +261,13 @@ class _BookmarkHtmlParser {
     }
 
     final frame = _curFrame;
-    frame.lastContainerType = _containerNormal;
+    frame.lastContainerType = preserveRootFolders
+        ? _rootContainerType(element)
+        : _containerNormal;
 
-    if (element.attributes.containsKey('personal_toolbar_folder')) {
-      if (preserveRootFolders) {
-        frame.lastContainerType = _containerToolbar;
-      }
-    } else if (element.attributes.containsKey('bookmarks_menu')) {
-      if (preserveRootFolders) {
-        frame.lastContainerType = _containerMenu;
-      }
-    } else if (element.attributes.containsKey('unfiled_bookmarks_folder')) {
-      if (preserveRootFolders) {
-        frame.lastContainerType = _containerUnfiled;
-      }
-    } else if (element.attributes.containsKey('places_root')) {
-      if (preserveRootFolders) {
-        frame.lastContainerType = _containerPlaces;
-      }
-    } else {
+    // A root has dates of its own; an ordinary folder gets the file's, one
+    // that carries a root marker without being routed to the root included.
+    if (frame.lastContainerType == _containerNormal) {
       final addDate = element.attributes['add_date'];
       if (addDate != null) {
         frame.previousDateAdded = _convertImportedDateToInternalDate(addDate);
@@ -290,6 +280,17 @@ class _BookmarkHtmlParser {
       }
     }
     _curFrame.previousText = '';
+  }
+
+  /// The root a heading's marker names, or [_containerNormal] without one.
+  static int _rootContainerType(dom.Element heading) {
+    bool has(String marker) => heading.attributes.containsKey(marker);
+    if (has('personal_toolbar_folder')) return _containerToolbar;
+    if (has('bookmarks_menu')) return _containerMenu;
+    if (has('unfiled_bookmarks_folder')) return _containerUnfiled;
+    if (has('mobile_bookmarks_folder')) return _containerMobile;
+    if (has('places_root')) return _containerPlaces;
+    return _containerNormal;
   }
 
   void _handleLinkBegin(dom.Element element) {
@@ -415,6 +416,8 @@ class _BookmarkHtmlParser {
         folder.rootGuid = BookmarkRoot.unfiled.id;
       case _containerToolbar:
         folder.rootGuid = BookmarkRoot.toolbar.id;
+      case _containerMobile:
+        folder.rootGuid = BookmarkRoot.mobile.id;
     }
 
     folder.lastModified = frame.previousLastModifiedDate;
@@ -536,11 +539,17 @@ class _BookmarkExporter {
       _write('$indent<DT><H3');
       _writeDateAttributes(item);
 
-      if (item.guid == BookmarkRoot.toolbar.id) {
-        _write(' PERSONAL_TOOLBAR_FOLDER="true"');
-      } else if (item.guid == BookmarkRoot.unfiled.id) {
-        _write(' UNFILED_BOOKMARKS_FOLDER="true"');
-      }
+      // What puts each root's contents back into it on a replacing import.
+      final marker = switch (BookmarkRoot.fromId(item.guid)) {
+        BookmarkRoot.toolbar => 'PERSONAL_TOOLBAR_FOLDER',
+        BookmarkRoot.unfiled => 'UNFILED_BOOKMARKS_FOLDER',
+        BookmarkRoot.menu => 'BOOKMARKS_MENU',
+        // The format has none for Mobile. Other browsers ignore this one and
+        // read an ordinary folder.
+        BookmarkRoot.mobile => 'MOBILE_BOOKMARKS_FOLDER',
+        BookmarkRoot.root || null => null,
+      };
+      if (marker != null) _write(' $marker="true"');
       _writeLine('>${_escapeHtml(item.title ?? '')}</H3>');
     }
 
@@ -593,12 +602,12 @@ class _BookmarkExporter {
   }
 
   void _writeDateAttributes(BookmarkNode item) {
-    // Convert from microseconds to seconds (UNIX timestamp)
+    // Places keeps milliseconds; the file format has seconds.
     if (item.dateAdded > 0) {
-      _write(' ADD_DATE="${item.dateAdded ~/ 1000000}"');
+      _write(' ADD_DATE="${item.dateAdded ~/ 1000}"');
     }
     if (item.lastModified > 0) {
-      _write(' LAST_MODIFIED="${item.lastModified ~/ 1000000}"');
+      _write(' LAST_MODIFIED="${item.lastModified ~/ 1000}"');
     }
   }
 

@@ -28,6 +28,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/i
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_html_utils.dart';
 
 @GenerateMocks([GeckoBookmarksService])
+import '../fake_bookmarks_service.dart';
 import 'bookmark_html_utils_test.mocks.dart';
 
 /// Nodes the parser routed to [root], or an empty list if it produced no such
@@ -569,8 +570,8 @@ void main() {
         position: 0,
         title: 'Bookmarks Menu',
         url: null,
-        dateAdded: 1361551978957783,
-        lastModified: 1361551979382837,
+        dateAdded: 1361551978957,
+        lastModified: 1361551979382,
         type: BookmarkNodeType.folder,
         children: [
           BookmarkNode(
@@ -579,8 +580,8 @@ void main() {
             position: 0,
             title: 'Test Bookmark',
             url: 'https://example.com',
-            dateAdded: 1361551979350273,
-            lastModified: 1361551979376699,
+            dateAdded: 1361551979350,
+            lastModified: 1361551979376,
             type: BookmarkNodeType.item,
           ),
         ],
@@ -640,8 +641,8 @@ void main() {
         position: 0,
         title: 'Bookmarks',
         url: null,
-        dateAdded: 1361551978957783,
-        lastModified: 1361551979382837,
+        dateAdded: 1361551978957,
+        lastModified: 1361551979382,
         type: BookmarkNodeType.folder,
         children: [
           BookmarkNode(
@@ -650,8 +651,8 @@ void main() {
             position: 0,
             title: 'Test',
             url: 'https://example.com',
-            dateAdded: 1361551979350273,
-            lastModified: 1361551979376699,
+            dateAdded: 1361551979350,
+            lastModified: 1361551979376,
             type: BookmarkNodeType.item,
           ),
         ],
@@ -663,8 +664,11 @@ void main() {
 
       final html = await utils.exportToHTML(root: BookmarkRoot.menu);
 
-      expect(html, contains('ADD_DATE='));
-      expect(html, contains('LAST_MODIFIED='));
+      // The format has seconds, where Places keeps milliseconds.
+      expect(
+        html,
+        contains('ADD_DATE="1361551979" LAST_MODIFIED="1361551979">Test</A>'),
+      );
     });
 
     test('should export toolbar with title as H1 when root', () async {
@@ -943,8 +947,8 @@ void main() {
         position: 0,
         title: 'Bookmarks Menu',
         url: null,
-        dateAdded: 1361551978957783,
-        lastModified: 1361551979382837,
+        dateAdded: 1361551978957,
+        lastModified: 1361551979382,
         type: BookmarkNodeType.folder,
         children: [
           BookmarkNode(
@@ -953,8 +957,8 @@ void main() {
             position: 0,
             title: 'Test Folder',
             url: null,
-            dateAdded: 1361551979350273,
-            lastModified: 1361551979376699,
+            dateAdded: 1361551979350,
+            lastModified: 1361551979376,
             type: BookmarkNodeType.folder,
             children: [
               BookmarkNode(
@@ -963,8 +967,8 @@ void main() {
                 position: 0,
                 title: 'Test Bookmark',
                 url: 'https://example.com',
-                dateAdded: 1361551979350273,
-                lastModified: 1361551979376699,
+                dateAdded: 1361551979350,
+                lastModified: 1361551979376,
                 type: BookmarkNodeType.item,
               ),
             ],
@@ -999,6 +1003,67 @@ void main() {
       final bookmark = folder.children.single;
       expect(bookmark.title, equals('Test Bookmark'));
       expect(bookmark.url, equals('https://example.com'));
+      // To the second, all the format holds.
+      expect(bookmark.dateAdded, equals(1361551979000));
+      expect(bookmark.lastModified, equals(1361551979000));
+    });
+
+    test(
+      'a merging import keeps the dates of the roots it adds as folders',
+      () {
+        const html = '''
+        <DL><p>
+          <DT><H3 ADD_DATE="1177375336" LAST_MODIFIED="1177375423" MOBILE_BOOKMARKS_FOLDER="true">mobile</H3>
+          <DL><p></DL><p>
+          <DT><H3 ADD_DATE="1177375336" LAST_MODIFIED="1177375423" PERSONAL_TOOLBAR_FOLDER="true">toolbar</H3>
+          <DL><p></DL><p>
+        </DL><p>
+      ''';
+
+        final tree = parseBookmarkHtml(html, preserveRootFolders: false);
+
+        for (final node in tree.sections[BookmarkRoot.menu.id]!) {
+          expect(node, isA<ImportBookmarkFolder>());
+          expect(node.dateAdded?.millisecondsSinceEpoch, 1177375336000);
+          expect(node.lastModified?.millisecondsSinceEpoch, 1177375423000);
+        }
+        expect(tree.sections[BookmarkRoot.menu.id], hasLength(2));
+      },
+    );
+
+    test('a replacing import puts every root back where it was', () async {
+      final places = FakeBookmarksService();
+      final roots = [
+        BookmarkRoot.menu,
+        BookmarkRoot.toolbar,
+        BookmarkRoot.unfiled,
+        BookmarkRoot.mobile,
+      ];
+      for (final root in roots) {
+        places.seedItem(root.id, 'in ${root.name}', url: 'https://x.test/');
+      }
+
+      final html = await BookmarkHTMLUtils(
+        places,
+      ).exportToHTML(root: BookmarkRoot.root);
+      final tree = parseBookmarkHtml(html, preserveRootFolders: true);
+
+      expect(
+        {
+          for (final MapEntry(:key, :value) in tree.sections.entries)
+            key: [
+              for (final node in value)
+                switch (node) {
+                  ImportBookmarkItem(:final title) => title,
+                  ImportBookmarkFolder(:final title) => 'folder $title',
+                  ImportBookmarkSeparator() => 'separator',
+                },
+            ],
+        },
+        {
+          for (final root in roots) root.id: ['in ${root.name}'],
+        },
+      );
     });
   });
 }

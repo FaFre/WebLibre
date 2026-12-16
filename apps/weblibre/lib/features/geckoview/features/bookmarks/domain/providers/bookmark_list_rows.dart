@@ -22,6 +22,7 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_list_ui_state.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmark_list_ui_state.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmarks.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/bookmark_tree_utils.dart';
@@ -29,7 +30,8 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/book
 part 'bookmark_list_rows.g.dart';
 
 /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
-/// every folder of [expandedGuids] beneath it, in display order.
+/// every expanded folder ([BookmarkListUiState.expandedGuids]) beneath it, in
+/// display order.
 ///
 /// A folder's children are only requested once it is expanded, so a collapsed
 /// subtree costs nothing — this is what keeps the list openable after a large
@@ -49,7 +51,6 @@ List<BookmarkRow> bookmarkListRows(
   Ref ref,
   String entryGuid, {
   required bool hideEmptyRoots,
-  required EquatableValue<Set<String>> expandedGuids,
   required bool enabled,
   required String unnamedFolderTitle,
 }) {
@@ -67,6 +68,13 @@ List<BookmarkRow> bookmarkListRows(
   final sortType = ref.watch(
     bookmarkListUiStateProvider.select((state) => state.sortType),
   );
+  final expandedGuids = ref
+      .watch(
+        bookmarkListUiStateProvider.select(
+          (state) => EquatableValue(state.expandedGuids),
+        ),
+      )
+      .value;
   // Folders sort by the names they are shown with.
   String displayTitle(BookmarkItem item) =>
       item is BookmarkFolder && item.title.isEmpty
@@ -101,7 +109,7 @@ List<BookmarkRow> bookmarkListRows(
     for (final item in visibleChildren(folder, depth: depth)) {
       result.add(BookmarkRow(item, depth));
 
-      if (item is! BookmarkFolder || !expandedGuids.value.contains(item.guid)) {
+      if (item is! BookmarkFolder || !expandedGuids.contains(item.guid)) {
         continue;
       }
 

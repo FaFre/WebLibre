@@ -13,6 +13,8 @@ abstract class _$BookmarkListUiStateCWProxy {
 
   BookmarkListUiState hideEmptyRoots(bool hideEmptyRoots);
 
+  BookmarkListUiState expandedGuids(Set<String> expandedGuids);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `BookmarkListUiState(...).copyWith.fieldName(value)`.
@@ -25,6 +27,7 @@ abstract class _$BookmarkListUiStateCWProxy {
     BookmarkSortType sortType,
     bool foldersOnly,
     bool hideEmptyRoots,
+    Set<String> expandedGuids,
   });
 }
 
@@ -47,6 +50,10 @@ class _$BookmarkListUiStateCWProxyImpl implements _$BookmarkListUiStateCWProxy {
   BookmarkListUiState hideEmptyRoots(bool hideEmptyRoots) =>
       call(hideEmptyRoots: hideEmptyRoots);
 
+  @override
+  BookmarkListUiState expandedGuids(Set<String> expandedGuids) =>
+      call(expandedGuids: expandedGuids);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `BookmarkListUiState(...).copyWith.fieldName(value)`.
@@ -60,6 +67,7 @@ class _$BookmarkListUiStateCWProxyImpl implements _$BookmarkListUiStateCWProxy {
     Object? sortType = const $CopyWithPlaceholder(),
     Object? foldersOnly = const $CopyWithPlaceholder(),
     Object? hideEmptyRoots = const $CopyWithPlaceholder(),
+    Object? expandedGuids = const $CopyWithPlaceholder(),
   }) {
     return BookmarkListUiState(
       sortType: sortType == const $CopyWithPlaceholder() || sortType == null
@@ -77,6 +85,11 @@ class _$BookmarkListUiStateCWProxyImpl implements _$BookmarkListUiStateCWProxy {
           ? _value.hideEmptyRoots
           // ignore: cast_nullable_to_non_nullable
           : hideEmptyRoots as bool,
+      expandedGuids:
+          expandedGuids == const $CopyWithPlaceholder() || expandedGuids == null
+          ? _value.expandedGuids
+          // ignore: cast_nullable_to_non_nullable
+          : expandedGuids as Set<String>,
     );
   }
 }
@@ -100,6 +113,11 @@ BookmarkListUiState _$BookmarkListUiStateFromJson(Map<String, dynamic> json) =>
           BookmarkSortType.manual,
       foldersOnly: json['foldersOnly'] as bool? ?? false,
       hideEmptyRoots: json['hideEmptyRoots'] as bool? ?? true,
+      expandedGuids:
+          (json['expandedGuids'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toSet() ??
+          {},
     );
 
 Map<String, dynamic> _$BookmarkListUiStateToJson(
@@ -108,6 +126,7 @@ Map<String, dynamic> _$BookmarkListUiStateToJson(
   'sortType': _$BookmarkSortTypeEnumMap[instance.sortType]!,
   'foldersOnly': instance.foldersOnly,
   'hideEmptyRoots': instance.hideEmptyRoots,
+  'expandedGuids': instance.expandedGuids.toList(),
 };
 
 const _$BookmarkSortTypeEnumMap = {

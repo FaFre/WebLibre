@@ -64,6 +64,13 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
       check: repository.checkDestination,
     );
 
+    // An address left as it was is not checked, nor written again. A synced or
+    // imported bookmark can hold one that could not be typed here (a
+    // bookmarklet, an `about:` page), and still be renamed or moved.
+    bool urlUnchanged() =>
+        existingEntry != null &&
+        urlTextController.text == existingEntry!.url.toString();
+
     final addToTop = useState(false);
 
     // While a save or delete runs, nothing else may start: the folder picker
@@ -81,15 +88,20 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
     Future<void> save() async {
       if (!(formKey.currentState?.validate() ?? false)) return;
 
-      final parsedUrl = parseValidatedUrl(
-        urlTextController.text,
-        eagerParsing: true,
-        onlyHttpProtocol: true,
-      );
-      if (parsedUrl == null) return;
-      final newUrl = redactUriCredentials(parsedUrl);
-
       final entry = existingEntry;
+      final Uri newUrl;
+      if (entry != null && urlUnchanged()) {
+        newUrl = entry.url;
+      } else {
+        final parsedUrl = parseValidatedUrl(
+          urlTextController.text,
+          eagerParsing: true,
+          onlyHttpProtocol: true,
+        );
+        if (parsedUrl == null) return;
+        newUrl = redactUriCredentials(parsedUrl);
+      }
+
       final folder = parentGuid.value;
       final route = ModalRoute.of(context);
       // Read before the writes: the screen may be gone once they finish.
@@ -179,6 +191,7 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
                     floatingLabelBehavior: FloatingLabelBehavior.always,
                   ),
                   validator: (value) {
+                    if (urlUnchanged()) return null;
                     return validateUrl(
                       value,
                       onlyHttpProtocol: true,

@@ -182,7 +182,8 @@ class FakeBookmarksService implements GeckoBookmarksService {
       position: parent == null
           ? null
           : _nodes[parent]!.children.indexOf(node.guid),
-      title: node.title,
+      // As Places does: an empty title reads back as none.
+      title: node.title.isEmpty ? null : node.title,
       url: node.url,
       dateAdded: 0,
       lastModified: 0,

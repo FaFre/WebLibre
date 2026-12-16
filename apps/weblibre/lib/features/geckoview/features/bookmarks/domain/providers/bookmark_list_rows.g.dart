@@ -9,7 +9,8 @@ part of 'bookmark_list_rows.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
-/// every folder of [expandedGuids] beneath it, in display order.
+/// every expanded folder ([BookmarkListUiState.expandedGuids]) beneath it, in
+/// display order.
 ///
 /// A folder's children are only requested once it is expanded, so a collapsed
 /// subtree costs nothing — this is what keeps the list openable after a large
@@ -29,7 +30,8 @@ part of 'bookmark_list_rows.dart';
 final bookmarkListRowsProvider = BookmarkListRowsFamily._();
 
 /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
-/// every folder of [expandedGuids] beneath it, in display order.
+/// every expanded folder ([BookmarkListUiState.expandedGuids]) beneath it, in
+/// display order.
 ///
 /// A folder's children are only requested once it is expanded, so a collapsed
 /// subtree costs nothing — this is what keeps the list openable after a large
@@ -54,7 +56,8 @@ final class BookmarkListRowsProvider
         >
     with $Provider<List<BookmarkRow>> {
   /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
-  /// every folder of [expandedGuids] beneath it, in display order.
+  /// every expanded folder ([BookmarkListUiState.expandedGuids]) beneath it, in
+  /// display order.
   ///
   /// A folder's children are only requested once it is expanded, so a collapsed
   /// subtree costs nothing — this is what keeps the list openable after a large
@@ -74,7 +77,6 @@ final class BookmarkListRowsProvider
     required (
       String, {
       bool hideEmptyRoots,
-      EquatableValue<Set<String>> expandedGuids,
       bool enabled,
       String unnamedFolderTitle,
     })
@@ -110,7 +112,6 @@ final class BookmarkListRowsProvider
             as (
               String, {
               bool hideEmptyRoots,
-              EquatableValue<Set<String>> expandedGuids,
               bool enabled,
               String unnamedFolderTitle,
             });
@@ -118,7 +119,6 @@ final class BookmarkListRowsProvider
       ref,
       argument.$1,
       hideEmptyRoots: argument.hideEmptyRoots,
-      expandedGuids: argument.expandedGuids,
       enabled: argument.enabled,
       unnamedFolderTitle: argument.unnamedFolderTitle,
     );
@@ -143,10 +143,11 @@ final class BookmarkListRowsProvider
   }
 }
 
-String _$bookmarkListRowsHash() => r'276c938b1ae6f85492dcfc0f6c96111acec3ade8';
+String _$bookmarkListRowsHash() => r'36f787d0dfb28ddacd22eb28343ded7cf223f9f0';
 
 /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
-/// every folder of [expandedGuids] beneath it, in display order.
+/// every expanded folder ([BookmarkListUiState.expandedGuids]) beneath it, in
+/// display order.
 ///
 /// A folder's children are only requested once it is expanded, so a collapsed
 /// subtree costs nothing — this is what keeps the list openable after a large
@@ -169,7 +170,6 @@ final class BookmarkListRowsFamily extends $Family
           (
             String, {
             bool hideEmptyRoots,
-            EquatableValue<Set<String>> expandedGuids,
             bool enabled,
             String unnamedFolderTitle,
           })
@@ -184,7 +184,8 @@ final class BookmarkListRowsFamily extends $Family
       );
 
   /// The bookmark list of [entryGuid] flattened into rows: the entry folder and
-  /// every folder of [expandedGuids] beneath it, in display order.
+  /// every expanded folder ([BookmarkListUiState.expandedGuids]) beneath it, in
+  /// display order.
   ///
   /// A folder's children are only requested once it is expanded, so a collapsed
   /// subtree costs nothing — this is what keeps the list openable after a large
@@ -203,14 +204,12 @@ final class BookmarkListRowsFamily extends $Family
   BookmarkListRowsProvider call(
     String entryGuid, {
     required bool hideEmptyRoots,
-    required EquatableValue<Set<String>> expandedGuids,
     required bool enabled,
     required String unnamedFolderTitle,
   }) => BookmarkListRowsProvider._(
     argument: (
       entryGuid,
       hideEmptyRoots: hideEmptyRoots,
-      expandedGuids: expandedGuids,
       enabled: enabled,
       unnamedFolderTitle: unnamedFolderTitle,
     ),

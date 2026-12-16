@@ -45,7 +45,7 @@ final class BookmarkListUiStateNotifierProvider
 }
 
 String _$bookmarkListUiStateNotifierHash() =>
-    r'32258ac31b160793dbb0474a16ce9dbb4cf2dc6e';
+    r'4e12bef79908d9056952ddb956e0da75423c1e9e';
 
 @JsonPersist()
 abstract class _$BookmarkListUiStateNotifierBase

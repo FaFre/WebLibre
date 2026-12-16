@@ -42,10 +42,19 @@ class BookmarkListUiState with FastEquatable {
   @JsonKey(defaultValue: true)
   final bool hideEmptyRoots;
 
+  /// The folders shown with their contents inline, by guid. One set for every
+  /// list: a folder opened in the top level's tree is open in the list of the
+  /// folder it is in as well.
+  ///
+  /// It may name a folder that has since been deleted, which no list shows.
+  @JsonKey(defaultValue: <String>{})
+  final Set<String> expandedGuids;
+
   BookmarkListUiState({
     this.sortType = BookmarkSortType.manual,
     this.foldersOnly = false,
     this.hideEmptyRoots = true,
+    this.expandedGuids = const {},
   });
 
   factory BookmarkListUiState.fromJson(Map<String, dynamic> json) =>
@@ -54,5 +63,10 @@ class BookmarkListUiState with FastEquatable {
   Map<String, dynamic> toJson() => _$BookmarkListUiStateToJson(this);
 
   @override
-  List<Object?> get hashParameters => [sortType, foldersOnly, hideEmptyRoots];
+  List<Object?> get hashParameters => [
+    sortType,
+    foldersOnly,
+    hideEmptyRoots,
+    expandedGuids,
+  ];
 }

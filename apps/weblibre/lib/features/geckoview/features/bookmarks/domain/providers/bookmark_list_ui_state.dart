@@ -52,4 +52,16 @@ class BookmarkListUiStateNotifier extends _$BookmarkListUiStateNotifier {
   void toggleHideEmptyRoots() {
     state = state.copyWith(hideEmptyRoots: !state.hideEmptyRoots);
   }
+
+  void toggleExpanded(String folderGuid) {
+    final expanded = {...state.expandedGuids};
+    if (!expanded.remove(folderGuid)) expanded.add(folderGuid);
+    state = state.copyWith(expandedGuids: expanded);
+  }
+
+  void collapse(Set<String> folderGuids) {
+    state = state.copyWith(
+      expandedGuids: state.expandedGuids.difference(folderGuids),
+    );
+  }
 }

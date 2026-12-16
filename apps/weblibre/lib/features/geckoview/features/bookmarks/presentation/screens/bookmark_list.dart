@@ -63,15 +63,14 @@ class BookmarkListScreen extends HookConsumerWidget {
 
     final textFilterEnabled = useState(false);
     final textFilterController = useTextEditingController();
+    // Focused by the search button, not by `autofocus`: the field also comes
+    // back when a selection ends, and the keyboard is not asked for then.
+    final textFilterFocus = useFocusNode();
     final searchQuery = useState('');
     useOnListenableChange(textFilterController, () {
       searchQuery.value = textFilterController.text;
     });
     final isSearching = searchQuery.value.isNotEmpty;
-
-    // Folders the user has opened. Keyed by guid so expansion survives sort and
-    // filter changes.
-    final expandedGuids = useState(<String>{});
 
     // This screen's own selection; null while not selecting. Each list on the
     // back stack has its own, so opening a folder never carries one over.
@@ -114,7 +113,6 @@ class BookmarkListScreen extends HookConsumerWidget {
       bookmarkListRowsProvider(
         entryGuid,
         hideEmptyRoots: uiState.hideEmptyRoots,
-        expandedGuids: EquatableValue(expandedGuids.value),
         enabled: !isSearching,
         unnamedFolderTitle: l10n.bookmarks_unnamedFolder,
       ),
@@ -175,6 +173,9 @@ class BookmarkListScreen extends HookConsumerWidget {
       selection.value = next.isEmpty ? null : next;
     }
 
+    void toggleExpanded(String guid) =>
+        ref.read(bookmarkListUiStateProvider.notifier).toggleExpanded(guid);
+
     final selectionMode = selected != null;
 
     final menu = useMenuController();
@@ -208,9 +209,18 @@ class BookmarkListScreen extends HookConsumerWidget {
                 uiState: uiState,
                 folder: folderAsync.value,
                 path: path,
-                expandedGuids: expandedGuids,
+                // The top level's tree holds every folder, the ones inside a
+                // collapsed one too.
+                expandedHere: entryGuid == BookmarkRoot.root.id
+                    ? uiState.expandedGuids
+                    : {
+                        for (final row in treeRows)
+                          if (uiState.expandedGuids.contains(row.item.guid))
+                            row.item.guid,
+                      },
                 textFilterEnabled: textFilterEnabled,
                 textFilterController: textFilterController,
+                textFilterFocus: textFilterFocus,
                 menu: menu,
                 menuCallbacks: menuCallbacks,
               ),
@@ -237,8 +247,9 @@ class BookmarkListScreen extends HookConsumerWidget {
                 ? _buildRowList(
                     rows,
                     selection: selected,
-                    expandedGuids: expandedGuids,
+                    expandedGuids: uiState.expandedGuids,
                     onToggleSelected: toggleSelected,
+                    onToggleExpanded: toggleExpanded,
                     enabled: !searchStale,
                     emptyLabel: searchSuppressedByFilter
                         ? l10n.bookmarks_searchHiddenByFoldersOnly
@@ -253,8 +264,9 @@ class BookmarkListScreen extends HookConsumerWidget {
                     data: (_) => _buildRowList(
                       rows,
                       selection: selected,
-                      expandedGuids: expandedGuids,
+                      expandedGuids: uiState.expandedGuids,
                       onToggleSelected: toggleSelected,
+                      onToggleExpanded: toggleExpanded,
                       emptyLabel: l10n.bookmarks_emptyFolder,
                     ),
                     error: (error, stackTrace) => Center(
@@ -285,8 +297,9 @@ class BookmarkListScreen extends HookConsumerWidget {
   Widget _buildRowList(
     List<BookmarkRow> rows, {
     required Set<String>? selection,
-    required ValueNotifier<Set<String>> expandedGuids,
+    required Set<String> expandedGuids,
     required void Function(String guid) onToggleSelected,
+    required void Function(String guid) onToggleExpanded,
     required String? emptyLabel,
     bool enabled = true,
   }) {
@@ -332,13 +345,9 @@ class BookmarkListScreen extends HookConsumerWidget {
                     entryGuid: entryGuid,
                     selectionMode: selection != null,
                     isSelected: selection?.contains(folder.guid) ?? false,
-                    isExpanded: expandedGuids.value.contains(folder.guid),
+                    isExpanded: expandedGuids.contains(folder.guid),
                     onToggleSelected: () => onToggleSelected(folder.guid),
-                    onToggleExpanded: () {
-                      final next = {...expandedGuids.value};
-                      if (!next.remove(folder.guid)) next.add(folder.guid);
-                      expandedGuids.value = next;
-                    },
+                    onToggleExpanded: () => onToggleExpanded(folder.guid),
                   ),
                 },
         );
@@ -352,9 +361,12 @@ class BookmarkListScreen extends HookConsumerWidget {
     required BookmarkListUiState uiState,
     required BookmarkFolder? folder,
     required List<BookmarkFolder>? path,
-    required ValueNotifier<Set<String>> expandedGuids,
+    // What "Collapse All" collapses: the expanded folders of this list, not
+    // those of other folders' lists.
+    required Set<String> expandedHere,
     required ValueNotifier<bool> textFilterEnabled,
     required TextEditingController textFilterController,
+    required FocusNode textFilterFocus,
     required MenuController menu,
     required MenuOpenCallbacks menuCallbacks,
   }) {
@@ -372,6 +384,7 @@ class BookmarkListScreen extends HookConsumerWidget {
       title: textFilterEnabled.value
           ? TextField(
               controller: textFilterController,
+              focusNode: textFilterFocus,
               textAlignVertical: TextAlignVertical.center,
               decoration: InputDecoration(
                 // Collapsed so the box is exactly the text: any asymmetric
@@ -416,6 +429,7 @@ class BookmarkListScreen extends HookConsumerWidget {
           onPressed: () {
             if (!textFilterEnabled.value) {
               textFilterEnabled.value = true;
+              textFilterFocus.requestFocus();
             } else if (textFilterController.text.isNotEmpty) {
               textFilterController.clear();
             } else {
@@ -434,9 +448,9 @@ class BookmarkListScreen extends HookConsumerWidget {
               menuChildren: [
                 MenuItemButton(
                   leadingIcon: const Icon(MdiIcons.collapseAll),
-                  onPressed: expandedGuids.value.isEmpty
+                  onPressed: expandedHere.isEmpty
                       ? null
-                      : () => expandedGuids.value = <String>{},
+                      : () => uiStateNotifier.collapse(expandedHere),
                   child: Text(l10n.bookmarks_menuCollapseAll),
                 ),
                 if (isRoot)
