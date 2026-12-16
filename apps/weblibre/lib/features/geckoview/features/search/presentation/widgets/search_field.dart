@@ -36,8 +36,12 @@ import 'package:weblibre/presentation/widgets/url_icon.dart';
 /// The height of a [SearchField] with one line of text, for a bar that has to
 /// reserve room before the field is laid out: its border and padding, and the
 /// label above the text, both at the user's text size.
+///
+/// The text's own 16 sp are scaled, and the one and a half lines it takes and
+/// the one of the label follow from that: since Android 14, large sizes grow
+/// less than small ones, so scaling the sum would give too little.
 double singleLineSearchFieldHeight(BuildContext context) =>
-    26 + MediaQuery.textScalerOf(context).scale(40);
+    26 + 2.5 * MediaQuery.textScalerOf(context).scale(16);
 
 class SearchField extends HookConsumerWidget {
   final TextEditingController textEditingController;

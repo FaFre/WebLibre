@@ -18,6 +18,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -60,6 +61,18 @@ class _ControlledEngine extends EngineSuggestions {
   }
 }
 
+/// Like a 200 % font size since Android 14: text up to 16 sp doubles, larger
+/// text grows by the same 16 and no more.
+class _NonLinearTextScaler extends TextScaler {
+  const _NonLinearTextScaler();
+
+  @override
+  double scale(double fontSize) => fontSize + min(fontSize, 16);
+
+  @override
+  double get textScaleFactor => 2;
+}
+
 void main() {
   late _ControlledEngine engine;
   late TextEditingController controller;
@@ -82,6 +95,7 @@ void main() {
     required bool privateMode,
     bool explicitBangSelected = false,
     void Function(String)? onSubmitted,
+    TextScaler? textScaler,
   }) {
     return tester.pumpWidget(
       ProviderScope(
@@ -100,6 +114,10 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+            child: child!,
+          ),
           home: Scaffold(
             body: SearchField(
               textEditingController: controller,
@@ -131,6 +149,22 @@ void main() {
         reason: 'text scale $scale',
       );
     }
+  });
+
+  testWidgets('singleLineSearchFieldHeight is what the field takes up where '
+      'large text grows less than small text', (tester) async {
+    await pumpHarness(
+      tester,
+      privateMode: false,
+      textScaler: const _NonLinearTextScaler(),
+    );
+    await tester.pump();
+
+    final field = find.byType(SearchField);
+    expect(
+      singleLineSearchFieldHeight(tester.element(field)),
+      moreOrLessEquals(tester.getSize(field).height, epsilon: 1),
+    );
   });
 
   /// Lets a completed lookup reach the field: one pump resumes the awaiting
