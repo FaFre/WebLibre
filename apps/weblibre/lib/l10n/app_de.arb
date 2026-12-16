@@ -908,6 +908,8 @@
   "browser_contentSelectionFullTitle": "Vollständiger Inhalt",
   "browser_contentSelectionFullSubtitle": "Die komplette Seite mit allen Elementen und ihrer Struktur",
   "browser_deleteDataTitle": "Browserdaten löschen",
+  "browser_deleteDataConfirm": "Löschen ({count})",
+  "browser_deleteDataFailed": "Einige Browserdaten konnten nicht gelöscht werden. Erneut versuchen.",
   "browser_installAddonSheetTitle": "Erweiterung aus Datei installieren",
   "browser_installAddonSelectFileButton": "XPI-Datei auswählen",
   "browser_installAddonNoFileSelected": "Keine Datei ausgewählt",

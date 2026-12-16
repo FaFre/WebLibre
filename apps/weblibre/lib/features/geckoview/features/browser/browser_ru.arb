@@ -14,6 +14,8 @@
   "browser_contentSelectionFullTitle": "Полное содержимое",
   "browser_contentSelectionFullSubtitle": "Вся страница со всеми элементами и структурой",
   "browser_deleteDataTitle": "Удаление данных просмотра",
+  "browser_deleteDataConfirm": "Удалить ({count})",
+  "browser_deleteDataFailed": "Не удалось удалить часть данных просмотра. Повторите попытку.",
   "browser_installAddonSheetTitle": "Установка расширения из файла",
   "browser_installAddonSelectFileButton": "Выбрать файл XPI",
   "browser_installAddonNoFileSelected": "Файл не выбран",

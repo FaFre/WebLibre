@@ -3551,6 +3551,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get browser_deleteDataTitle => 'Удаление данных просмотра';
 
   @override
+  String browser_deleteDataConfirm(int count) {
+    return 'Удалить ($count)';
+  }
+
+  @override
+  String get browser_deleteDataFailed =>
+      'Не удалось удалить часть данных просмотра. Повторите попытку.';
+
+  @override
   String get browser_installAddonSheetTitle => 'Установка расширения из файла';
 
   @override

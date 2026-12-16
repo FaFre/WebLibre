@@ -3157,6 +3157,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_deleteDataTitle => '删除浏览数据';
 
   @override
+  String browser_deleteDataConfirm(int count) {
+    return '删除（$count）';
+  }
+
+  @override
+  String get browser_deleteDataFailed => '部分浏览数据未能删除。请重试。';
+
+  @override
   String get browser_installAddonSheetTitle => '从文件安装扩展';
 
   @override

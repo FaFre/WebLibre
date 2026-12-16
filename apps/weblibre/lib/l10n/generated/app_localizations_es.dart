@@ -3508,6 +3508,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get browser_deleteDataTitle => 'Eliminar datos de navegación';
 
   @override
+  String browser_deleteDataConfirm(int count) {
+    return 'Eliminar ($count)';
+  }
+
+  @override
+  String get browser_deleteDataFailed =>
+      'No se pudieron eliminar algunos datos de navegación. Inténtalo de nuevo.';
+
+  @override
   String get browser_installAddonSheetTitle =>
       'Instalar extensión desde archivo';
 

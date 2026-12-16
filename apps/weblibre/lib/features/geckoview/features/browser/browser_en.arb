@@ -65,6 +65,19 @@
   "@browser_deleteDataTitle": {
     "description": "Title of the sheet for deleting browsing data (history, cookies, cache, etc.)."
   },
+  "browser_deleteDataConfirm": "Delete ({count})",
+  "@browser_deleteDataConfirm": {
+    "description": "Button of the sheet for deleting browsing data. count is how many kinds of data (history, cookies, cache, …) are ticked, at least 1.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browser_deleteDataFailed": "Some browsing data could not be deleted. Try again.",
+  "@browser_deleteDataFailed": {
+    "description": "Error message in the sheet for deleting browsing data, above its Delete button: at least one of the chosen kinds of data could not be deleted. The sheet stays open."
+  },
 
   "browser_installAddonSheetTitle": "Install Extension from File",
   "@browser_installAddonSheetTitle": {

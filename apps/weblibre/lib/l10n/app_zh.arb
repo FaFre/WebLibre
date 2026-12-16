@@ -908,6 +908,8 @@
   "browser_contentSelectionFullTitle": "完整内容",
   "browser_contentSelectionFullSubtitle": "包含所有元素和结构的完整页面",
   "browser_deleteDataTitle": "删除浏览数据",
+  "browser_deleteDataConfirm": "删除（{count}）",
+  "browser_deleteDataFailed": "部分浏览数据未能删除。请重试。",
   "browser_installAddonSheetTitle": "从文件安装扩展",
   "browser_installAddonSelectFileButton": "选择 XPI 文件",
   "browser_installAddonNoFileSelected": "未选择文件",

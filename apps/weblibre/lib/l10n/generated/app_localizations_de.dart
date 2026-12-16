@@ -3497,6 +3497,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get browser_deleteDataTitle => 'Browserdaten löschen';
 
   @override
+  String browser_deleteDataConfirm(int count) {
+    return 'Löschen ($count)';
+  }
+
+  @override
+  String get browser_deleteDataFailed =>
+      'Einige Browserdaten konnten nicht gelöscht werden. Erneut versuchen.';
+
+  @override
   String get browser_installAddonSheetTitle =>
       'Erweiterung aus Datei installieren';
 

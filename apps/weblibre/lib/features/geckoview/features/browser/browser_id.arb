@@ -14,6 +14,8 @@
   "browser_contentSelectionFullTitle": "Konten Lengkap",
   "browser_contentSelectionFullSubtitle": "Halaman lengkap termasuk semua elemen dan strukturnya",
   "browser_deleteDataTitle": "Hapus Data Penjelajahan",
+  "browser_deleteDataConfirm": "Hapus ({count})",
+  "browser_deleteDataFailed": "Sebagian data penjelajahan tidak dapat dihapus. Coba lagi.",
   "browser_installAddonSheetTitle": "Pasang Ekstensi dari Berkas",
   "browser_installAddonSelectFileButton": "Pilih Berkas XPI",
   "browser_installAddonNoFileSelected": "Tidak ada berkas yang dipilih",

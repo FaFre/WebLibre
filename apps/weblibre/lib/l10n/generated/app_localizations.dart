@@ -5551,6 +5551,18 @@ abstract class AppLocalizations {
   /// **'Delete Browsing Data'**
   String get browser_deleteDataTitle;
 
+  /// Button of the sheet for deleting browsing data. count is how many kinds of data (history, cookies, cache, …) are ticked, at least 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete ({count})'**
+  String browser_deleteDataConfirm(int count);
+
+  /// Error message in the sheet for deleting browsing data, above its Delete button: at least one of the chosen kinds of data could not be deleted. The sheet stays open.
+  ///
+  /// In en, this message translates to:
+  /// **'Some browsing data could not be deleted. Try again.'**
+  String get browser_deleteDataFailed;
+
   /// Title of the sheet for installing a browser extension from a file on the device.
   ///
   /// In en, this message translates to:

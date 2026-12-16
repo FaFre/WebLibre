@@ -3462,6 +3462,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get browser_deleteDataTitle => 'Hapus Data Penjelajahan';
 
   @override
+  String browser_deleteDataConfirm(int count) {
+    return 'Hapus ($count)';
+  }
+
+  @override
+  String get browser_deleteDataFailed =>
+      'Sebagian data penjelajahan tidak dapat dihapus. Coba lagi.';
+
+  @override
   String get browser_installAddonSheetTitle => 'Pasang Ekstensi dari Berkas';
 
   @override
