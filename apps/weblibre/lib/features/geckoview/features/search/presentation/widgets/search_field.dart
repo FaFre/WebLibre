@@ -33,6 +33,12 @@ import 'package:weblibre/presentation/widgets/qr_scanner_button.dart';
 import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 
+/// The height of a [SearchField] with one line of text, for a bar that has to
+/// reserve room before the field is laid out: its border and padding, and the
+/// label above the text, both at the user's text size.
+double singleLineSearchFieldHeight(BuildContext context) =>
+    26 + MediaQuery.textScalerOf(context).scale(40);
+
 class SearchField extends HookConsumerWidget {
   final TextEditingController textEditingController;
   final FocusNode? focusNode;

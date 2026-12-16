@@ -649,6 +649,7 @@ class HistoryScreen extends HookConsumerWidget {
         title: textFilterEnabled.value
             ? TextField(
                 controller: textFilterController,
+                autofocus: true,
                 textAlignVertical: TextAlignVertical.center,
                 decoration: InputDecoration(
                   // Collapsed so the box is exactly the text: any asymmetric

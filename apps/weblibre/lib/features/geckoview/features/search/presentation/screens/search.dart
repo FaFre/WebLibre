@@ -363,7 +363,8 @@ class SearchScreen extends HookConsumerWidget {
     final searchFocusNode = useFocusNode();
     final pauseTime = useRef<DateTime?>(null);
     final textFieldKey = useMemoized(() => GlobalKey());
-    final preferredHeight = useState<double>(kToolbarHeight);
+    // Right for a one-line field, until the field itself is measured.
+    final preferredHeight = useState(singleLineSearchFieldHeight(context));
 
     useOnListenableChangeSelector(
       searchFocusNode,

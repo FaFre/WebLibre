@@ -116,6 +116,23 @@ void main() {
     );
   }
 
+  testWidgets('singleLineSearchFieldHeight is what the field takes up, at '
+      'larger text sizes too', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final scale in [0.85, 1.0, 1.3, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await pumpHarness(tester, privateMode: false);
+      await tester.pump();
+
+      final field = find.byType(SearchField);
+      expect(
+        singleLineSearchFieldHeight(tester.element(field)),
+        moreOrLessEquals(tester.getSize(field).height, epsilon: 1),
+        reason: 'text scale $scale',
+      );
+    }
+  });
+
   /// Lets a completed lookup reach the field: one pump resumes the awaiting
   /// listener, the next builds what it stored.
   Future<void> landLookup(WidgetTester tester) async {
