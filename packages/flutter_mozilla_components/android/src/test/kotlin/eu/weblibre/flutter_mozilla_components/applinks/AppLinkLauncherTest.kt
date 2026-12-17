@@ -8,6 +8,7 @@ package eu.weblibre.flutter_mozilla_components.applinks
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.util.AndroidRuntimeException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.mockito.ArgumentMatchers.anyBoolean
@@ -70,6 +71,20 @@ class AppLinkLauncherTest {
         val l = launcher(resolvedFor("com.example.app"), FakeClock()) { started++ }
         assertEquals(AppLinkLaunchResult.LAUNCHED, l.launch("zoommtg://x", AppLinkLaunchMode.MANUAL))
         assertEquals(1, started)
+    }
+
+    @Test
+    fun aLaunchAndroidRefusesFailsInsteadOfCrashing() {
+        listOf(
+            ActivityNotFoundException("refused"),
+            SecurityException("refused"),
+            NullPointerException("refused"),
+            AndroidRuntimeException("refused"),
+        ).forEach { refusal ->
+            val l = launcher(resolvedFor("com.example.app"), FakeClock()) { throw refusal }
+            val result = runCatching { l.launch("zoommtg://x", AppLinkLaunchMode.MANUAL) }
+            assertEquals(AppLinkLaunchResult.FAILED, result.getOrNull(), refusal.javaClass.simpleName)
+        }
     }
 
     @Test

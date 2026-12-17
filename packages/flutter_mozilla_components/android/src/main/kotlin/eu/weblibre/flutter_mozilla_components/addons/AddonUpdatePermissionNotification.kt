@@ -34,11 +34,12 @@ import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.ktx.android.notification.ChannelData
 import mozilla.components.support.ktx.android.notification.ensureNotificationChannelExists
 import java.io.File
-import mozilla.components.feature.addons.R as MozComp
 
 /**
  * The notification that asks for an add-on update's new permissions, adapted
- * from AC's `DefaultAddonUpdater`.
+ * from the one AC's `DefaultAddonUpdater` had until 162. AC now keeps the
+ * request in the store's memory for a prompt inside the app, so it is gone with
+ * the process; ours is kept per profile ([AddonUpdatePermissionRequests]).
  *
  * Identified by a tag naming the profile and the add-on rather than by an id
  * from `SharedIdsHelper`. That helper counts per preferences file, and a
@@ -67,6 +68,9 @@ internal object AddonUpdatePermissionNotification {
     internal const val EXTRA_ADDON_ID = "eu.weblibre.addons.extra.ADDON_ID"
     internal const val EXTRA_REQUEST_ID = "eu.weblibre.addons.extra.REQUEST_ID"
 
+    // The descriptions are phrases without punctuation, in every language.
+    private const val PERMISSION_SEPARATOR = " · "
+
     private const val NARROW_MAX_LENGTH = 160
     private const val WIDE_MAX_LENGTH = 320
 
@@ -87,7 +91,7 @@ internal object AddonUpdatePermissionNotification {
             context,
             ChannelData(
                 CHANNEL_ID,
-                MozComp.string.mozac_feature_addons_updater_notification_channel_2,
+                R.string.weblibre_addon_update_channel,
                 NotificationManagerCompat.IMPORTANCE_LOW,
             ),
         )
@@ -106,7 +110,7 @@ internal object AddonUpdatePermissionNotification {
             .setSmallIcon(R.drawable.mozac_ic_extensions_black)
             .setContentTitle(
                 context.getString(
-                    MozComp.string.mozac_feature_addons_updater_notification_title_2,
+                    R.string.weblibre_addon_update_title,
                     extension.getMetadata()?.name ?: extension.id,
                 ),
             )
@@ -116,10 +120,10 @@ internal object AddonUpdatePermissionNotification {
                     .bigText(contentText(context, permissions, dataCollectionPermissions)),
             )
             .addAction(
-                action(ACTION_ALLOW, MozComp.string.mozac_feature_addons_updater_notification_update_button),
+                action(ACTION_ALLOW, R.string.weblibre_addon_update_update),
             )
             .addAction(
-                action(ACTION_DENY, MozComp.string.mozac_feature_addons_updater_notification_cancel_button),
+                action(ACTION_DENY, R.string.weblibre_addon_update_cancel),
             )
             .setAutoCancel(true)
             .build()
@@ -188,15 +192,18 @@ internal object AddonUpdatePermissionNotification {
         val hasPermissions = permissions.isNotEmpty()
         val hasDataCollectionPermissions = dataCollectionPermissions.isNotEmpty()
 
-        val intro = context.getString(MozComp.string.mozac_feature_addons_updater_notification_short_intro)
+        val intro = context.getString(R.string.weblibre_addon_update_intro)
         val builder = SpannableStringBuilder(HtmlCompat.fromHtml("$intro<br>", HtmlCompat.FROM_HTML_MODE_COMPACT))
 
         if (hasPermissions) {
-            val localizedPermissions = Addon.localizePermissions(permissions, context, forUpdate = true)
+            // AC names the first four sites and domains in the order given, and
+            // the end may be cut off below: the wider access comes first.
+            val localizedPermissions =
+                Addon.localizePermissions(permissions.sortedByDescending { "://*." in it }, context)
             val permissionsText = abbreviate(
                 context.getString(
-                    MozComp.string.mozac_feature_addons_updater_notification_heading_permissions,
-                    localizedPermissions.joinToString(" "),
+                    R.string.weblibre_addon_update_permissions,
+                    localizedPermissions.joinToString(PERMISSION_SEPARATOR),
                 ),
                 saveSpaceForOtherSection = hasDataCollectionPermissions,
             )
@@ -212,7 +219,7 @@ internal object AddonUpdatePermissionNotification {
                 Addon.localizeDataCollectionPermissions(dataCollectionPermissions, context)
             val permissionsText = abbreviate(
                 context.getString(
-                    MozComp.string.mozac_feature_addons_updater_notification_heading_data_collection_permissions,
+                    R.string.weblibre_addon_update_data_collection,
                     Addon.formatLocalizedDataCollectionPermissions(localizedPermissions),
                 ),
                 saveSpaceForOtherSection = hasPermissions,

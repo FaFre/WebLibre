@@ -91,23 +91,27 @@ abstract interface class FaviconTransport {
 /// Sends a request through Gecko when that is the route it has to take, so it
 /// uses the user's Secure DNS, and through Dart's client otherwise.
 ///
-/// Gecko sends a request of the app over the general route. That is the route
-/// the lookup has to take only when the selected tab's route and the general
-/// route are both direct, so only then does it go through Gecko:
-/// - both direct: Gecko, private, without cookies or referrer;
-/// - the tab direct but the general route proxied: Dart, direct as before.
-///   Gecko would quietly send it through the general proxy, another route
-///   than the one chosen;
+/// Gecko sends a private request over the private tabs' route and any other over
+/// the general route. A direct lookup takes whichever of the two is direct too,
+/// always without cookies or referrer:
+/// - the private route direct: Gecko, private, so nothing of it is kept;
+/// - only the general route direct: Gecko, not private but told to leave the
+///   cache alone, so the sites looked up are not written to disk with it;
+/// - neither direct (the tab's container is): Dart, direct. Gecko would quietly
+///   send it through a proxy, another route than the one chosen;
 /// - the tab proxied: Dart through the SOCKS proxy, which receives the host
 ///   name, so there is no local DNS lookup;
 /// - blocked: nothing is sent.
 final class RoutedFaviconTransport implements FaviconTransport {
   RoutedFaviconTransport({
+    required Future<AppRoutingPolicy> Function() privatePolicy,
     required Future<AppRoutingPolicy> Function() generalPolicy,
     GeckoFetchService? gecko,
-  }) : _generalPolicy = generalPolicy,
+  }) : _privatePolicy = privatePolicy,
+       _generalPolicy = generalPolicy,
        _gecko = gecko ?? GeckoFetchService();
 
+  final Future<AppRoutingPolicy> Function() _privatePolicy;
   final Future<AppRoutingPolicy> Function() _generalPolicy;
   final GeckoFetchService _gecko;
 
@@ -123,9 +127,21 @@ final class RoutedFaviconTransport implements FaviconTransport {
       throw AppRoutingBlockedException(reason);
     }
 
-    if (policy is DirectAppRouting &&
-        await _generalPolicy() is DirectAppRouting) {
-      return await _getWithGecko(url, followRedirects: followRedirects);
+    if (policy is DirectAppRouting) {
+      if (await _privatePolicy() is DirectAppRouting) {
+        return await _getWithGecko(
+          url,
+          private: true,
+          followRedirects: followRedirects,
+        );
+      }
+      if (await _generalPolicy() is DirectAppRouting) {
+        return await _getWithGecko(
+          url,
+          private: false,
+          followRedirects: followRedirects,
+        );
+      }
     }
 
     return await _getWithDart(url, policy, followRedirects: followRedirects);
@@ -133,16 +149,22 @@ final class RoutedFaviconTransport implements FaviconTransport {
 
   Future<FaviconHttpResponse> _getWithGecko(
     Uri url, {
+    required bool private,
     required bool followRedirects,
   }) async {
     final response = await _gecko
         .fetch(
           url: url,
+          headers: [
+            // Gecko opens no cache entry for a request that says this. Its
+            // useCaches: false would still write the answer.
+            if (!private) GeckoHeader(key: 'Cache-Control', value: 'no-store'),
+          ],
           redirect: followRedirects
               ? GeckoFetchRedircet.follow
               : GeckoFetchRedircet.manual,
           cookiePolicy: GeckoFetchCookiePolicy.omit,
-          private: true,
+          private: private,
           connectTimeout: _timeout,
           readTimeout: _timeout,
           maxBodyBytes: maxFaviconBytes,

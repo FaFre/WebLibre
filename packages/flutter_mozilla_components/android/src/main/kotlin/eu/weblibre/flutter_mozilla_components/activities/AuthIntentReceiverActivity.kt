@@ -2,16 +2,29 @@ package eu.weblibre.flutter_mozilla_components.activities
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Bundle
 import android.util.Log
 import mozilla.components.feature.customtabs.CustomTabIntentProcessor
 import mozilla.components.feature.intent.ext.getSessionId
+import mozilla.components.feature.tabs.CustomTabsUseCases
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 
 class AuthIntentReceiverActivity : Activity() {
     companion object {
         private const val TAG = "AuthIntentReceiver"
         private const val PRIVATE_BROWSING_MODE = "private_browsing_mode"
+
+        /**
+         * Opens the sign-in tab, always as a mobile site: with the browser's
+         * desktop mode on, Firefox Accounts would serve its desktop page
+         * (upstream bug 2095645).
+         */
+        internal fun authProcessor(
+            addCustomTab: CustomTabsUseCases.AddCustomTabUseCase,
+            resources: Resources,
+            isPrivate: Boolean,
+        ) = CustomTabIntentProcessor(addCustomTab, resources, isPrivate, desktopMode = false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +51,7 @@ class AuthIntentReceiverActivity : Activity() {
             return
         }
 
-        val processed = CustomTabIntentProcessor(
+        val processed = authProcessor(
             components.useCases.customTabsUseCases.add,
             resources,
             isPrivate = sourceIntent.getBooleanExtra(PRIVATE_BROWSING_MODE, false),

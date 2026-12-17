@@ -108,4 +108,12 @@
         <item quantity="one">%s byte</item>
         <item quantity="other">%s bytes</item>
     </plurals>
+
+    <string name="weblibre_addon_update_channel">Actualizaciones de extensiones</string>
+    <string name="weblibre_addon_update_title">%1$s tiene una actualización</string>
+    <string name="weblibre_addon_update_intro">Cancelar para conservar su versión y configuración actuales.</string>
+    <string name="weblibre_addon_update_permissions">Nuevos permisos requeridos: %1$s</string>
+    <string name="weblibre_addon_update_data_collection">Nueva recopilación de datos requerida: el desarrollador dice que la extensión recopilará %1$s.</string>
+    <string name="weblibre_addon_update_update">Actualizar</string>
+    <string name="weblibre_addon_update_cancel">Cancelar</string>
 </resources>

@@ -23,12 +23,17 @@ import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.EngineView
+import mozilla.components.concept.engine.InputResultDetail
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.lib.state.Middleware
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
+import org.mockito.Mockito.withSettings
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -76,7 +81,11 @@ class GestureAwareSwipeRefreshFeatureTest {
             BrowserState(
                 tabs = listOf(createTab(url = "https://example.org", id = SELECTED_TAB)),
                 selectedTabId = SELECTED_TAB,
-                customTabs = listOf(createCustomTab(url = "https://example.com", id = CUSTOM_TAB)),
+                customTabs = listOf(
+                    createCustomTab(url = "https://example.com", id = CUSTOM_TAB),
+                    createCustomTab(url = "https://example.com/a.pdf", id = PDF_TAB)
+                        .let { it.copy(content = it.content.copy(isPdf = true)) },
+                ),
             ),
             middleware = listOf(recorder),
         )
@@ -135,6 +144,23 @@ class GestureAwareSwipeRefreshFeatureTest {
 
         assertNoReload()
         assertFalse(layout.isRefreshing)
+    }
+
+    @Test
+    fun `a page at its top can be pulled, a PDF cannot`() {
+        val input = mock(InputResultDetail::class.java).also {
+            `when`(it.canOverscrollTop()).thenReturn(true)
+        }
+        val engineView = mock(
+            View::class.java,
+            withSettings().extraInterfaces(EngineView::class.java),
+        ).also {
+            `when`((it as EngineView).getInputResultDetail()).thenReturn(input)
+        }
+        fun canPull(tabId: String?) = !feature(tabId).canChildScrollUp(layout, engineView)
+
+        assertTrue(canPull(tabId = null))
+        assertFalse(canPull(tabId = PDF_TAB))
     }
 
     private fun feature(tabId: String?) =
@@ -200,6 +226,7 @@ class GestureAwareSwipeRefreshFeatureTest {
     private companion object {
         const val SELECTED_TAB = "selected-tab"
         const val CUSTOM_TAB = "custom-tab"
+        const val PDF_TAB = "pdf-tab"
         const val DISPATCH_TIMEOUT_MS = 2_000L
         const val NO_DISPATCH_GRACE_MS = 250L
     }

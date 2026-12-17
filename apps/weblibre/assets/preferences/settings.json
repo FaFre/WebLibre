@@ -20,11 +20,6 @@
                     "locked": true,
                     "enforceOnStartup": true
                 },
-                "app.normandy.enabled": {
-                    "value": false,
-                    "title": "Disable Normandy",
-                    "locked": true
-                },
                 "app.normandy.api_url": {
                     "value": "",
                     "title": "Clear Normandy API URL",
@@ -138,24 +133,6 @@
                 "telemetry.glean.internal.finalInactive": {
                     "value": false,
                     "title": "Disable final inactive Glean ping",
-                    "locked": true,
-                    "enforceOnStartup": true
-                },
-                "nimbus.profilesdatastoreservice.enabled": {
-                    "value": false,
-                    "title": "Disable Nimbus experiment database",
-                    "locked": true,
-                    "enforceOnStartup": true
-                },
-                "nimbus.profilesdatastoreservice.read.enabled": {
-                    "value": false,
-                    "title": "Block reading experiment data",
-                    "locked": true,
-                    "enforceOnStartup": true
-                },
-                "nimbus.profilesdatastoreservice.sync.enabled": {
-                    "value": false,
-                    "title": "Block syncing experiment data",
                     "locked": true,
                     "enforceOnStartup": true
                 },
@@ -297,12 +274,6 @@
                     "value": "Off",
                     "title": "Disable DAP logging",
                     "enforceOnStartup": true
-                },
-                "toolkit.telemetry.debugSlowSql": {
-                    "value": false,
-                    "title": "Disable slow SQL telemetry debugging",
-                    "enforceOnStartup": true,
-                    "locked": true
                 },
                 "toolkit.telemetry.eventping.maximumFrequency": {
                     "value": 2147483647,
@@ -933,11 +904,6 @@
                 "media.peerconnection.ice.proxy_only_if_behind_proxy": {
                     "value": true,
                     "title": "Prefer proxy-compatible ICE when a proxy is set"
-                },
-                "media.peerconnection.mtransport_process": {
-                    "value": true,
-                    "title": "Isolate WebRTC media transport in separate process",
-                    "enforceOnStartup": true
                 },
                 "media.peerconnection.ice.no_host": {
                     "value": true,

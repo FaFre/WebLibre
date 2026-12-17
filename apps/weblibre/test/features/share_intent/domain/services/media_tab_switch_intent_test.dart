@@ -29,8 +29,8 @@ import 'package:weblibre/features/share_intent/domain/services/sharing_intent.da
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
-const _switchTab = 'mozac.feature.mediasession.SWITCH_TAB';
-const _tabId = 'mozac.feature.mediasession.TAB_ID';
+const _switchTab = 'mozac.support.utils.SWITCH_TAB';
+const _tabId = 'mozac.support.utils.TAB_ID';
 
 Intent _intent(
   String action, {

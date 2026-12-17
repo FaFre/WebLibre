@@ -106,6 +106,7 @@ export 'src/pigeons/gecko.g.dart'
         GeckoFetchCookiePolicy,
         GeckoFetchRedircet,
         GeckoFetchResponse,
+        GeckoHeader,
         GeckoHistoryEvents,
         GeckoPref,
         GeckoProxyRoutingSnapshot,

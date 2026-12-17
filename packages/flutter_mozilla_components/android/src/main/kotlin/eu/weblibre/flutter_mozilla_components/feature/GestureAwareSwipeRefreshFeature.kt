@@ -36,7 +36,8 @@ import mozilla.components.support.ktx.kotlinx.coroutines.flow.ifAnyChanged
  * a pull-down at the top of the page), with two additions: the reload is
  * suppressed if the same touch sequence was recognized as a configured touch
  * gesture, and pull-to-refresh stands down entirely for a stroke the layout
- * classified as a zoom.
+ * classified as a zoom. Like upstream it also stands down on a PDF; fullscreen
+ * is left to `BaseBrowserFragment.updatePullToRefresh`.
  *
  * Why: the gesture recognizer in `BackGestureFilterFrameLayout` is purely
  * observational (it never consumes events), so a down-leading gesture — e.g.
@@ -115,6 +116,9 @@ class GestureAwareSwipeRefreshFeature(
             // single-pointer part of a zoom (see
             // [ZoomAwareSwipeRefreshLayout.strokeIsZoomGesture]).
             swipeRefreshLayout.strokeIsZoomGesture -> true
+            // Scrolling up in a PDF must not reload the document, as upstream
+            // has it since 162 (bug 2054920).
+            currentTab()?.content?.isPdf == true -> true
             child is EngineView -> !child.getInputResultDetail().canOverscrollTop()
             else -> true
         }

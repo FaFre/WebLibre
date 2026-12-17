@@ -102,4 +102,12 @@
     <plurals name="weblibre_upload_review_exif_bytes">
         <item quantity="other">%s byte</item>
     </plurals>
+
+    <string name="weblibre_addon_update_channel">Pembaruan ekstensi</string>
+    <string name="weblibre_addon_update_title">%1$s memiliki pembaruan</string>
+    <string name="weblibre_addon_update_intro">Batal untuk menyimpan versi dan pengaturan Anda saat ini.</string>
+    <string name="weblibre_addon_update_permissions">Izin baru yang diperlukan: %1$s</string>
+    <string name="weblibre_addon_update_data_collection">Pengumpulan data baru yang diperlukan: Pengembang mengatakan ekstensi akan mengumpulkan %1$s.</string>
+    <string name="weblibre_addon_update_update">Perbarui</string>
+    <string name="weblibre_addon_update_cancel">Batal</string>
 </resources>

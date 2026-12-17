@@ -120,4 +120,12 @@
         <item quantity="many">%s байт</item>
         <item quantity="other">%s байта</item>
     </plurals>
+
+    <string name="weblibre_addon_update_channel">Обновления расширений</string>
+    <string name="weblibre_addon_update_title">У %1$s вышло обновление</string>
+    <string name="weblibre_addon_update_intro">Отмените, чтобы сохранить текущую версию и настройки.</string>
+    <string name="weblibre_addon_update_permissions">Новые требуемые разрешения: %1$s</string>
+    <string name="weblibre_addon_update_data_collection">Новый необходимый сбор данных: Разработчик сообщает, что расширение будет собирать %1$s.</string>
+    <string name="weblibre_addon_update_update">Обновить</string>
+    <string name="weblibre_addon_update_cancel">Отмена</string>
 </resources>

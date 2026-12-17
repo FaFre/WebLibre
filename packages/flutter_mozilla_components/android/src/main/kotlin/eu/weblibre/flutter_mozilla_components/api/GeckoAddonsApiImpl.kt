@@ -1033,7 +1033,7 @@ private fun Addon.toPigeon(
 private fun AddonUpdatePermissionRequests.Request.toPigeon(context: Context) =
     AddonUpdatePermissionRequest(
         id = id,
-        translatedPermissions = Addon.localizePermissions(permissions, context, forUpdate = true),
+        translatedPermissions = Addon.localizePermissions(permissions, context),
         translatedDataCollectionPermissions =
             Addon.localizeDataCollectionPermissions(dataCollectionPermissions, context),
     )

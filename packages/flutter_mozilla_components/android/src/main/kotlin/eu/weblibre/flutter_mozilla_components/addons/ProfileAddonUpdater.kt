@@ -30,18 +30,14 @@ import kotlin.coroutines.resume
 /**
  * [DefaultAddonUpdater] made to work under a [ProfileContext].
  *
- * AC's prompt is a notification whose buttons start
- * `DefaultAddonUpdater.NotificationHandlerService`. That service reads the
- * notification id and the "allowed" flag through its own context, which is
- * never the profile context the updater wrote them with: Deny cancelled an id
- * nobody had posted, and Allow stored its flag where the next update attempt
- * never looked, so the same notification came back (#688). It also crashed when
- * tapped in a process that had not set up components yet.
- *
- * The prompt is ours instead — [AddonUpdatePermissionNotification] and
- * [AddonUpdatePermissionReceiver], both explicit about which profile they act
- * for — and AC's service is removed from the manifest. Pending requests are also
+ * AC holds an update that needs new permissions open in the store until the app
+ * answers it, and forgets it with the process. Most update checks run where
+ * nobody is looking, so the prompt is ours instead:
+ * [AddonUpdatePermissionNotification] and [AddonUpdatePermissionReceiver], both
+ * explicit about which profile they act for (#688). Pending requests are also
  * kept ([AddonUpdatePermissionRequests]), so the add-on's page can ask too.
+ * [onUpdatePermissionRequest] never reaches [updater], so nothing is ever put in
+ * AC's `pendingExtensionUpdates`.
  *
  * Update checks are scheduled as [AddonUpdateCheckWorker] jobs, which carry the
  * profile and update through [updateAddon] only while this profile's browser
@@ -86,8 +82,8 @@ class ProfileAddonUpdater(
     private val scheduled = mutableSetOf<String>()
 
     /**
-     * Same two-step flow as AC: an update that needs new permissions is
-     * cancelled and the user asked. Accepting records the permissions and
+     * In two steps: an update that needs new permissions is cancelled and the
+     * user asked. Accepting records the permissions and
      * starts a fresh update, which then passes here.
      */
     override fun onUpdatePermissionRequest(

@@ -20,6 +20,7 @@
 package eu.weblibre.flutter_mozilla_components.components
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
 import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.concept.fetch.Client
 
@@ -38,4 +39,6 @@ internal fun appBrowserIcons(context: Context, client: Client): BrowserIcons =
         client,
         preparers = emptyList(),
         processors = emptyList(),
+        // AC's default is a thread pool per instance, which nothing stops.
+        jobDispatcher = Dispatchers.IO,
     )

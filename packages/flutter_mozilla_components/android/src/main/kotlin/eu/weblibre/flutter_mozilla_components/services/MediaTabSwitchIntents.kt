@@ -7,7 +7,7 @@
 package eu.weblibre.flutter_mozilla_components.services
 
 import android.content.Intent
-import mozilla.components.feature.media.service.AbstractMediaSessionService
+import mozilla.components.support.utils.SwitchTabIntent
 
 /** The intent a tap on the media notification opens the app with (#738). */
 object MediaTabSwitchIntents {
@@ -25,6 +25,6 @@ object MediaTabSwitchIntents {
      * that exists, restored or not, arrives through `onNewIntent` instead.
      */
     fun isReplayedTap(intent: Intent?, restored: Boolean): Boolean =
-        intent?.action == AbstractMediaSessionService.ACTION_SWITCH_TAB &&
+        intent?.action == SwitchTabIntent.ACTION_SWITCH_TAB &&
             (restored || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)
 }

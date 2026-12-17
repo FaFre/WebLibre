@@ -274,4 +274,17 @@
     </plurals>
     <!-- The value column of an EXIF field that holds nothing. -->
     <string name="weblibre_upload_review_exif_empty" translatable="false">—</string>
+
+    <!-- The notification that asks for an add-on update's new permissions. From
+       - Android Components, which dropped them with its own notification in 162. -->
+    <string name="weblibre_addon_update_channel">Extension updates</string>
+    <!-- %1$s is the add-on name. -->
+    <string name="weblibre_addon_update_title">%1$s has an update</string>
+    <string name="weblibre_addon_update_intro">Cancel to keep your current version and settings.</string>
+    <!-- %1$s is a list of permissions. -->
+    <string name="weblibre_addon_update_permissions">New required permissions: %1$s</string>
+    <!-- %1$s is a list of data the add-on collects. -->
+    <string name="weblibre_addon_update_data_collection">New required data collection: The developer says the extension will collect %1$s.</string>
+    <string name="weblibre_addon_update_update">Update</string>
+    <string name="weblibre_addon_update_cancel">Cancel</string>
 </resources>

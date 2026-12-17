@@ -140,4 +140,12 @@
     <string name="weblibre_launch_action_open_in_browser">Im Browser öffnen</string>
     <string name="weblibre_launch_action_cancel">Abbrechen</string>
     <string name="weblibre_launch_action_close">Schließen</string>
+
+    <string name="weblibre_addon_update_channel">Updates für Erweiterungen</string>
+    <string name="weblibre_addon_update_title">Für %1$s gibt es ein Update</string>
+    <string name="weblibre_addon_update_intro">Abbrechen, um die aktuelle Version und die Einstellungen zu behalten.</string>
+    <string name="weblibre_addon_update_permissions">Neue benötigte Berechtigungen: %1$s</string>
+    <string name="weblibre_addon_update_data_collection">Neue erforderliche Datensammlung: Der Entwickler sagt, dass die Erweiterung %1$s sammeln wird.</string>
+    <string name="weblibre_addon_update_update">Aktualisieren</string>
+    <string name="weblibre_addon_update_cancel">Abbrechen</string>
 </resources>

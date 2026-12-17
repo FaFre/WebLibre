@@ -22,7 +22,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:flutter_mozilla_components/src/pigeons/gecko.g.dart'
-    show GeckoFetchApi, GeckoFetchRequest, GeckoHeader;
+    show GeckoFetchApi, GeckoFetchRequest;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:weblibre/domain/services/favicon_transport.dart';
 import 'package:weblibre/features/proxy/domain/services/app_routing_policy.dart';
@@ -57,17 +57,23 @@ void main() {
 
   Uri local(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
 
-  FaviconTransport transport(AppRoutingPolicy general) =>
-      RoutedFaviconTransport(
-        generalPolicy: () async => general,
-        gecko: GeckoFetchService(api: gecko),
-      );
+  FaviconTransport transport({
+    required AppRoutingPolicy private,
+    required AppRoutingPolicy general,
+  }) => RoutedFaviconTransport(
+    privatePolicy: () async => private,
+    generalPolicy: () async => general,
+    gecko: GeckoFetchService(api: gecko),
+  );
+
+  final proxied = ProxiedAppRouting(host: '127.0.0.1', port: 1);
 
   test(
-    'both routes direct: Gecko, private, without cookies or referrer',
+    'private route direct: Gecko, private, without cookies or referrer',
     () async {
       final response = await transport(
-        DirectAppRouting(),
+        private: DirectAppRouting(),
+        general: proxied,
       ).get(local('/icon'), policy: DirectAppRouting());
 
       expect(response.statusCode, 200);
@@ -82,10 +88,32 @@ void main() {
   );
 
   test(
-    'a direct tab with a proxied general route stays on Dart, direct',
+    'only the general route direct: Gecko, not private, nothing cached',
     () async {
       final response = await transport(
-        ProxiedAppRouting(host: '127.0.0.1', port: 1),
+        private: proxied,
+        general: DirectAppRouting(),
+      ).get(local('/icon'), policy: DirectAppRouting());
+
+      expect(response.statusCode, 200);
+      expect(served, isEmpty, reason: 'Dart would use the system DNS');
+      final request = gecko.requests.single;
+      expect(request.private, isFalse, reason: "the private tabs' proxy");
+      expect(request.cookiePolicy, GeckoFetchCookiePolicy.omit);
+      expect(request.referrerUrl, isNull);
+      expect(
+        {for (final header in request.headers) header.key: header.value},
+        {'Cache-Control': 'no-store'},
+      );
+    },
+  );
+
+  test(
+    'a direct tab while both other routes are proxied stays on Dart, direct',
+    () async {
+      final response = await transport(
+        private: proxied,
+        general: proxied,
       ).get(local('/icon'), policy: DirectAppRouting());
 
       expect(response.statusCode, 200);
@@ -99,10 +127,10 @@ void main() {
     // No SOCKS server listens on port 1: the request fails, and reaches
     // neither the site directly nor Gecko.
     await expectLater(
-      transport(DirectAppRouting()).get(
-        local('/icon'),
-        policy: ProxiedAppRouting(host: '127.0.0.1', port: 1),
-      ),
+      transport(
+        private: DirectAppRouting(),
+        general: DirectAppRouting(),
+      ).get(local('/icon'), policy: proxied),
       throwsA(anything),
     );
 
@@ -113,7 +141,8 @@ void main() {
   test('a blocked route sends nothing', () async {
     await expectLater(
       transport(
-        DirectAppRouting(),
+        private: DirectAppRouting(),
+        general: DirectAppRouting(),
       ).get(local('/icon'), policy: BlockedAppRouting('test')),
       throwsA(isA<AppRoutingBlockedException>()),
     );
@@ -125,7 +154,8 @@ void main() {
   test('the Dart client refuses a body over 1 MB', () async {
     await expectLater(
       transport(
-        ProxiedAppRouting(host: '127.0.0.1', port: 1),
+        private: proxied,
+        general: proxied,
       ).get(local('/huge'), policy: DirectAppRouting()),
       throwsA(isA<FaviconTooLargeException>()),
     );
@@ -133,7 +163,8 @@ void main() {
 
   test('without following redirects, a redirect comes back as it is', () async {
     final dart = await transport(
-      ProxiedAppRouting(host: '127.0.0.1', port: 1),
+      private: proxied,
+      general: proxied,
     ).get(local('/moved'), policy: DirectAppRouting(), followRedirects: false);
     expect(dart.isRedirect, isTrue);
     expect(dart.location, '/icon');
@@ -147,11 +178,12 @@ void main() {
       ],
       body: Uint8List(0),
     );
-    final viaGecko = await transport(DirectAppRouting()).get(
-      Uri.parse('https://site.example/favicon.ico'),
-      policy: DirectAppRouting(),
-      followRedirects: false,
-    );
+    final viaGecko =
+        await transport(private: DirectAppRouting(), general: proxied).get(
+          Uri.parse('https://site.example/favicon.ico'),
+          policy: DirectAppRouting(),
+          followRedirects: false,
+        );
     expect(gecko.requests.single.redirect, GeckoFetchRedircet.manual);
     expect(viaGecko.isRedirect, isTrue);
     expect(viaGecko.location, 'https://www.site.example/');

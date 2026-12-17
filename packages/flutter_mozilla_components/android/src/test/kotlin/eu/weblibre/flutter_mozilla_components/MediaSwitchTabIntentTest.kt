@@ -24,7 +24,7 @@ import eu.weblibre.flutter_mozilla_components.services.MediaTabSwitchIntents
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import mozilla.components.feature.media.service.AbstractMediaSessionService
+import mozilla.components.support.utils.SwitchTabIntent
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,18 +43,18 @@ class MediaSwitchTabIntentTest {
     @Test
     fun `the action and extra match what Dart mirrors`() {
         assertEquals(
-            "mozac.feature.mediasession.SWITCH_TAB",
-            AbstractMediaSessionService.ACTION_SWITCH_TAB,
+            "mozac.support.utils.SWITCH_TAB",
+            SwitchTabIntent.ACTION_SWITCH_TAB,
         )
         assertEquals(
-            "mozac.feature.mediasession.TAB_ID",
-            AbstractMediaSessionService.EXTRA_TAB_ID,
+            "mozac.support.utils.TAB_ID",
+            SwitchTabIntent.EXTRA_TAB_ID,
         )
     }
 
     private fun tap(flags: Int = 0) =
-        Intent(AbstractMediaSessionService.ACTION_SWITCH_TAB)
-            .putExtra(AbstractMediaSessionService.EXTRA_TAB_ID, "tab-a")
+        Intent(SwitchTabIntent.ACTION_SWITCH_TAB)
+            .putExtra(SwitchTabIntent.EXTRA_TAB_ID, "tab-a")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or flags)
 
     @Test

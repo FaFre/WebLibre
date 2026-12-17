@@ -52,6 +52,7 @@ part 'generic_website.g.dart';
 /// their route, and through Dart's client otherwise ([RoutedFaviconTransport]).
 @Riverpod(keepAlive: true)
 FaviconTransport faviconTransport(Ref ref) => RoutedFaviconTransport(
+  privatePolicy: () => resolveAppRoutingPolicy(ref, privateContextId),
   generalPolicy: () => resolveAppRoutingPolicy(ref, generalContextId),
 );
 

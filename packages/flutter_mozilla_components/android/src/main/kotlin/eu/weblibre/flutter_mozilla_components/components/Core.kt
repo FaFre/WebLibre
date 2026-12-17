@@ -211,7 +211,7 @@ class Core(
 
     val thumbnailStorage by lazy { ThumbnailStorage(context) }
 
-    /** Icons for pages, web apps, shortcuts and web notifications. */
+    /** Icons for pages, web apps and shortcuts. */
     val icons by lazy { appBrowserIcons(context, client) }
 
     /**
@@ -241,7 +241,7 @@ class Core(
                 // ActiveProfile.PROFILE_DATABASE_NAMES.
                 components.profileApplicationContext.rootApplicationContext,
                 frequency,
-                components.notificationsDelegate
+                store,
             ),
             updateAddon = { addonId, onFinish -> addonManager.updateAddon(addonId, onFinish) },
             notificationsDelegate = components.notificationsDelegate,
@@ -446,8 +446,8 @@ class Core(
                 // is still on screen; see the middleware.
                 PresentedPanePriorityMiddleware(),
                 SessionPrioritizationMiddleware(),
-                RecordingDevicesMiddleware(context, components.notificationsDelegate),
-                PromptMiddleware(),
+                RecordingDevicesMiddleware(context, components.notificationsDelegate, applicationScope),
+                PromptMiddleware(applicationScope),
                 SaveToPDFMiddleware(pageOutputTracker),
                 // Uploads are copied into the activity's cache, never a profile's.
                 TabUploadsMiddleware(
@@ -566,7 +566,9 @@ class Core(
             webNotificationDrainCoordinator.delegate = ProfileWebNotifications(
                 context = components.profileApplicationContext.rootApplicationContext,
                 profileId = components.profileApplicationContext.profileId,
-                browserIcons = icons,
+                // A normal tab's route. AC's loader leaves out cookies only for
+                // a private request, which would take the private tabs' route.
+                browserIcons = appBrowserIcons(context, TabContextClient(client) { TabContext.NORMAL }),
                 smallIcon = R.drawable.ic_launcher_foreground,
                 sitePermissionsStorage = geckoSitePermissionsStorage,
                 notificationsDelegate = components.notificationsDelegate,

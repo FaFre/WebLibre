@@ -102,4 +102,12 @@
     <plurals name="weblibre_upload_review_exif_bytes">
         <item quantity="other">%s 字节</item>
     </plurals>
+
+    <string name="weblibre_addon_update_channel">扩展更新</string>
+    <string name="weblibre_addon_update_title">“%1$s”有更新</string>
+    <string name="weblibre_addon_update_intro">点按“取消”可保留当前版本和设置。</string>
+    <string name="weblibre_addon_update_permissions">新必要权限：%1$s</string>
+    <string name="weblibre_addon_update_data_collection">新必要权限：开发者称此扩展将收集%1$s。</string>
+    <string name="weblibre_addon_update_update">更新</string>
+    <string name="weblibre_addon_update_cancel">取消</string>
 </resources>

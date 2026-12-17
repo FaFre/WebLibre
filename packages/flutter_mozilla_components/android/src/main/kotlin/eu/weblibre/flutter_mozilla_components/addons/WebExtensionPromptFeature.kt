@@ -22,6 +22,7 @@ import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.AddonManager
 import mozilla.components.feature.addons.ui.AddonInstallationDialogFragment
 import mozilla.components.feature.addons.ui.PermissionsDialogFragment
+import mozilla.components.feature.addons.ui.PermissionsDialogMode
 import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.support.base.feature.LifecycleAwareFeature
 import mozilla.components.support.ktx.android.content.appVersionName
@@ -146,7 +147,7 @@ class WebExtensionPromptFeature(
             permissions = promptRequest.permissions,
             origins = promptRequest.origins,
             dataCollectionPermissions = promptRequest.dataCollectionPermissions,
-            forOptionalPermissions = true,
+            mode = PermissionsDialogMode.OPTIONAL,
         )
     }
 
@@ -183,7 +184,7 @@ class WebExtensionPromptFeature(
         permissions: List<String> = emptyList(),
         origins: List<String> = emptyList(),
         dataCollectionPermissions: List<String> = emptyList(),
-        forOptionalPermissions: Boolean = false,
+        mode: PermissionsDialogMode = PermissionsDialogMode.INSTALL,
     ) {
         if (!isInstallationInProgress && !hasExistingPermissionDialogFragment()) {
             val dialog = PermissionsDialogFragment.newInstance(
@@ -191,7 +192,8 @@ class WebExtensionPromptFeature(
                 permissions = permissions,
                 origins = origins,
                 dataCollectionPermissions = dataCollectionPermissions,
-                forOptionalPermissions = forOptionalPermissions,
+                mode = mode,
+                promptInstanceId = promptRequest.instanceId,
                 onPositiveButtonClicked = { _, privateBrowsingAllowed, _ ->
                     handlePermissions(
                         promptRequest,
@@ -215,32 +217,7 @@ class WebExtensionPromptFeature(
     }
 
     private fun tryToReAttachButtonHandlersToPreviousDialog() {
-        findPreviousDialogFragment()?.let { dialog ->
-            dialog.onPositiveButtonClicked = { addon, privateBrowsingAllowed, _ ->
-                store.state.webExtensionPromptRequest?.let { promptRequest ->
-                    if (promptRequest is WebExtensionPromptRequest.AfterInstallation.Permissions &&
-                        addon.id == promptRequest.extension.id
-                    ) {
-                        handlePermissions(
-                            promptRequest,
-                            granted = true,
-                            privateBrowsingAllowed = privateBrowsingAllowed,
-                        )
-                    }
-                }
-            }
-            dialog.onNegativeButtonClicked = {
-                store.state.webExtensionPromptRequest?.let { promptRequest ->
-                    if (promptRequest is WebExtensionPromptRequest.AfterInstallation.Permissions) {
-                        handlePermissions(
-                            promptRequest,
-                            granted = false,
-                            privateBrowsingAllowed = false,
-                        )
-                    }
-                }
-            }
-        }
+        reAttachPermissionDialog()
 
         findPreviousPostInstallationDialogFragment()?.let { dialog ->
             dialog.onDismissed = {
@@ -252,6 +229,39 @@ class WebExtensionPromptFeature(
                 openAddonSettings(it.id)
                 consumePromptRequest()
             }
+        }
+    }
+
+    /**
+     * Re-attaches a recreated permissions dialog to the request it was shown for,
+     * by [PermissionsDialogFragment.promptInstanceId]. Never by add-on alone: a
+     * later request of the same add-on may ask for more than the dialog lists.
+     * A dialog whose request is gone is dismissed, so that the one waiting in the
+     * store can show its own.
+     */
+    private fun reAttachPermissionDialog() {
+        val dialog = findPreviousDialogFragment() ?: return
+        val promptRequest = store.state.webExtensionPromptRequest
+        if (promptRequest !is WebExtensionPromptRequest.AfterInstallation.Permissions ||
+            promptRequest.instanceId != dialog.promptInstanceId
+        ) {
+            dialog.dismissNow()
+            return
+        }
+
+        dialog.onPositiveButtonClicked = { _, privateBrowsingAllowed, _ ->
+            handlePermissions(
+                promptRequest,
+                granted = true,
+                privateBrowsingAllowed = privateBrowsingAllowed,
+            )
+        }
+        dialog.onNegativeButtonClicked = {
+            handlePermissions(
+                promptRequest,
+                granted = false,
+                privateBrowsingAllowed = false,
+            )
         }
     }
 

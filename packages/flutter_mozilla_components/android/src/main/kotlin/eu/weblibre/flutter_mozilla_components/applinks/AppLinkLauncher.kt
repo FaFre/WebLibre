@@ -8,6 +8,7 @@ package eu.weblibre.flutter_mozilla_components.applinks
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.util.AndroidRuntimeException
 import mozilla.components.support.base.log.logger.Logger
 
 /**
@@ -117,6 +118,14 @@ class AppLinkLauncher(
             AppLinkLaunchResult.FAILED
         } catch (e: SecurityException) {
             logger.error("not permitted to start external app activity", e)
+            AppLinkLaunchResult.FAILED
+        } catch (e: NullPointerException) {
+            // AC catches this one and the next as well: Android throws them too when it
+            // refuses a launch (bug 2087929).
+            logger.error("failed to start external app activity", e)
+            AppLinkLaunchResult.FAILED
+        } catch (e: AndroidRuntimeException) {
+            logger.error("Android refused to start external app activity", e)
             AppLinkLaunchResult.FAILED
         }
     }

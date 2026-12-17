@@ -46,12 +46,11 @@ const _alwaysAllowPackageExtra = 'eu.weblibre.gatekeeper.always_allow_package';
 
 const _pdfMimeType = 'application/pdf';
 
-// Android Components' AbstractMediaSessionService.ACTION_SWITCH_TAB and
-// EXTRA_TAB_ID: a tap on the media notification, for the tab playing. Pinned
-// by a Kotlin test in flutter_mozilla_components, so that an upgrade renaming
-// them fails there.
-const _mediaSwitchTabAction = 'mozac.feature.mediasession.SWITCH_TAB';
-const _mediaTabIdExtra = 'mozac.feature.mediasession.TAB_ID';
+// Android Components' SwitchTabIntent.ACTION_SWITCH_TAB and EXTRA_TAB_ID: a tap
+// on the media notification, for the tab playing. Pinned by a Kotlin test in
+// flutter_mozilla_components, so that an upgrade renaming them fails there.
+const _mediaSwitchTabAction = 'mozac.support.utils.SWITCH_TAB';
+const _mediaTabIdExtra = 'mozac.support.utils.TAB_ID';
 
 /// What a launch carries to open, and whether the sending app handed it over
 /// as a file ([isFile]) rather than as a link or text.

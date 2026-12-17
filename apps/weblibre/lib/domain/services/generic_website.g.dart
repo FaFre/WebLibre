@@ -60,7 +60,7 @@ final class FaviconTransportProvider
   }
 }
 
-String _$faviconTransportHash() => r'92ef189ea2afdc5a687761a2931bdc7ccf140afa';
+String _$faviconTransportHash() => r'1396996881faf608f9d83091fea3b52014c7a01f';
 
 /// The resolver [lookup] asks, or null for [FaviconLookup.off], which asks
 /// no one.

@@ -4,12 +4,14 @@
 
 package eu.weblibre.flutter_mozilla_components.addons
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import eu.weblibre.flutter_mozilla_components.ProfileContext
 import eu.weblibre.flutter_mozilla_components.startup.StartupPaths
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -38,13 +40,13 @@ class AddonUpdatePermissionNotificationTest {
     private val extension: WebExtension =
         mock(WebExtension::class.java).also { `when`(it.id).thenReturn(ADDON) }
 
-    private fun post(permissions: List<String>) {
+    private fun post(permissions: List<String>, dataCollection: List<String> = emptyList()) {
         AddonUpdatePermissionNotification.post(
             profile,
             NotificationsDelegate(NotificationManagerCompat.from(application)),
             extension,
             permissions,
-            emptyList(),
+            dataCollection,
         )
     }
 
@@ -73,6 +75,27 @@ class AddonUpdatePermissionNotificationTest {
             requestOf(later),
         )
         assertNotEquals(earlier, later)
+    }
+
+    // AC 162 names four sites where it named two, and the text is shortened.
+    @Test
+    fun `access to a whole domain is not cut off behind single sites`() {
+        post(
+            listOf(
+                "https://api.example.com/*",
+                "https://cdn.example.net/*",
+                "https://login.example.org/*",
+                "https://img.example.io/*",
+                "https://*.whole-domain.example/*",
+            ),
+            dataCollection = listOf("browsingActivity"),
+        )
+
+        val text = shadowOf(notifications).allNotifications.single()
+            .extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+
+        assertContains(text, "whole-domain.example")
+        assertContains(text, "api.example.com")
     }
 
     @Test

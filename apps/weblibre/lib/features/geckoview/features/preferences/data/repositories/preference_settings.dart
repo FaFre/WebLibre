@@ -37,7 +37,7 @@ part 'preference_settings.g.dart';
 
 const _preferenceMigrationVersionKey = 'preferenceMigrationVersion';
 const _preferenceMigrationPartitionKey = 'preferenceMigration';
-const _preferenceMigrationSchemaVersion = 4;
+const _preferenceMigrationSchemaVersion = 5;
 const _mainProcessDisableJitPref =
     'javascript.options.main_process_disable_jit';
 
@@ -86,6 +86,21 @@ const _retiredGecko159Prefs = [
   'network.gio.supported-protocols',
 ];
 
+/// Preferences whose last reader in GeckoView went with Gecko 161 or 162.
+/// Same reasoning as [_retiredPrefs]; a separate list because the earlier
+/// steps have already run on existing profiles.
+const _retiredGecko162Prefs = [
+  // Normandy left toolkit; only desktop Firefox still reads the switch.
+  'app.normandy.enabled',
+  // The socket process is gone (bug 2077172).
+  'media.peerconnection.mtransport_process',
+  // Nimbus always uses the profiles datastore now (bug 1972602).
+  'nimbus.profilesdatastoreservice.enabled',
+  'nimbus.profilesdatastoreservice.read.enabled',
+  'nimbus.profilesdatastoreservice.sync.enabled',
+  'toolkit.telemetry.debugSlowSql',
+];
+
 /// Preferences we set and now leave at Gecko's default on purpose.
 const _restoredGeckoDefaults = [
   // We set it to false to keep add-ons from being granted the optional
@@ -103,6 +118,7 @@ const _restoredGeckoDefaults = [
 const retiredPreferences = [
   ..._retiredPrefs,
   ..._retiredGecko159Prefs,
+  ..._retiredGecko162Prefs,
   ..._restoredGeckoDefaults,
 ];
 
@@ -121,6 +137,7 @@ class StartupPreferenceEnforcementService
         ..._retiredGecko159Prefs,
         ..._restoredGeckoDefaults,
       ]),
+      4: () => _prefManager.resetPrefs(_retiredGecko162Prefs),
     },
   );
 
