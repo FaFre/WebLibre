@@ -11699,6 +11699,13 @@ interface GeckoSyncApi {
 interface GeckoEngineSettingsApi {
   fun setDefaultSettings(settings: GeckoEngineSettings)
   fun updateRuntimeSettings(settings: GeckoEngineSettings)
+  /**
+   * Stores all of [settings] natively, profile-scoped, for the starts that run
+   * without Dart: a Custom Tab, a web app or a push creates the engine from
+   * them. Changes nothing in the running engine; Dart sends them on every start
+   * and after every change.
+   */
+  fun storeSettingsForStart(settings: GeckoEngineSettings)
   fun setScreenshotProtectionEnabled(enabled: Boolean)
   /**
    * Lifts the secure-window restriction that private tabs apply by default,
@@ -11815,6 +11822,24 @@ interface GeckoEngineSettingsApi {
             val settingsArg = args[0] as GeckoEngineSettings
             val wrapped: List<Any?> = try {
               api.updateRuntimeSettings(settingsArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              GeckoPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoEngineSettingsApi.storeSettingsForStart$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val settingsArg = args[0] as GeckoEngineSettings
+            val wrapped: List<Any?> = try {
+              api.storeSettingsForStart(settingsArg)
               listOf(null)
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)

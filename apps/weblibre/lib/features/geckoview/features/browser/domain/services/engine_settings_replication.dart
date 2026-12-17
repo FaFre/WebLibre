@@ -296,6 +296,25 @@ class EngineSettingsReplicationService
       },
     );
 
+    // A Custom Tab, web app or push can start the engine without Dart, and
+    // Gecko does not keep these settings itself: native stores them per profile.
+    ref.listen(
+      fireImmediately: true,
+      loadedEngineSettingsProvider,
+      (previous, settings) async {
+        if (settings != null) {
+          await _service.storeSettingsForStart(settings);
+        }
+      },
+      onError: (error, stackTrace) {
+        logger.e(
+          'Error listening to loadedEngineSettingsProvider for the next start',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      },
+    );
+
     ref.listen(
       fireImmediately: true,
       // The settings as they apply: a hidden feature's settings reach the

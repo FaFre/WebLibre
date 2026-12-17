@@ -12232,6 +12232,29 @@ class GeckoEngineSettingsApi {
     );
   }
 
+  /// Stores all of [settings] natively, profile-scoped, for the starts that run
+  /// without Dart: a Custom Tab, a web app or a push creates the engine from
+  /// them. Changes nothing in the running engine; Dart sends them on every start
+  /// and after every change.
+  Future<void> storeSettingsForStart(GeckoEngineSettings settings) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.flutter_mozilla_components.GeckoEngineSettingsApi.storeSettingsForStart$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[settings],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
   Future<void> setScreenshotProtectionEnabled(bool enabled) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoEngineSettingsApi.setScreenshotProtectionEnabled$pigeonVar_messageChannelSuffix';

@@ -23,6 +23,12 @@ class GeckoEngineSettingsService {
         : _api.setDefaultSettings(settings);
   }
 
+  /// Keeps all of [settings] for the next start without Flutter. The running
+  /// engine is not changed.
+  Future<void> storeSettingsForStart(GeckoEngineSettings settings) {
+    return _api.storeSettingsForStart(settings);
+  }
+
   Future<void> javascriptEnabled(bool state) {
     return _api.updateRuntimeSettings(
       GeckoEngineSettings(javascriptEnabled: state),

@@ -46,7 +46,6 @@ import 'package:weblibre/features/geckoview/features/browser/domain/controllers/
 import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/intent.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/lifecycle.dart';
-import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/startup_browsing_data_cleanup.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/route_painted.dart';
@@ -258,17 +257,6 @@ class _BrowserViewState extends ConsumerState<BrowserView>
           logger.w('Wallpaper sweep failed', error: e, stackTrace: s);
         }),
       );
-
-      // Clear data for containers with clearDataOnExit enabled
-      final containersToClear = await ref
-          .read(containerRepositoryProvider.notifier)
-          .getContainersToClearOnExit();
-
-      if (containersToClear.isNotEmpty) {
-        await ref
-            .read(browserDataServiceProvider.notifier)
-            .clearContainerDataOnEngineStart(containersToClear);
-      }
     });
 
     final showHome = ref.watch(shouldShowBrowserHomeProvider);

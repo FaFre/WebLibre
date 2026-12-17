@@ -79,8 +79,8 @@ Future<void> exitApp(
   //     (GeckoDeleteBrowsingDataControllerImpl.clearDataForSessionContext),
   //     which native bounds at 30s per context. Quit waits for it only up to
   //     [_quitContainerClearWait] in all, then shuts the engine down in step 3
-  //     regardless. The startup fallback in browser_view.dart is the actual
-  //     guarantee — it covers force-stop/process death and a clear this wait
+  //     regardless. The next start's cleanup (StartupBrowsingDataCleanup) is the
+  //     actual guarantee — it covers force-stop/process death and a clear this wait
   //     gave up on.
   try {
     final containersToClear = await container

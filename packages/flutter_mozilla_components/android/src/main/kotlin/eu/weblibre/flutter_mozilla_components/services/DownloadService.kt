@@ -109,9 +109,11 @@ class DownloadService : AbstractFetchDownloadService() {
     }
 
     override val downloadFileWriter: DownloadFileWriter by lazy {
-        DefaultDownloadFileWriter(
-            context = applicationContext,
-            downloadFileUtils = downloadFileUtils,
+        ContinuingDownloadFileWriter(
+            DefaultDownloadFileWriter(
+                context = applicationContext,
+                downloadFileUtils = downloadFileUtils,
+            ),
         )
     }
 }

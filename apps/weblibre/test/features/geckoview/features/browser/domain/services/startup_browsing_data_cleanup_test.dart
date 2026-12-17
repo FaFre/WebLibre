@@ -29,6 +29,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/repositories/pending_quit_deletion.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/startup_browsing_data_cleanup.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/utils/exit_app.dart';
@@ -97,6 +98,16 @@ class _FakeBrowserDataService extends BrowserDataService {
   /// The tab ids each tab deletion was limited to; null for none.
   final tabScopes = <Set<String>?>[];
 
+  /// The contexts cleared, and what a clear waits for, if anything.
+  final clearedContexts = <String>[];
+  Completer<void>? holdContainerClear;
+
+  @override
+  Future<void> clearContainerData(List<String> contextIds) async {
+    clearedContexts.addAll(contextIds);
+    await holdContainerClear?.future;
+  }
+
   @override
   Future<Set<String>> sessionTabIds() async => {'open-1'};
 
@@ -118,6 +129,18 @@ class _FakeBrowserDataService extends BrowserDataService {
   }
 }
 
+class _FakeContainerRepository extends ContainerRepository {
+  _FakeContainerRepository(this.clearedOnExit);
+
+  final List<String> clearedOnExit;
+
+  @override
+  void build() {}
+
+  @override
+  Future<List<String>> getContainersToClearOnExit() async => clearedOnExit;
+}
+
 typedef _Harness = ({
   ProviderContainer container,
   StartupBrowsingDataCleanup cleanup,
@@ -131,6 +154,7 @@ _Harness _harness({
   Set<DeleteBrowsingDataType>? autoDelete = const {DeleteBrowsingDataType.tabs},
   bool onStart = true,
   Set<DeleteBrowsingDataType> pendingQuit = const {},
+  List<String> clearedOnExit = const [],
   Duration waitTimeout = const Duration(seconds: 30),
 }) {
   final deletions = <_Deletion>[];
@@ -147,6 +171,9 @@ _Harness _harness({
     overrides: [
       generalSettingsRepositoryProvider.overrideWith(() => settings),
       browserDataServiceProvider.overrideWith(() => browserData),
+      containerRepositoryProvider.overrideWith(
+        () => _FakeContainerRepository(clearedOnExit),
+      ),
       pendingQuitDeletionRepositoryProvider.overrideWith(() => pending),
       startupBrowsingDataCleanupProvider.overrideWith(
         () => StartupBrowsingDataCleanup(waitTimeout: waitTimeout),
@@ -366,6 +393,57 @@ void main() {
       final h = _harness();
 
       await h.cleanup.waitUntilDone();
+    });
+  });
+
+  group('StartupBrowsingDataCleanup for containers cleared on exit', () {
+    test('new tabs wait until the containers are cleared', () async {
+      // A launch link or a notification tap opens into such a container before
+      // anything else runs: it must not see the last session's cookies, nor
+      // lose its own to the clear.
+      final h = _harness(autoDelete: null, clearedOnExit: ['work', 'bank']);
+      final hold = h.browserData.holdContainerClear = Completer();
+
+      unawaited(h.cleanup.start());
+      var released = false;
+      unawaited(h.cleanup.waitUntilDone().then((_) => released = true));
+      await _settle();
+
+      expect(h.browserData.clearedContexts, ['work', 'bank']);
+      expect(released, isFalse);
+
+      hold.complete();
+      await _settle();
+      await _settle();
+
+      expect(released, isTrue);
+    });
+
+    test('a clear Gecko does not confirm holds up no other deletion', () async {
+      final h = _harness(
+        autoDelete: {DeleteBrowsingDataType.cookies},
+        clearedOnExit: ['work'],
+        waitTimeout: const Duration(milliseconds: 20),
+      );
+      final hold = h.browserData.holdContainerClear = Completer();
+
+      final run = h.cleanup.start();
+      await h.cleanup.waitUntilDone();
+
+      expect(_types(h), [DeleteBrowsingDataType.cookies]);
+
+      hold.complete();
+      await run;
+    });
+
+    test('nothing is cleared again by a retry, once browsing began', () async {
+      final h = _harness(clearedOnExit: ['work']);
+      h.browserData.failOnce.add(DeleteBrowsingDataType.tabs);
+
+      await h.cleanup.start();
+      await h.cleanup.start();
+
+      expect(h.browserData.clearedContexts, ['work']);
     });
   });
 

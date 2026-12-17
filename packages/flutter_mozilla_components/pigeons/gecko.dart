@@ -1694,6 +1694,12 @@ class PullToRefreshSettings {
 abstract class GeckoEngineSettingsApi {
   void setDefaultSettings(GeckoEngineSettings settings);
   void updateRuntimeSettings(GeckoEngineSettings settings);
+
+  /// Stores all of [settings] natively, profile-scoped, for the starts that run
+  /// without Dart: a Custom Tab, a web app or a push creates the engine from
+  /// them. Changes nothing in the running engine; Dart sends them on every start
+  /// and after every change.
+  void storeSettingsForStart(GeckoEngineSettings settings);
   void setScreenshotProtectionEnabled(bool enabled);
 
   /// Lifts the secure-window restriction that private tabs apply by default,

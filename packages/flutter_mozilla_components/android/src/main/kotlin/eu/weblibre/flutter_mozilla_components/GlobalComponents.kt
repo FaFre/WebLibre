@@ -41,6 +41,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.QueryParameterStripping
 import eu.weblibre.flutter_mozilla_components.pigeons.ReaderViewController
 import eu.weblibre.flutter_mozilla_components.services.PrivateTabsNotificationService
 import eu.weblibre.flutter_mozilla_components.settings.BrowserSettingsPreferences
+import eu.weblibre.flutter_mozilla_components.settings.StoredEngineSettings
 import eu.weblibre.flutter_mozilla_components.addons.AddonPrefs
 import eu.weblibre.flutter_mozilla_components.addons.WebExtensionPromptHost
 import eu.weblibre.flutter_mozilla_components.feature.WebExtensionActionsHost
@@ -438,7 +439,8 @@ object GlobalComponents {
     // External download manager setting
     var useExternalDownloadManager: Boolean = false
 
-    // Startup settings for builder-only GeckoRuntimeSettings (fission, process isolation, etc.)
+    // The settings the engine is created with: sent by Dart on a full start, read
+    // from the profile's folder ([StoredEngineSettings]) on one without Flutter.
     var startupSettings: GeckoEngineSettings? = null
 
     // Startup pref written before web extensions initialize.
@@ -885,7 +887,9 @@ object GlobalComponents {
             withoutProcessText + processTextActions
         }
 
-        val contentBlocking = ContentBlocking(
+        startupSettings = StoredEngineSettings.read(profileContext)
+
+        val contentBlocking = startupSettings?.contentBlocking ?: ContentBlocking(
             queryParameterStripping = QueryParameterStripping.ENABLED,
             queryParameterStrippingAllowList = "",
             queryParameterStrippingStripList = DEFAULT_QUERY_PARAMETER_STRIPPING_STRIP_LIST,

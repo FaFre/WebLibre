@@ -20,11 +20,13 @@ import eu.weblibre.flutter_mozilla_components.pigeons.BrowserExtensionEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoStateEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.QueryParameterStripping
 import eu.weblibre.flutter_mozilla_components.startup.StartupArbiter
+import mozilla.components.ExperimentalAndroidComponentsApi
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.fetch.GeckoViewFetchClient
 import mozilla.components.concept.engine.DefaultSettings
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
+import mozilla.components.concept.engine.preferences.Branch
 import mozilla.components.concept.fetch.Client
 import mozilla.components.feature.webcompat.WebCompatFeature
 import mozilla.components.support.base.log.Log
@@ -54,6 +56,7 @@ sealed interface GeckoRuntimeState {
 
 object EngineProvider {
     private const val LOG_TAG = "WebLibreFreeze"
+    private const val ACCEPT_LANGUAGES_PREF = "intl.accept_languages"
 
     private var state: GeckoRuntimeState = GeckoRuntimeState.NeverCreated
 
@@ -147,7 +150,10 @@ object EngineProvider {
             //builder.debugLogging(components.logLevel == Log.Priority.DEBUG)
             builder.consoleOutput(components.logLevel == Log.Priority.DEBUG)
             builder.contentBlocking(contentBlocking.build())
-            builder.locales(arrayOf("en-US", "en")) // Will be overridden later
+            builder.locales(
+                GlobalComponents.startupSettings?.locales?.takeIf { it.isNotEmpty() }?.toTypedArray()
+                    ?: arrayOf("en-US", "en"),
+            )
 
             // Apply builder-only settings from startup config
             GlobalComponents.startupSettings?.let { settings ->
@@ -155,6 +161,7 @@ object EngineProvider {
                 settings.isolatedProcessEnabled?.let { builder.isolatedProcessEnabled(it) }
                 settings.appZygoteProcessEnabled?.let { builder.appZygoteProcessEnabled(it) }
                 settings.extensionsWebAPIEnabled?.let { builder.extensionsWebAPIEnabled(it) }
+                settings.inputAutoZoomEnabled?.let { builder.inputAutoZoomEnabled(it) }
                 settings.displayDensityOverride?.let { builder.displayDensityOverride(it.toFloat()) }
                 val screenWidth = settings.screenWidthOverride
                 val screenHeight = settings.screenHeightOverride
@@ -182,6 +189,7 @@ object EngineProvider {
         }
     }
 
+    @OptIn(ExperimentalAndroidComponentsApi::class)
     fun createEngine(
         context: Context,
         defaultSettings: DefaultSettings,
@@ -195,6 +203,18 @@ object EngineProvider {
             // A5: a page of a restricted context opens no window, whichever
             // session it runs in (process-wide in AC).
             it.windowRequestGate = { openerContextId -> !TabLifecycleRegistry.isRestricted(openerContextId) }
+            // The runtime's locales add the device's languages to the ones sites are
+            // asked for. Dart sets the user's list alone; so here, before a session
+            // exists, for the starts without it.
+            GlobalComponents.startupSettings?.locales?.takeIf { locales -> locales.isNotEmpty() }?.let { locales ->
+                it.setBrowserPref(
+                    ACCEPT_LANGUAGES_PREF,
+                    locales.joinToString(","),
+                    Branch.USER,
+                    onSuccess = {},
+                    onError = { error -> Logger.warn("Failed applying the website languages", error) },
+                )
+            }
             WebCompatFeature.install(it)
             //CookieManagerFeature.install(it)
             ContainerProxyFeature.install(it, stateEvents)

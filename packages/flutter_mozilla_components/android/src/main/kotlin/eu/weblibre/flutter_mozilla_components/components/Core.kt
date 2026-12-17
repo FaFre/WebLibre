@@ -63,6 +63,7 @@ import eu.weblibre.flutter_mozilla_components.lifecycle.TabSleepScheduler
 import eu.weblibre.flutter_mozilla_components.pigeons.BrowserExtensionEvents
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoStateEvents
 import eu.weblibre.flutter_mozilla_components.push.WebNotificationDrainCoordinator
+import eu.weblibre.flutter_mozilla_components.settings.applySettings
 import kotlinx.coroutines.FlowPreview
 import mozilla.components.browser.engine.gecko.permission.GeckoSitePermissionsStorage
 import mozilla.components.browser.engine.gecko.util.EngineDownloadDelegate
@@ -191,7 +192,12 @@ class Core(
             ),
             useContentBlockingDatabase =
                 GlobalComponents.startupSettings?.useContentBlockingDatabase ?: true
-        )
+        ).apply {
+            // The user's settings over the defaults above, from the engine's first
+            // request on: it is created before Dart sends them, and on a start
+            // without Flutter nobody sends them at all.
+            GlobalComponents.startupSettings?.let { applySettings(it) }
+        }
     }
 
     val runtime: GeckoRuntime by lazy {

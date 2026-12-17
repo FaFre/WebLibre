@@ -24,6 +24,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/repositories/pending_quit_deletion.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/browser_data.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
@@ -32,6 +33,8 @@ part 'startup_browsing_data_cleanup.g.dart';
 /// Deletes [GeneralSettings.autoDeleteBrowsingData] when the browser starts,
 /// unless [GeneralSettings.autoDeleteBrowsingDataOnStart] is off, and whatever
 /// the last Quit did not finish deleting ([PendingQuitDeletionRepository]).
+/// Also clears the containers that are cleared on exit, for a last session
+/// that ended without a Quit.
 ///
 /// Finishing an interrupted Quit happens in either mode, so a start must never
 /// skip this. Nothing it does may reach a tab opened in this session, however
@@ -43,8 +46,9 @@ part 'startup_browsing_data_cleanup.g.dart';
 ///   Quit's request narrows it further, to the tabs that Quit named: a request
 ///   left over from an older session may be restored next to newer tabs.
 /// - **Everything else runs only while new tabs are held back.** Cookie, cache
-///   and the other deletions are global: one that runs after browsing began
-///   would take this session's logins with it. So they are dispatched only
+///   and the other deletions are global, and a container's takes all it
+///   stores: one that runs after browsing began would take this session's
+///   logins with it. So they are dispatched only
 ///   while [waitUntilDone] still holds new tabs — during the first run, and
 ///   never after a wait on it timed out. What did not get done is left for the
 ///   next start, which deletes it anyway.
@@ -140,7 +144,34 @@ class StartupBrowsingDataCleanup extends _$StartupBrowsingDataCleanup {
     if (gate != null && !gate.isCompleted) gate.complete();
   }
 
-  Future<void> _run() async {
+  /// At the same time: a container Gecko is slow to clear must not use up the
+  /// wait the global deletions need to run in.
+  Future<void> _run() =>
+      Future.wait([_clearContainersClearedOnExit(), _deleteSelection()]);
+
+  /// Never fails, and does nothing on a retry: tabs have been let in by then.
+  Future<void> _clearContainersClearedOnExit() async {
+    if (_gateReleased) return;
+
+    try {
+      final contextIds = await ref
+          .read(containerRepositoryProvider.notifier)
+          .getContainersToClearOnExit();
+      if (!ref.mounted || _gateReleased) return;
+
+      await ref
+          .read(browserDataServiceProvider.notifier)
+          .clearContainerDataOnEngineStart(contextIds);
+    } catch (e, st) {
+      logger.e(
+        'Could not clear the containers that are cleared on exit',
+        error: e,
+        stackTrace: st,
+      );
+    }
+  }
+
+  Future<void> _deleteSelection() async {
     if (_selection == null) {
       try {
         final settings = await ref
