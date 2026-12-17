@@ -27,6 +27,8 @@ import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import com.google.android.material.color.MaterialColors
+import eu.weblibre.flutter_mozilla_components.components.TabContextClient
+import eu.weblibre.flutter_mozilla_components.components.tabContext
 import eu.weblibre.flutter_mozilla_components.databinding.FragmentBrowserBinding
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
 import eu.weblibre.flutter_mozilla_components.ext.getPreferenceKey
@@ -440,10 +442,16 @@ abstract class BaseBrowserFragment :
             GlobalComponents.addSecureWindowSettingsListener(secureWindowSettingsListener)
             updateSecureWindowState()
 
+            // Share image and Copy image download it again, as the tab they
+            // were chosen in.
+            val tabClient = TabContextClient(components.core.client) {
+                components.core.store.state.tabContext(sessionId)
+            }
+
             shareResourceFeature.set(
                 ShareResourceFeature(
                     context = components.profileApplicationContext,
-                    httpClient = components.core.client,
+                    httpClient = tabClient,
                     store = components.core.store,
                     tabId = sessionId,
                 ),
@@ -454,7 +462,7 @@ abstract class BaseBrowserFragment :
             copyDownloadFeature.set(
                 CopyDownloadFeature(
                     context = components.profileApplicationContext,
-                    httpClient = components.core.client,
+                    httpClient = tabClient,
                     store = components.core.store,
                     tabId = sessionId,
                     onCopyConfirmation = {},

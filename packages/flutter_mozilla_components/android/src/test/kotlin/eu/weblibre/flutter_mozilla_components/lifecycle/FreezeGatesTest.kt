@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import eu.weblibre.flutter_mozilla_components.services.DownloadService
 import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.DownloadAction
 import mozilla.components.browser.state.selector.findTab
@@ -239,6 +240,39 @@ class FreezeGatesTest {
         store.dispatch(DownloadAction.AddDownloadAction(store.state.findTab("a")!!.content.download!!))
 
         assertEquals("ctx", DownloadContexts.contextOf("1"))
+    }
+
+    // The requests of Save image, Resume and Retry name it.
+    @Test
+    fun `a download's requests name the container or isolated context of its tab, also of a private one`() {
+        val store = BrowserStore(
+            BrowserState(
+                tabs = listOf(
+                    createTab("https://a.example", id = "container", contextId = "container-work"),
+                    createTab("https://a.example", id = "isolated", contextId = "iso1_abc"),
+                    createTab("https://a.example", id = "private in container", contextId = "container-work", private = true),
+                    createTab("https://a.example", id = "normal"),
+                    createTab("https://a.example", id = "private", private = true),
+                ),
+            ),
+            middleware = listOf(DownloadAttributionMiddleware()),
+        )
+        store.state.tabs.forEach { tab ->
+            store.dispatch(
+                DownloadAction.AddDownloadAction(
+                    DownloadState("https://a.example/f", id = tab.id, sessionId = tab.id, private = tab.content.private),
+                ),
+            )
+        }
+        val service = DownloadService()
+        fun contextOf(id: String) = service.contextIdOf(DownloadState("https://a.example/f", id = id))
+
+        assertEquals("container-work", contextOf("container"))
+        assertEquals("iso1_abc", contextOf("isolated"))
+        assertEquals("container-work", contextOf("private in container"))
+        assertNull(contextOf("normal"))
+        assertNull(contextOf("private"))
+        assertNull(contextOf("unknown"))
     }
 
     @Test

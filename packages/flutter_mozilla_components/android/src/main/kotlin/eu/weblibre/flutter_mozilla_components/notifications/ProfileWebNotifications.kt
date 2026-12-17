@@ -48,11 +48,12 @@ import org.mozilla.geckoview.WebNotification as GeckoWebNotification
  * profile, or none, then cannot tell whether the notification is its own.
  * This delegate keeps AC's behaviour (site permission check, channel, title,
  * body, sub text, icon, silent flag, action buttons, replacing a notification
- * of the same tag) and changes only what a tap carries, and that it is not
- * cancelled by Android: it is cancelled once the click reached Gecko, so a tap
- * the process could not answer leaves it showing. Each notification it shows
- * gets an instance of its own, also a site's replacement under the same tag,
- * so a tap that waited is not delivered for a replacement ([shown]).
+ * of the same tag) and changes only what a tap carries, that a container's
+ * notification has no icon, and that it is not cancelled by Android: it is
+ * cancelled once the click reached Gecko, so a tap the process could not
+ * answer leaves it showing. Each notification it shows gets an instance of
+ * its own, also a site's replacement under the same tag, so a tap that waited
+ * is not delivered for a replacement ([shown]).
  */
 class ProfileWebNotifications(
     private val context: Context,
@@ -227,7 +228,12 @@ class ProfileWebNotifications(
                 builder.setContentText(it).setStyle(NotificationCompat.BigTextStyle().bigText(it))
             }
 
-            loadIcon(sourceUrl, iconUrl)?.let { builder.setLargeIcon(it) }
+            // None for a container's or isolated tab's site: the request names
+            // no tab, so it would take the general route and show the site the
+            // address the container hides.
+            if (gecko?.sessionContextId == null) {
+                loadIcon(sourceUrl, iconUrl)?.let { builder.setLargeIcon(it) }
+            }
         }
 
         return builder.build()

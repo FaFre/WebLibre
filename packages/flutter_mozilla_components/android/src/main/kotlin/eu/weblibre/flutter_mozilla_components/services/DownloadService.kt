@@ -11,6 +11,7 @@ import android.content.Intent
 import eu.weblibre.flutter_mozilla_components.DownloadLocationPreference
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.R
+import eu.weblibre.flutter_mozilla_components.lifecycle.DownloadContexts
 import eu.weblibre.flutter_mozilla_components.lifecycle.DownloadStartGate
 import mozilla.components.browser.state.state.content.DownloadState
 import mozilla.components.browser.state.store.BrowserStore
@@ -75,6 +76,13 @@ class DownloadService : AbstractFetchDownloadService() {
      * it stays paused with its notification until Resume or the user cancels.
      */
     override fun mayStartDownload(download: DownloadState): Boolean = DownloadStartGate.mayStart(download)
+
+    /**
+     * The requests this service makes itself (Save image, Resume, Retry) take
+     * the cookies and proxy route of the tab the download was started in.
+     */
+    public override fun contextIdOf(download: DownloadState): String? =
+        DownloadContexts.sessionContextOf(download.id)
 
     /** What the paused notification of a held-back download says (A4). */
     override fun downloadPausedReason(download: DownloadState): CharSequence? =

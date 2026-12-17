@@ -31,6 +31,7 @@ import eu.weblibre.flutter_mozilla_components.R
 import eu.weblibre.flutter_mozilla_components.ext.getPreferenceKey
 import eu.weblibre.flutter_mozilla_components.applinks.PendingAppLinkStores
 import eu.weblibre.flutter_mozilla_components.middleware.AppLinkNavigationMiddleware
+import eu.weblibre.flutter_mozilla_components.middleware.ContainerMediaArtworkMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.CrashRecoveryMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.FlutterEventMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.HistoryMetadataMiddleware
@@ -89,7 +90,6 @@ import mozilla.components.feature.addons.migration.DefaultSupportedAddonsChecker
 import mozilla.components.feature.addons.update.DefaultAddonUpdater
 import mozilla.components.feature.customtabs.store.CustomTabsServiceStore
 import mozilla.components.feature.pwa.ManifestStorage
-import mozilla.components.feature.pwa.WebAppShortcutManager
 import mozilla.components.feature.downloads.DownloadMiddleware
 import mozilla.components.feature.downloads.DownloadStorage
 import mozilla.components.feature.media.MediaSessionFeature
@@ -211,7 +211,7 @@ class Core(
 
     val thumbnailStorage by lazy { ThumbnailStorage(context) }
 
-    /** Icons for pages, web apps and shortcuts. */
+    /** Icons for shortcuts, drawn without a request: one made through this names no tab. */
     val icons by lazy { appBrowserIcons(context, client) }
 
     /**
@@ -456,6 +456,7 @@ class Core(
                     // The user's choice, replicated from Dart; Ask until set.
                     mode = { UploadMetadataPreference.read(components.profileApplicationContext) },
                 ),
+                ContainerMediaArtworkMiddleware,
                 LastMediaAccessMiddleware(),
                 // Keep parity with Fenix: do not initialize translations on store init.
                 // EngineObserver will dispatch InitTranslationsBrowserState after first completed page load.
@@ -597,7 +598,7 @@ class Core(
     val webAppManifestStorage by lazy { ManifestStorage(context) }
 
     val webAppShortcutManager by lazy {
-        WebAppShortcutManager(context, client, webAppManifestStorage)
+        webAppShortcutManager(context, webAppManifestStorage)
     }
 
     /**

@@ -30,6 +30,7 @@ import eu.weblibre.flutter_mozilla_components.activities.ExternalAppBrowserActiv
 import eu.weblibre.flutter_mozilla_components.feature.BlockedNavigationNoticeFeature
 import eu.weblibre.flutter_mozilla_components.feature.ContainerCustomTabWindowFeature
 import eu.weblibre.flutter_mozilla_components.feature.PwaWindowFeature
+import eu.weblibre.flutter_mozilla_components.feature.WebAppWindowFeature
 import eu.weblibre.flutter_mozilla_components.widget.CustomTabToolbar
 import eu.weblibre.flutter_mozilla_components.widget.CustomTabToolbarFeature
 import mozilla.components.feature.contextmenu.ContextMenuCandidate
@@ -38,7 +39,6 @@ import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.state.ExternalAppType
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.feature.pwa.feature.ManifestUpdateFeature
-import mozilla.components.feature.pwa.feature.WebAppActivityFeature
 import mozilla.components.feature.pwa.feature.WebAppContentFeature
 import mozilla.components.feature.pwa.feature.WebAppHideToolbarFeature
 import mozilla.components.feature.pwa.feature.WebAppSiteControlsFeature
@@ -465,9 +465,11 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), UserInteractionHandler
 
         if (manifest != null) {
             activity.lifecycle.addObservers(
-                WebAppActivityFeature(
+                // Not AC's WebAppActivityFeature, which downloads an icon.
+                WebAppWindowFeature(
                     activity,
-                    components.core.icons,
+                    store,
+                    sessionId,
                     manifest,
                 ),
                 WebAppContentFeature(

@@ -8,6 +8,7 @@ package eu.weblibre.flutter_mozilla_components.notifications
 
 import android.app.Notification
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.util.concurrent.Executor
@@ -16,10 +17,13 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import mozilla.components.browser.icons.BrowserIcons
+import mozilla.components.browser.icons.Icon
+import mozilla.components.browser.icons.IconRequest
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.webnotifications.WebNotification
 import mozilla.components.concept.engine.webnotifications.WebNotificationAction
@@ -28,8 +32,10 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -48,11 +54,12 @@ class ProfileWebNotificationsTest {
     /** The background work of each show, run when the test says. */
     private val queued = ArrayDeque<Runnable>()
     private val sitePermissions = mock(SitePermissionsStorage::class.java)
+    private val icons = mock(BrowserIcons::class.java)
 
     private val delegate = ProfileWebNotifications(
         context = application,
         profileId = PROFILE,
-        browserIcons = mock(BrowserIcons::class.java),
+        browserIcons = icons,
         smallIcon = android.R.drawable.star_on,
         sitePermissionsStorage = sitePermissions,
         notificationsDelegate = NotificationsDelegate(notificationManager),
@@ -70,9 +77,9 @@ class ProfileWebNotificationsTest {
     }
 
     /** GeckoView builds these itself; a mock with its final fields set is enough to read them. */
-    private fun geckoNotification(tag: String = "chat"): GeckoWebNotification {
+    private fun geckoNotification(tag: String = "chat", contextId: String? = null): GeckoWebNotification {
         val notification = mock(GeckoWebNotification::class.java)
-        listOf("tag" to tag, "origin" to ORIGIN).forEach { (name, value) ->
+        listOf("tag" to tag, "origin" to ORIGIN, "sessionContextId" to contextId).forEach { (name, value) ->
             GeckoWebNotification::class.java.getDeclaredField(name).apply { isAccessible = true }
                 .set(notification, value)
         }
@@ -161,6 +168,37 @@ class ProfileWebNotificationsTest {
         // Refused before any lookup: no stored or private grant changes it.
         verifyNoInteractions(sitePermissions)
     }
+
+    // The icon is requested without the tab's context, so a container's site
+    // would see the address of the general route.
+    @Test
+    fun `a container's notification is shown without requesting its icon`() {
+        val icon = Icon(Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888), source = Icon.Source.DOWNLOAD)
+        `when`(icons.loadIcon(anyRequest())).thenReturn(CompletableDeferred(icon))
+        fun withIcon(contextId: String?) = notification("first").copy(
+            sourceUrl = ORIGIN,
+            iconUrl = "$ORIGIN/icon.png",
+            engineNotification = geckoNotification(contextId = contextId),
+        )
+
+        for (contextId in listOf("container-work", "iso1_abc")) {
+            delegate.onShowNotification(withIcon(contextId))
+            runQueued()
+
+            assertEquals(listOf("first"), shownTitles())
+            assertNull(notificationManager.activeNotifications.single().notification.getLargeIcon())
+            verifyNoInteractions(icons)
+        }
+
+        // A normal tab's site still gets its icon.
+        delegate.onShowNotification(withIcon(contextId = null))
+        runQueued()
+
+        assertNotNull(notificationManager.activeNotifications.single().notification.getLargeIcon())
+    }
+
+    /** Mockito's matcher returns null, which Kotlin refuses for this parameter. */
+    private fun anyRequest(): IconRequest = any(IconRequest::class.java) ?: IconRequest(ORIGIN)
 
     @Test
     fun `a replacement's tap carries the replacement`() {

@@ -363,6 +363,13 @@ object DownloadContexts {
         current()[downloadId]
     }
 
+    /**
+     * The session context the requests of [downloadId] name: null for a normal
+     * or private tab's download, which has none, and for an unknown one.
+     */
+    fun sessionContextOf(downloadId: String): String? =
+        contextOf(downloadId)?.takeUnless { it == DEFAULT || it == PRIVATE }
+
     fun forget(downloadIds: Collection<String>) {
         synchronized(lock) {
             val entries = current()

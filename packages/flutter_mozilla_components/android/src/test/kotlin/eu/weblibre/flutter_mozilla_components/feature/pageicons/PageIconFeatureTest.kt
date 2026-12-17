@@ -2,6 +2,7 @@ package eu.weblibre.flutter_mozilla_components.feature.pageicons
 
 import android.content.Context
 import android.graphics.Bitmap
+import eu.weblibre.flutter_mozilla_components.handOverCustomTabs
 import org.robolectric.RuntimeEnvironment
 import android.util.Base64
 import java.io.ByteArrayOutputStream
@@ -12,18 +13,30 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import mozilla.components.browser.icons.IconRequest
+import mozilla.components.browser.state.action.ContentAction
+import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.findTabOrCustomTab
 import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.EngineSession
+import mozilla.components.concept.engine.webextension.MessageHandler
+import mozilla.components.concept.engine.webextension.WebExtension
 import mozilla.components.concept.fetch.Client
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -60,14 +73,21 @@ class PageIconFeatureTest {
                 createTab(PAGE, id = "isolated", contextId = "iso1_abc"),
                 createTab(PAGE, id = "private", private = true),
             ),
+            customTabs = listOf(
+                createCustomTab(PAGE, id = "custom", contextId = "container-work"),
+                createCustomTab(PAGE, id = "web-app"),
+            ),
         ),
     )
 
-    private fun feature(store: BrowserStore) = PageIconFeature(
+    private fun feature(
+        store: BrowserStore,
+        loadScope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+    ) = PageIconFeature(
         store = store,
         decoder = PageIconFeature.decoder(context, client),
         mainDispatcher = Dispatchers.Unconfined,
-        loadScope = CoroutineScope(Dispatchers.Unconfined),
+        loadScope = loadScope,
     )
 
     private fun message(href: String, url: String = PAGE) = JSONObject()
@@ -134,6 +154,95 @@ class PageIconFeatureTest {
         }
     }
 
+    /** AC registers for regular tabs only, so a web app's page icon was dropped. */
+    @Test
+    fun theIconOfAWebAppsAndACustomTabsPageArrives(): Unit = runBlocking {
+        val store = store()
+        for (tab in listOf("normal", "custom", "web-app")) {
+            val engineSession = mock(EngineSession::class.java)
+            store.dispatch(EngineAction.LinkEngineSessionAction(tab, engineSession))
+            val extension = mock(WebExtension::class.java)
+
+            val loads = Job()
+
+            feature(store, CoroutineScope(loads + Dispatchers.Unconfined))
+                .registerHandlers(flowOf(store.state), extension)
+
+            val handler = ArgumentCaptor.forClass(MessageHandler::class.java)
+            verify(extension).registerContentMessageHandler(
+                eq(engineSession),
+                eq(PageIconFeature.MESSAGING_ID),
+                handler.captureNotNull(),
+            )
+            handler.value.onMessage(message(dataUrl(png)), engineSession)
+            loads.children.forEach { it.join() }
+            assertNotNull(store.state.findTabOrCustomTab(tab)!!.content.icon, tab)
+        }
+    }
+
+    /** One message handler per session, as in GeckoView, where a later one replaces it. */
+    private class SessionHandlers {
+        private val handlers = mutableMapOf<EngineSession, MessageHandler>()
+        var registrations = 0
+            private set
+
+        val extension: WebExtension = mock(WebExtension::class.java) { call ->
+            when (call.method.name) {
+                "hasContentMessageHandler" -> call.arguments[0] in handlers
+                "registerContentMessageHandler" -> {
+                    registrations++
+                    handlers[call.arguments[0] as EngineSession] = call.arguments[2] as MessageHandler
+                    null
+                }
+                else -> null
+            }
+        }
+
+        operator fun get(session: EngineSession) = handlers.getValue(session)
+    }
+
+    /** The browser started behind an open web app: its session, registered already, changes stores. */
+    @Test
+    fun aWebAppsIconsReachTheStoreItWasHandedOverTo(): Unit = runBlocking {
+        val session = mock(EngineSession::class.java)
+        val handlers = SessionHandlers()
+        val outgoing = BrowserStore(BrowserState(customTabs = listOf(createCustomTab(PAGE, id = "web-app"))))
+        outgoing.dispatch(EngineAction.LinkEngineSessionAction("web-app", session))
+        feature(outgoing).registerHandlers(flowOf(outgoing.state), handlers.extension)
+
+        val current = BrowserStore()
+        handOverCustomTabs(from = outgoing, to = current)
+        val loads = Job()
+        feature(current, CoroutineScope(loads + Dispatchers.Unconfined))
+            .registerHandlers(flowOf(current.state), handlers.extension)
+
+        current.dispatch(ContentAction.UpdateUrlAction("web-app", "$PAGE/next"))
+        handlers[session].onMessage(message(dataUrl(png), url = "$PAGE/next"), session)
+        loads.children.forEach { it.join() }
+
+        assertNotNull(current.state.findTabOrCustomTab("web-app")!!.content.icon)
+    }
+
+    @Test
+    fun aSessionIsRegisteredOnceWhileItsTabChanges(): Unit = runBlocking {
+        val handlers = SessionHandlers()
+        val store = BrowserStore(BrowserState(tabs = listOf(createTab(PAGE, id = "normal"))))
+        val states = listOf(
+            EngineAction.LinkEngineSessionAction("normal", mock(EngineSession::class.java)),
+            ContentAction.UpdateTitleAction("normal", "Title"),
+            ContentAction.UpdateUrlAction("normal", "$PAGE/next"),
+            // Waking a slept tab: the new session needs a handler of its own.
+            EngineAction.LinkEngineSessionAction("normal", mock(EngineSession::class.java)),
+        ).map { action ->
+            store.dispatch(action)
+            store.state
+        }
+
+        feature(store).registerHandlers(states.asFlow(), handlers.extension)
+
+        assertEquals(2, handlers.registrations)
+    }
+
     @Test
     fun anUnknownTabGetsNothing() {
         assertNull(feature(store()).onPageIcon("gone", message(dataUrl(png))))
@@ -170,6 +279,12 @@ class PageIconFeatureTest {
         }
         assertTrue(cached.isEmpty(), cached.toString())
     }
+
+    /** Mockito's matchers return null, which Kotlin refuses for these parameters. */
+    private fun <T : Any> eq(value: T): T = org.mockito.ArgumentMatchers.eq(value) ?: value
+
+    private fun ArgumentCaptor<MessageHandler>.captureNotNull(): MessageHandler =
+        capture() ?: object : MessageHandler {}
 
     private companion object {
         const val PAGE = "https://site.example"

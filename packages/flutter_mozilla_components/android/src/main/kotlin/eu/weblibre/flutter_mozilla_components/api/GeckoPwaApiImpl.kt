@@ -22,6 +22,9 @@ import eu.weblibre.flutter_mozilla_components.InstalledWebApps
 import eu.weblibre.flutter_mozilla_components.ProfileContext
 import eu.weblibre.flutter_mozilla_components.PwaConstants
 import eu.weblibre.flutter_mozilla_components.activities.IntentReceiverActivity
+import eu.weblibre.flutter_mozilla_components.components.TabContext
+import eu.weblibre.flutter_mozilla_components.components.TabContextClient
+import eu.weblibre.flutter_mozilla_components.components.appBrowserIcons
 import eu.weblibre.flutter_mozilla_components.maintenance.PwaShortcutParticipant
 import eu.weblibre.flutter_mozilla_components.pigeons.ExternalApplicationResource
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoPwaApi
@@ -145,6 +148,7 @@ class GeckoPwaApiImpl(
                     manifest = manifest,
                     profileUuid = profileUuid,
                     contextId = contextId,
+                    tabContext = TabContext.of(tab),
                     tabFavicon = tab.content.icon,
                     desktopMode = tab.content.desktopMode,
                 )
@@ -172,13 +176,15 @@ class GeckoPwaApiImpl(
     /**
      * Creates a PWA shortcut with profile and container metadata in intent extras.
      *
-     * [desktopMode] is the installing tab's live state, which already reflects
-     * the per-site desktop rules and any manual toggle.
+     * [tabContext] is the installing tab's storage, which the app's own
+     * ([contextId]) need not be. [desktopMode] is that tab's live state, which
+     * already reflects the per-site desktop rules and any manual toggle.
      */
     private suspend fun createPwaShortcut(
         manifest: WebAppManifest,
         profileUuid: String,
         contextId: String?,
+        tabContext: TabContext,
         tabFavicon: Bitmap?,
         desktopMode: Boolean,
     ): Boolean = withContext(Dispatchers.Main) {
@@ -203,7 +209,7 @@ class GeckoPwaApiImpl(
             // (no icons declared) fall back to the tab favicon so we always
             // ship a shortcut icon — some launchers crash when pinning a
             // shortcut without one.
-            val iconBitmap = loadPwaIcon(manifest)
+            val iconBitmap = loadPwaIcon(manifest, tabContext)
                 ?: loadTabFaviconBitmap(manifest.startUrl, tabFavicon)
 
             val appName = manifest.shortName ?: manifest.name ?: "Web App"
@@ -378,8 +384,14 @@ class GeckoPwaApiImpl(
     /**
      * Loads the PWA icon from the manifest using BrowserIcons. Requested at
      * plain LAUNCHER size since the shortcut is set as a non-adaptive bitmap.
+     *
+     * Requested as the tab being installed ([tabContext]), where the icon's
+     * address was learned, whatever storage the app will use.
      */
-    private suspend fun loadPwaIcon(manifest: WebAppManifest): Bitmap? = withContext(Dispatchers.IO) {
+    private suspend fun loadPwaIcon(
+        manifest: WebAppManifest,
+        tabContext: TabContext,
+    ): Bitmap? = withContext(Dispatchers.IO) {
         try {
             val iconResource = manifest.icons
                 .filter { it.purpose.contains(WebAppManifest.Icon.Purpose.MASKABLE) ||
@@ -403,7 +415,8 @@ class GeckoPwaApiImpl(
                 )
             )
 
-            components.core.icons.loadIcon(iconRequest).await()?.bitmap
+            appBrowserIcons(context, TabContextClient(components.core.client) { tabContext })
+                .loadIcon(iconRequest).await()?.bitmap
         } catch (e: Exception) {
             logger.error("Failed to load PWA icon", e)
             null

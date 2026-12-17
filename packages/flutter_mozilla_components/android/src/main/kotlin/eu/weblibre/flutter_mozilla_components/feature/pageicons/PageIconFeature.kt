@@ -100,19 +100,30 @@ class PageIconFeature(
         )
     }
 
-    /** As `BrowserIcons.subscribeToUpdates`: one handler per engine session. */
-    private suspend fun registerHandlers(flow: Flow<BrowserState>, extension: WebExtension) {
-        flow.map { it.tabs }
-            .filterChanged { it.engineState.engineSession }
-            .collect { tab ->
-                val engineSession = tab.engineState.engineSession ?: return@collect
-                if (extension.hasContentMessageHandler(engineSession, MESSAGING_ID)) {
-                    return@collect
-                }
+    /**
+     * As `BrowserIcons.subscribeToUpdates`, one handler per engine session, but
+     * also for custom tabs: a web app's entry in Recents and the media
+     * notification of a container's custom tab show the icon of the page.
+     *
+     * A handler that is there already is replaced, where AC keeps it: the
+     * session of a custom tab handed over by an outgoing store
+     * (`handOverCustomTabs`) still has the one that reports to that store.
+     */
+    @VisibleForTesting
+    internal suspend fun registerHandlers(flow: Flow<BrowserState>, extension: WebExtension) {
+        // Only the ID and the session: `filterChanged` passes on every tab that
+        // is not equal to the one before, so each page update would register.
+        flow.map { state ->
+            (state.tabs + state.customTabs).mapNotNull { tab ->
+                tab.engineState.engineSession?.let { tab.id to it }
+            }
+        }
+            .filterChanged { (_, engineSession) -> engineSession }
+            .collect { (tabId, engineSession) ->
                 extension.registerContentMessageHandler(
                     engineSession,
                     MESSAGING_ID,
-                    Handler(tab.id),
+                    Handler(tabId),
                 )
             }
     }
