@@ -126,11 +126,16 @@ dependencies {
     // app: no local network access from insecure pages, Safe Browsing on
     // frames too, no notifications in private browsing, no site category
     // telemetry, and the Firefox account and sync hosts quarantined for
-    // add-ons with Mozilla's remote add-on settings off. AC 162.0 pins
+    // add-ons with Mozilla's remote add-on settings off. Also built with
+    // Mozilla's translations (firefox-l10n at the release's revision), so
+    // Gecko's about: pages and its other Fluent text follow the language;
+    // earlier builds had English in every locale. Its older .properties text,
+    // form messages included, stays English: Gecko 162 packages those
+    // translations for Android but nothing loads them. AC 162.0 pins
     // 162.0.20261216131337 with `requires`, so this build is used only
     // because it is named here; drop it once AC is published against a newer
     // GeckoView.
-    implementation "org.mozilla.geckoview:geckoview-omni:162.0.20261218071848"
+    implementation "org.mozilla.geckoview:geckoview-omni:162.0.20261218102357"
     implementation "org.mozilla.components:browser-errorpages:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-state:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-session-storage:$mozillaComponentsVersion"
