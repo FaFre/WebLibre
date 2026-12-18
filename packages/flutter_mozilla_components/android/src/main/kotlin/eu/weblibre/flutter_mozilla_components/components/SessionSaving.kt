@@ -111,7 +111,8 @@ internal suspend fun sessionToRestore(
  * The restore then no longer runs as one main-thread task, so other main-thread
  * work can come between its start and the tabs reaching the store. What has to
  * see the restored tabs waits for `restoreComplete`, as
- * `GeckoDeleteBrowsingDataControllerImpl.deletePreviousSessionTabs` does.
+ * `GeckoDeleteBrowsingDataControllerImpl.deletePreviousSessionTabs` and
+ * `purgeHistoryOnceRestored` do.
  */
 internal suspend fun readSessionFile(
     read: () -> RecoverableBrowserState?,

@@ -201,8 +201,9 @@ class StartupBrowsingDataCleanup extends _$StartupBrowsingDataCleanup {
     final selection = _selection!;
     final browserData = ref.read(browserDataServiceProvider.notifier);
 
-    // Tabs last: deleting them waits for the session restore, which must not
-    // hold up the other types.
+    // Keep tab deletion last: it waits for session restore. History deletion
+    // also waits before purging back/forward history. Restore starts during
+    // Gecko initialization, before this cleanup begins.
     final pending = [
       ...DeleteBrowsingDataType.values.where(
         (type) => type != DeleteBrowsingDataType.tabs,

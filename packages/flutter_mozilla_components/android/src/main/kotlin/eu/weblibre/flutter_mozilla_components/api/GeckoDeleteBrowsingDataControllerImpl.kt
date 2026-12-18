@@ -212,7 +212,7 @@ class GeckoDeleteBrowsingDataControllerImpl : GeckoDeleteBrowsingDataController 
         val core = components.core
         withContext(Dispatchers.Main) {
             core.historyStorage.deleteEverything()
-            core.store.dispatch(EngineAction.PurgeHistoryAction)
+            core.store.purgeHistoryOnceRestored()
             core.icons.clear()
             // The closed tabs are history, with their back history.
             core.store.clearRecentlyClosedTabs(
@@ -402,6 +402,21 @@ class GeckoDeleteBrowsingDataControllerImpl : GeckoDeleteBrowsingDataController 
             )
         }
     }
+}
+
+/**
+ * Purges the back and forward history of every tab once the session restore has
+ * completed, as [GeckoDeleteBrowsingDataControllerImpl.deletePreviousSessionTabs]
+ * waits for it. Loaded tabs purge their engine session; for tabs without one, AC's
+ * reducer drops the saved state that holds their history (our engine build passes
+ * the action on to it: `a-c-weblibre-purge-history.patch` in fennec-components).
+ * A tab restored after the purge would bring its history back, and the restore
+ * reads the session file off the main thread ([readSessionFile]), so the startup
+ * deletion can come before the restored tabs reach the store.
+ */
+internal suspend fun BrowserStore.purgeHistoryOnceRestored() {
+    stateFlow.first { it.restoreComplete }
+    dispatch(EngineAction.PurgeHistoryAction)
 }
 
 /**
