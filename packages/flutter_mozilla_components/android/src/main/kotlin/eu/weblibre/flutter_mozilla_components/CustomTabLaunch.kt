@@ -9,9 +9,11 @@ package eu.weblibre.flutter_mozilla_components
 import android.app.Activity
 import eu.weblibre.flutter_mozilla_components.activities.ExternalAppBrowserActivity
 import mozilla.components.browser.state.action.CustomTabListAction
+import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.state.CustomTabConfig
 import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.createCustomTab
+import mozilla.components.concept.engine.EngineSession
 
 /**
  * Opens [url] in a new Custom Tab window under [contextId] and returns the
@@ -23,6 +25,13 @@ import mozilla.components.browser.state.state.createCustomTab
  * it throws, the tab is removed again before anything loaded, and the error
  * goes to the caller: Dart then lets go of the route it held for the tab's
  * context, which a session left loading would go on using.
+ *
+ * [popupSession] is the session Gecko opened for a window a page asked for
+ * (`window.open`), already loading [url]: the window runs on it, so the page
+ * that asked keeps it as its child (`window.opener`, `postMessage`,
+ * `window.close()`), and nothing loads [url] a second time. When starting
+ * fails, removing the tab closes that session too (AC's
+ * `TabsRemovedMiddleware`).
  */
 internal fun launchCustomTab(
     activity: Activity,
@@ -31,6 +40,7 @@ internal fun launchCustomTab(
     contextId: String?,
     private: Boolean,
     config: CustomTabConfig,
+    popupSession: EngineSession? = null,
     register: (tabId: String) -> Unit,
 ): String {
     val store = components.core.store
@@ -47,6 +57,9 @@ internal fun launchCustomTab(
     register(tab.id)
 
     store.dispatch(CustomTabListAction.AddCustomTabAction(tab))
+    popupSession?.let {
+        store.dispatch(EngineAction.LinkEngineSessionAction(tab.id, it, skipLoading = true))
+    }
     try {
         activity.startActivity(
             ExternalAppBrowserActivity.createIntent(
@@ -59,6 +72,7 @@ internal fun launchCustomTab(
                 // — and recovered — as if it belonged to no container at all.
                 pwaContextId = contextId,
                 isPrivate = private,
+                popupWindow = popupSession != null,
             ),
         )
     } catch (e: Exception) {
@@ -66,6 +80,8 @@ internal fun launchCustomTab(
         store.dispatch(CustomTabListAction.RemoveCustomTabAction(tab.id))
         throw e
     }
-    components.useCases.sessionUseCases.loadUrl(url, tab.id)
+    if (popupSession == null) {
+        components.useCases.sessionUseCases.loadUrl(url, tab.id)
+    }
     return tab.id
 }

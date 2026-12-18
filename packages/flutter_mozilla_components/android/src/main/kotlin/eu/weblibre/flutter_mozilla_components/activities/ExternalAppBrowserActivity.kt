@@ -105,6 +105,14 @@ open class ExternalAppBrowserActivity : AppCompatActivity(), ProfileLockedWindow
         const val EXTRA_AWAITING_ROUTING = "awaiting_routing"
 
         /**
+         * Marks a window a page opened (`window.open`, `target=_blank`) from a
+         * Custom Tab. Only such a window closes when its page calls
+         * `window.close()`: Gecko also lets the first page of a window an app
+         * opened close it, and that window is the app's to close.
+         */
+        const val EXTRA_POPUP_WINDOW = "popup_window"
+
+        /**
          * A PWA window that opens straight into the wait.
          *
          * Carries everything [recoverPwaSession] needs to create the session once
@@ -143,11 +151,13 @@ open class ExternalAppBrowserActivity : AppCompatActivity(), ProfileLockedWindow
             pwaInstallStartUrl: String? = null,
             pwaDesktopMode: Boolean? = null,
             isPrivate: Boolean = false,
+            popupWindow: Boolean = false,
         ): Intent {
             return Intent(context, ExternalAppBrowserActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
                 putExtra(EXTRA_CUSTOM_TAB_SESSION_ID, customTabSessionId)
                 putExtra(PRIVATE_BROWSING_MODE, isPrivate)
+                if (popupWindow) putExtra(EXTRA_POPUP_WINDOW, true)
                 webAppManifestUrl?.let { putExtra(EXTRA_WEB_APP_MANIFEST_URL, it) }
                 pwaProfileUuid?.let { putExtra(PwaConstants.EXTRA_PWA_PROFILE_UUID, it) }
                 pwaContextId?.let { putExtra(PwaConstants.EXTRA_PWA_CONTEXT_ID, it) }

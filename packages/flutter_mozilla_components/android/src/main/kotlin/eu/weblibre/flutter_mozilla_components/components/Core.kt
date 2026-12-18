@@ -127,7 +127,13 @@ class Core(
     private val context: Context,
     private val components: Components,
     private val flutterEvents: GeckoStateEvents,
-    private val extensionEvents: BrowserExtensionEvents
+    private val extensionEvents: BrowserExtensionEvents,
+    /**
+     * The store of the components in use now, where Dart sets the
+     * browser-wide desktop default; null before there are any. See
+     * [engineSettings].
+     */
+    private val activeStore: () -> BrowserStore? = { GlobalComponents.components?.existingCore?.store },
 ) {
     /**
      * The scope AC's session saving and upload cleanup run in. Never cancelled:
@@ -164,8 +170,13 @@ class Core(
             automaticFontSizeAdjustment = true,
             fontInflationEnabled = true,
             suspendMediaWhenInactive = false,
+            // Read when a page opens a window, which starts on it (AC's
+            // `onNewSession`). From the store in use now rather than this
+            // Core's: a Custom Tab handed over to a new set keeps its session,
+            // and with it these settings, while this store no longer hears the
+            // default change (handOverCustomTabs).
             getDesktopMode = {
-                store.state.desktopMode
+                (activeStore() ?: store).state.desktopMode
             },
             enterpriseRootsEnabled = false,
             emailTrackerBlockingPrivateBrowsing = true,

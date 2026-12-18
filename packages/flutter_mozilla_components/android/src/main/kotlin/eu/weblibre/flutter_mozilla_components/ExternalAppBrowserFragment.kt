@@ -418,7 +418,13 @@ class ExternalAppBrowserFragment : BaseBrowserFragment(), UserInteractionHandler
                     sessionId = sessionId,
                 )
             } else {
-                ContainerCustomTabWindowFeature(activity, components, sessionId)
+                ContainerCustomTabWindowFeature(
+                    activity = activity,
+                    components = components,
+                    sessionId = sessionId,
+                    isPopupWindow = activity.intent
+                        ?.getBooleanExtra(ExternalAppBrowserActivity.EXTRA_POPUP_WINDOW, false) == true,
+                )
             },
             owner = this,
             view = view,
