@@ -13,6 +13,7 @@ import android.os.Looper
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import eu.weblibre.flutter_mozilla_components.components.StaleUploads
+import eu.weblibre.flutter_mozilla_components.components.readSessionFile
 import eu.weblibre.flutter_mozilla_components.components.sessionToRestore
 import eu.weblibre.flutter_mozilla_components.history.HistoryExclusions
 import eu.weblibre.flutter_mozilla_components.tabs.TabCloseProtection
@@ -480,7 +481,7 @@ object GlobalComponents {
     ) =
         GlobalScope.launch(Dispatchers.Main) {
             if (restoreTabsWithoutResumingSelection) {
-                val restoredState = newComponents.core.sessionStorage.restore { true }
+                val restoredState = readSessionFile { newComponents.core.sessionStorage.restore { true } }
 
                 if (restoredState != null) {
                     newComponents.core.recordPreviousSessionTabs(restoredState)
@@ -498,9 +499,7 @@ object GlobalComponents {
                 // AC's `restore(sessionStorage)` by hand, so the restored tabs are recorded
                 // before they reach the store.
                 val restoredState = sessionToRestore(outgoingSession) {
-                    withContext(Dispatchers.IO) {
-                        newComponents.core.sessionStorage.restore()
-                    }
+                    readSessionFile { newComponents.core.sessionStorage.restore() }
                 }
 
                 if (restoredState != null) {

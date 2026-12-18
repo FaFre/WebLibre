@@ -16,8 +16,10 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import mozilla.components.browser.session.storage.AutoSave
 import mozilla.components.browser.session.storage.RecoverableBrowserState
 import mozilla.components.browser.state.selector.normalTabs
@@ -99,6 +101,21 @@ internal suspend fun sessionToRestore(
     readFile: suspend () -> RecoverableBrowserState?,
 ): RecoverableBrowserState? =
     if (outgoing != null) recoverableSessionOf(outgoing) else readFile()
+
+/**
+ * [read] on [Dispatchers.IO], off the calling thread. AC's `SessionStorage.restore`
+ * is a `@WorkerThread` call that reads and parses the whole session file, and a
+ * full setup restores from the main thread: 111 tabs held it about 20 ms there
+ * (Waydroid, 2026-12-18), more than a frame, and the cost grows with the tabs.
+ *
+ * The restore then no longer runs as one main-thread task, so other main-thread
+ * work can come between its start and the tabs reaching the store. What has to
+ * see the restored tabs waits for `restoreComplete`, as
+ * `GeckoDeleteBrowsingDataControllerImpl.deletePreviousSessionTabs` does.
+ */
+internal suspend fun readSessionFile(
+    read: () -> RecoverableBrowserState?,
+): RecoverableBrowserState? = withContext(Dispatchers.IO) { read() }
 
 /**
  * [state] as the session file would give it back: AC's `BrowserStateWriter`
