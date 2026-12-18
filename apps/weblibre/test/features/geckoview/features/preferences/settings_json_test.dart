@@ -60,6 +60,24 @@ void main() {
     }
   });
 
+  test('the engine alone sets the Firefox account quarantine', () async {
+    // The hardening's "Remove restricted domain privileges" switch clears
+    // Gecko's restricted domains, which keep add-ons off the Firefox account
+    // pages. The engine quarantines those hosts instead and turns Mozilla's
+    // remote AddonManager settings off (geckoview-prefs.js, written by
+    // fennec-components' prebuild.sh), on every start, also one without the
+    // app. An entry here would write the user branch from the user partition,
+    // which hides the engine's default list; from the system partition it
+    // would only repeat it.
+    final names = {
+      ..._names(await _load(PreferencePartition.user)),
+      ..._names(await _load(PreferencePartition.system)),
+    };
+
+    expect(names, isNot(contains('extensions.quarantinedDomains.list')));
+    expect(names, isNot(contains('extensions.remoteSettings.disabled')));
+  });
+
   test('no preference is in both partitions', () async {
     final user = _names(await _load(PreferencePartition.user));
     final system = _names(await _load(PreferencePartition.system));
