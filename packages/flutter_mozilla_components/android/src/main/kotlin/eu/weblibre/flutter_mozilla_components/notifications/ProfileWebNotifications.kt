@@ -61,6 +61,12 @@ class ProfileWebNotifications(
     private val browserIcons: BrowserIcons,
     @param:DrawableRes private val smallIcon: Int,
     private val sitePermissionsStorage: SitePermissionsStorage,
+    /**
+     * Whether Gecko keeps an Allow for notifications from the origin in the
+     * session context (a container's or an isolated tab's), which it keeps
+     * apart from the normal tabs'.
+     */
+    private val contextAllowsNotifications: suspend (origin: String, contextId: String) -> Boolean,
     private val notificationsDelegate: NotificationsDelegate,
     private val coroutineContext: CoroutineContext = Dispatchers.IO,
 ) : WebNotificationDelegate {
@@ -148,6 +154,18 @@ class ProfileWebNotifications(
         if (origin == null) {
             logger.info("Web notification not shown: it has no source origin")
             return false
+        }
+        // A container's or an isolated tab's page goes by its own context's
+        // decision, and by nothing else: AC's storage reads the normal tabs'
+        // decisions, so it neither knows a grant given in the container nor may
+        // lend the container one of theirs.
+        val contextId = (webNotification.engineNotification as? GeckoWebNotification)?.sessionContextId
+        if (contextId != null) {
+            if (!contextAllowsNotifications(origin, contextId)) {
+                logger.info("Web notification not shown: its context has no notification permission for the site")
+                return false
+            }
+            return true
         }
         val permissions = sitePermissionsStorage.findSitePermissionsBy(origin, private = false)
         if (permissions == null) {

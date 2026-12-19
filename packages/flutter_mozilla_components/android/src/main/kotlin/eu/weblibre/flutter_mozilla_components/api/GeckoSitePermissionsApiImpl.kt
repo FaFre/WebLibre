@@ -7,6 +7,7 @@
 package eu.weblibre.flutter_mozilla_components.api
 
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
+import eu.weblibre.flutter_mozilla_components.PermissionStorage
 import eu.weblibre.flutter_mozilla_components.pigeons.AutoplayStatus
 import eu.weblibre.flutter_mozilla_components.pigeons.GeckoSitePermissionsApi
 import eu.weblibre.flutter_mozilla_components.pigeons.SitePermissionStatus
@@ -16,37 +17,41 @@ import kotlinx.coroutines.withContext
 import mozilla.components.concept.engine.permission.SitePermissions as MozillaSitePermissions
 import mozilla.components.concept.engine.permission.SitePermissions.Status as MozillaStatus
 import mozilla.components.concept.engine.permission.SitePermissions.AutoplayStatus as MozillaAutoplayStatus
+import mozilla.components.support.ktx.kotlin.getOrigin
 
-class GeckoSitePermissionsApiImpl : GeckoSitePermissionsApi {
-    private val components by lazy {
-        requireNotNull(GlobalComponents.components) { "Components not initialized" }
-    }
-
+class GeckoSitePermissionsApiImpl(
+    private val storage: () -> PermissionStorage = {
+        requireNotNull(GlobalComponents.components) { "Components not initialized" }.core.permissionStorage
+    },
+) : GeckoSitePermissionsApi {
     override suspend fun getSitePermissions(
         origin: String,
         private: Boolean
     ): PigeonSitePermissions? {
         val permissions = withContext(Dispatchers.IO) {
-            components.core.permissionStorage.findSitePermissionsBy(origin, private)
+            storage().findSitePermissionsBy(storageKeyOf(origin), private)
         }
-        return permissions?.toPigeonSitePermissions()
+        // Under the name the app asked with: its repository refuses to write a
+        // site's permissions under any other.
+        return permissions?.toPigeonSitePermissions()?.copy(origin = origin)
     }
 
     override suspend fun setSitePermissions(
         permissions: PigeonSitePermissions,
         private: Boolean
     ) {
+        val key = storageKeyOf(permissions.origin)
         val existingPermissions = withContext(Dispatchers.IO) {
-            components.core.permissionStorage.findSitePermissionsBy(permissions.origin, private)
+            storage().findSitePermissionsBy(key, private)
         }
 
-        val mozillaPermissions = permissions.toMozillaSitePermissions(existingPermissions)
+        val mozillaPermissions = permissions.toMozillaSitePermissions(existingPermissions).copy(origin = key)
 
         withContext(Dispatchers.IO) {
             if (existingPermissions != null) {
-                components.core.permissionStorage.updateSitePermissions(mozillaPermissions, private)
+                storage().updateSitePermissions(mozillaPermissions, private)
             } else {
-                components.core.permissionStorage.add(mozillaPermissions, private)
+                storage().add(mozillaPermissions, private)
             }
         }
     }
@@ -56,18 +61,31 @@ class GeckoSitePermissionsApiImpl : GeckoSitePermissionsApi {
         private: Boolean
     ) {
         val permissions = withContext(Dispatchers.IO) {
-            components.core.permissionStorage.findSitePermissionsBy(origin, private)
+            storage().findSitePermissionsBy(storageKeyOf(origin), private)
         }
         if (permissions != null) {
             withContext(Dispatchers.IO) {
-                components.core.permissionStorage.deleteSitePermissions(permissions, private)
+                storage().deleteSitePermissions(permissions, private)
             }
         }
     }
 }
 
+/**
+ * The name AC keeps a site's permissions under: its prompts save them by
+ * `String.getOrigin()`, which spells out the default port (`https://site:443`),
+ * and its database matches the name exactly. The app names a site by Dart's
+ * `Uri.origin`, which leaves a default port out, so the sheet found no
+ * remembered answer at all.
+ *
+ * A row an older sheet saved under the app's spelling is left where it is: no
+ * prompt ever read it, so reading it now would put in force an Allow that never
+ * was. Clear Data's site permissions removes it with the rest.
+ */
+internal fun storageKeyOf(origin: String): String = origin.getOrigin() ?: origin
+
 // Extension function to convert Mozilla SitePermissions to Pigeon format
-private fun MozillaSitePermissions.toPigeonSitePermissions(): PigeonSitePermissions {
+internal fun MozillaSitePermissions.toPigeonSitePermissions(): PigeonSitePermissions {
     return PigeonSitePermissions(
         origin = this.origin,
         camera = this.camera.toSitePermissionStatus(),
@@ -77,16 +95,18 @@ private fun MozillaSitePermissions.toPigeonSitePermissions(): PigeonSitePermissi
         persistentStorage = this.localStorage.toSitePermissionStatus(),
         crossOriginStorageAccess = this.crossOriginStorageAccess.toSitePermissionStatus(),
         mediaKeySystemAccess = this.mediaKeySystemAccess.toSitePermissionStatus(),
-        localDeviceAccess = null, // Not directly available in Mozilla SitePermissions
-        localNetworkAccess = null, // Not directly available in Mozilla SitePermissions
+        localDeviceAccess = this.localDeviceAccess.toSitePermissionStatus(),
+        localNetworkAccess = this.localNetworkAccess.toSitePermissionStatus(),
         autoplayAudible = this.autoplayAudible.toAutoplayStatus(),
         autoplayInaudible = this.autoplayInaudible.toAutoplayStatus(),
         savedAt = this.savedAt,
     )
 }
 
-// Extension function to convert Pigeon to Mozilla format
-private fun PigeonSitePermissions.toMozillaSitePermissions(
+// Extension function to convert Pigeon to Mozilla format. Every field AC keeps
+// is carried over: one left out takes the constructor's default, so saving any
+// other permission would reset it (a remembered local network answer did).
+internal fun PigeonSitePermissions.toMozillaSitePermissions(
     existing: MozillaSitePermissions?
 ): MozillaSitePermissions {
     val now = System.currentTimeMillis()
@@ -99,6 +119,10 @@ private fun PigeonSitePermissions.toMozillaSitePermissions(
         localStorage = this.persistentStorage?.toMozillaStatus() ?: existing?.localStorage ?: MozillaStatus.NO_DECISION,
         crossOriginStorageAccess = this.crossOriginStorageAccess?.toMozillaStatus() ?: existing?.crossOriginStorageAccess ?: MozillaStatus.NO_DECISION,
         mediaKeySystemAccess = this.mediaKeySystemAccess?.toMozillaStatus() ?: existing?.mediaKeySystemAccess ?: MozillaStatus.NO_DECISION,
+        localDeviceAccess = this.localDeviceAccess?.toMozillaStatus() ?: existing?.localDeviceAccess ?: MozillaStatus.NO_DECISION,
+        localNetworkAccess = this.localNetworkAccess?.toMozillaStatus() ?: existing?.localNetworkAccess ?: MozillaStatus.NO_DECISION,
+        // Not in the app's model: Android has no Web Bluetooth, but a stored value stays.
+        bluetooth = existing?.bluetooth ?: MozillaStatus.NO_DECISION,
         autoplayAudible = this.autoplayAudible?.toMozillaAutoplayStatus() ?: existing?.autoplayAudible ?: MozillaAutoplayStatus.BLOCKED,
         autoplayInaudible = this.autoplayInaudible?.toMozillaAutoplayStatus() ?: existing?.autoplayInaudible ?: MozillaAutoplayStatus.ALLOWED,
         savedAt = if (existing != null) existing.savedAt else now,

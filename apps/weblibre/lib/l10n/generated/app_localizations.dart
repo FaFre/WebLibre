@@ -7783,6 +7783,30 @@ abstract class AppLocalizations {
   /// **'Play Protected Content (DRM)'**
   String get browser_permissionMediaKeySystem;
 
+  /// Site permission: the site may connect to apps running on this device (localhost). Apps listening on the device have been used to track people across websites.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps on This Device'**
+  String get browser_permissionLocalDevice;
+
+  /// Explanation under the 'Apps on This Device' site permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to apps running on this device.'**
+  String get browser_permissionLocalDeviceDescription;
+
+  /// Site permission: the site may connect to devices on the local network, such as a router, a printer or a media server.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices on Your Network'**
+  String get browser_permissionLocalNetwork;
+
+  /// Explanation under the 'Devices on Your Network' site permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to devices on your local network, such as a router or printer.'**
+  String get browser_permissionLocalNetworkDescription;
+
   /// Message when trying to drag a tab while the tab overview is filtered or searched.
   ///
   /// In en, this message translates to:

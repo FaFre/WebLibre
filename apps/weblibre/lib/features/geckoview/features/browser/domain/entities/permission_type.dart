@@ -29,7 +29,9 @@ enum PermissionType {
   notification(Icons.notifications),
   persistentStorage(Icons.storage),
   crossOriginStorage(Icons.cookie),
-  mediaKeySystem(Icons.key);
+  mediaKeySystem(Icons.key),
+  localDevice(Icons.apps),
+  localNetwork(Icons.lan);
 
   const PermissionType(this.icon);
   final IconData icon;
@@ -44,6 +46,8 @@ extension SitePermissionsGetter on SitePermissions? {
     PermissionType.persistentStorage => this?.persistentStorage,
     PermissionType.crossOriginStorage => this?.crossOriginStorageAccess,
     PermissionType.mediaKeySystem => this?.mediaKeySystemAccess,
+    PermissionType.localDevice => this?.localDeviceAccess,
+    PermissionType.localNetwork => this?.localNetworkAccess,
   };
 }
 
@@ -61,5 +65,7 @@ extension SitePermissionsUpdater on SitePermissionsWrapper {
       status,
     ),
     PermissionType.mediaKeySystem => copyWith.mediaKeySystemAccess(status),
+    PermissionType.localDevice => copyWith.localDeviceAccess(status),
+    PermissionType.localNetwork => copyWith.localNetworkAccess(status),
   };
 }

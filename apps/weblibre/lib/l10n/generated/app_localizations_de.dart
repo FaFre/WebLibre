@@ -4945,6 +4945,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Geschützte Inhalte abspielen (DRM)';
 
   @override
+  String get browser_permissionLocalDevice => 'Apps on This Device';
+
+  @override
+  String get browser_permissionLocalDeviceDescription =>
+      'Connect to apps running on this device.';
+
+  @override
+  String get browser_permissionLocalNetwork => 'Devices on Your Network';
+
+  @override
+  String get browser_permissionLocalNetworkDescription =>
+      'Connect to devices on your local network, such as a router or printer.';
+
+  @override
   String get browser_tabReorderBlockedMessage =>
       'Zum Anordnen der Tabs Filter oder Suche der Tab-Übersicht zurücksetzen';
 

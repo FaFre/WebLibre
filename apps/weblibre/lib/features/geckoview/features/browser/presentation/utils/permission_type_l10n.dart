@@ -36,6 +36,8 @@ extension PermissionTypeL10n on PermissionType {
       PermissionType.crossOriginStorage =>
         l10n.browser_permissionCrossOriginStorage,
       PermissionType.mediaKeySystem => l10n.browser_permissionMediaKeySystem,
+      PermissionType.localDevice => l10n.browser_permissionLocalDevice,
+      PermissionType.localNetwork => l10n.browser_permissionLocalNetwork,
     };
   }
 
@@ -43,6 +45,12 @@ extension PermissionTypeL10n on PermissionType {
     PermissionType.persistentStorage => AppLocalizations.of(
       context,
     ).browser_permissionPersistentStorageDescription,
+    PermissionType.localDevice => AppLocalizations.of(
+      context,
+    ).browser_permissionLocalDeviceDescription,
+    PermissionType.localNetwork => AppLocalizations.of(
+      context,
+    ).browser_permissionLocalNetworkDescription,
     _ => null,
   };
 }

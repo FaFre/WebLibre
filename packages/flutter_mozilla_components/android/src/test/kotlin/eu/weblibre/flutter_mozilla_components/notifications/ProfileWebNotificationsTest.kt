@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.icons.Icon
 import mozilla.components.browser.icons.IconRequest
+import mozilla.components.concept.engine.permission.SitePermissions
 import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.engine.webnotifications.WebNotification
 import mozilla.components.concept.engine.webnotifications.WebNotificationAction
@@ -56,15 +57,21 @@ class ProfileWebNotificationsTest {
     private val sitePermissions = mock(SitePermissionsStorage::class.java)
     private val icons = mock(BrowserIcons::class.java)
 
-    private val delegate = ProfileWebNotifications(
+    /** The (origin, context) pairs Gecko keeps a notification Allow for. */
+    private val contextGrants = mutableSetOf<Pair<String, String>>()
+
+    private fun delegateWith(storage: SitePermissionsStorage) = ProfileWebNotifications(
         context = application,
         profileId = PROFILE,
         browserIcons = icons,
         smallIcon = android.R.drawable.star_on,
-        sitePermissionsStorage = sitePermissions,
+        sitePermissionsStorage = storage,
+        contextAllowsNotifications = { origin, contextId -> (origin to contextId) in contextGrants },
         notificationsDelegate = NotificationsDelegate(notificationManager),
         coroutineContext = Executor { queued.addLast(it) }.asCoroutineDispatcher(),
     )
+
+    private val delegate = delegateWith(sitePermissions)
 
     @Before
     fun setUp() = GeckoPostings.resetForTest()
@@ -167,6 +174,60 @@ class ProfileWebNotificationsTest {
         assertEquals(emptyList<String>(), shownTitles())
         // Refused before any lookup: no stored or private grant changes it.
         verifyNoInteractions(sitePermissions)
+    }
+
+    /** A page's notification, from a normal tab or from the context named. */
+    private fun page(contextId: String?) = notification("first").copy(
+        sourceUrl = ORIGIN,
+        triggeredByWebExtension = false,
+        engineNotification = geckoNotification(contextId = contextId),
+    )
+
+    @Test
+    fun `a grant given in a container lets its page notify`() {
+        contextGrants += "$ORIGIN:443" to "container-work"
+
+        val shown = delegate.onShowNotification(page(contextId = "container-work"))
+        runQueued()
+
+        assertEquals(true, shown.answer())
+        assertEquals(listOf("first"), shownTitles())
+    }
+
+    @Test
+    fun `a normal tab's grant does not let a container's page notify`() {
+        // AC's storage, which holds the normal tabs' Allow for the site.
+        val normalTabsAllow = object : SitePermissionsStorage by sitePermissions {
+            override suspend fun findSitePermissionsBy(
+                origin: String,
+                includeTemporary: Boolean,
+                private: Boolean,
+            ) = SitePermissions(origin = origin, notification = SitePermissions.Status.ALLOWED, savedAt = 1L)
+        }
+        // Allowed in another container, not in this one.
+        contextGrants += "$ORIGIN:443" to "container-personal"
+
+        val shown = delegateWith(normalTabsAllow).onShowNotification(page(contextId = "container-work"))
+        runQueued()
+
+        assertEquals(false, shown.answer())
+        assertEquals(emptyList<String>(), shownTitles())
+    }
+
+    @Test
+    fun `a normal tab's page still goes by the normal tabs' grant`() {
+        val normalTabsAllow = object : SitePermissionsStorage by sitePermissions {
+            override suspend fun findSitePermissionsBy(
+                origin: String,
+                includeTemporary: Boolean,
+                private: Boolean,
+            ) = SitePermissions(origin = origin, notification = SitePermissions.Status.ALLOWED, savedAt = 1L)
+        }
+
+        val shown = delegateWith(normalTabsAllow).onShowNotification(page(contextId = null))
+        runQueued()
+
+        assertEquals(true, shown.answer())
     }
 
     // The icon is requested without the tab's context, so a container's site

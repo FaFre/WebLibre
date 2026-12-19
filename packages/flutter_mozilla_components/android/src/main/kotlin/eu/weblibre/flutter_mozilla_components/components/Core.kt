@@ -65,6 +65,7 @@ import eu.weblibre.flutter_mozilla_components.pigeons.GeckoStateEvents
 import eu.weblibre.flutter_mozilla_components.push.WebNotificationDrainCoordinator
 import eu.weblibre.flutter_mozilla_components.settings.applySettings
 import kotlinx.coroutines.FlowPreview
+import mozilla.components.browser.engine.gecko.await
 import mozilla.components.browser.engine.gecko.permission.GeckoSitePermissionsStorage
 import mozilla.components.browser.engine.gecko.util.EngineDownloadDelegate
 import eu.weblibre.flutter_mozilla_components.feature.pageicons.PageIconFeature
@@ -110,11 +111,13 @@ import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.support.base.worker.Frequency
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import mozilla.components.support.utils.DefaultDownloadFileUtils
 import java.util.concurrent.TimeUnit
 
@@ -589,6 +592,15 @@ class Core(
                 browserIcons = appBrowserIcons(context, TabContextClient(client) { TabContext.NORMAL }),
                 smallIcon = R.drawable.ic_launcher_foreground,
                 sitePermissionsStorage = geckoSitePermissionsStorage,
+                contextAllowsNotifications = { origin, contextId ->
+                    withContext(Dispatchers.Main) {
+                        EngineProvider.getOrCreateRuntime(context).storageController
+                            .getPermissions(origin, contextId, false).await()
+                    }.orEmpty().any {
+                        it.permission == PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION &&
+                            it.value == PermissionDelegate.ContentPermission.VALUE_ALLOW
+                    }
+                },
                 notificationsDelegate = components.notificationsDelegate,
             )
             engine.registerWebNotificationDelegate(webNotificationDrainCoordinator)

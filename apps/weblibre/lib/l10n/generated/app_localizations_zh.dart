@@ -4480,6 +4480,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_permissionMediaKeySystem => '播放受保护的内容（DRM）';
 
   @override
+  String get browser_permissionLocalDevice => 'Apps on This Device';
+
+  @override
+  String get browser_permissionLocalDeviceDescription =>
+      'Connect to apps running on this device.';
+
+  @override
+  String get browser_permissionLocalNetwork => 'Devices on Your Network';
+
+  @override
+  String get browser_permissionLocalNetworkDescription =>
+      'Connect to devices on your local network, such as a router or printer.';
+
+  @override
   String get browser_tabReorderBlockedMessage => '请清除标签页视图的筛选或搜索后再调整顺序';
 
   @override

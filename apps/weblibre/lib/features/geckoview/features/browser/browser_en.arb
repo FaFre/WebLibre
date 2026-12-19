@@ -1644,6 +1644,22 @@
   "@browser_permissionMediaKeySystem": {
     "description": "Site permission: the site may play copy-protected video or music. DRM stays as the technical term."
   },
+  "browser_permissionLocalDevice": "Apps on This Device",
+  "@browser_permissionLocalDevice": {
+    "description": "Site permission: the site may connect to apps running on this device (localhost). Apps listening on the device have been used to track people across websites."
+  },
+  "browser_permissionLocalDeviceDescription": "Connect to apps running on this device.",
+  "@browser_permissionLocalDeviceDescription": {
+    "description": "Explanation under the 'Apps on This Device' site permission."
+  },
+  "browser_permissionLocalNetwork": "Devices on Your Network",
+  "@browser_permissionLocalNetwork": {
+    "description": "Site permission: the site may connect to devices on the local network, such as a router, a printer or a media server."
+  },
+  "browser_permissionLocalNetworkDescription": "Connect to devices on your local network, such as a router or printer.",
+  "@browser_permissionLocalNetworkDescription": {
+    "description": "Explanation under the 'Devices on Your Network' site permission."
+  },
 
   "browser_tabReorderBlockedMessage": "Clear the tab view filter or search to reorder tabs",
   "@browser_tabReorderBlockedMessage": {

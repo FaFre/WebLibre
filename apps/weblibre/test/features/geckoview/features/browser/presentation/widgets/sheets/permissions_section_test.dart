@@ -18,7 +18,54 @@ class _SitePermissionsRepository extends SitePermissionsRepository {
   );
 }
 
+class _LocalNetworkAnswersRepository extends SitePermissionsRepository {
+  @override
+  Future<SitePermissions?> build({
+    required String origin,
+    required bool isPrivate,
+  }) async => SitePermissions(
+    origin: origin,
+    savedAt: 0,
+    localDeviceAccess: SitePermissionStatus.allowed,
+    localNetworkAccess: SitePermissionStatus.blocked,
+  );
+}
+
 void main() {
+  // A remembered answer to a local network prompt could not be seen or
+  // revoked on its own.
+  testWidgets('shows remembered local network and device answers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sitePermissionsRepositoryProvider(
+            origin: 'https://example.com',
+            isPrivate: false,
+          ).overrideWith(_LocalNetworkAnswersRepository.new),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: PermissionsSection(
+                origin: 'https://example.com',
+                isPrivate: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Apps on This Device'), findsOneWidget);
+    expect(find.text('Devices on Your Network'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'explains saved site data protection and updates with the locale',
     (tester) async {
