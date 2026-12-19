@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import eu.weblibre.flutter_mozilla_components.components.PlacesMaintenance
 import eu.weblibre.flutter_mozilla_components.components.StaleUploads
 import eu.weblibre.flutter_mozilla_components.components.readSessionFile
 import eu.weblibre.flutter_mozilla_components.components.sessionToRestore
@@ -770,6 +771,12 @@ object GlobalComponents {
 
             try {
                 GlobalPlacesDependencyProvider.initialize(newComponents.core.historyStorage)
+                PlacesMaintenance.schedule(
+                    applicationContext,
+                    newComponents.core.historyStorage,
+                    newComponents.core.applicationScope,
+                    isCurrent = { _components === newComponents },
+                )
 
                 newComponents.core.historyMetadataService.cleanup(
                     System.currentTimeMillis() - HISTORY_METADATA_MAX_AGE_IN_MS,

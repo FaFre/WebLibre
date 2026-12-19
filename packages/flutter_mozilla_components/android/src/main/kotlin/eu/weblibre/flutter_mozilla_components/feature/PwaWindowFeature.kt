@@ -40,6 +40,11 @@ class PwaWindowFeature(
                 .collect { state ->
                     val windowRequest = state.content.windowRequest
                     if (windowRequest?.type == WindowRequest.Type.OPEN) {
+                        // The page loads in this window instead (997c82681), so
+                        // nothing shows the window Gecko opened for it, which
+                        // would load the page a second time, out of sight, and
+                        // keep it running (D1-a).
+                        windowRequest.prepare().close()
                         if (windowRequest.url.isNotBlank()) {
                             loadUrlUseCase(
                                 windowRequest.url,

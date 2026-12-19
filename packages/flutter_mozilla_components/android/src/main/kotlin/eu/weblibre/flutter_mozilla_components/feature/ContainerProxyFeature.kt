@@ -274,6 +274,29 @@ object ContainerProxyFeature {
     @VisibleForTesting
     internal var currentProfileKey: () -> String? = { RoutingSnapshotStore.currentKey() }
 
+    /**
+     * Where Gecko learns which contexts route through a proxy, for WebRTC
+     * ([WebRtcContextRoutes]). Replaceable so tests can see what is written and
+     * when, without Gecko.
+     */
+    @VisibleForTesting
+    internal var writeWebRtcRoutes: (Map<String, String>) -> Unit = WebRtcContextRoutes::write
+
+    /**
+     * Gives Gecko [snapshot]'s WebRTC routes before the extension gets
+     * [snapshot]. Both go through GeckoView's event dispatcher, in the order
+     * they are sent, so no page the snapshot lets load can make a peer
+     * connection that Gecko still judges by older routing.
+     *
+     * Main thread, as both callers are: Dart's push and the seed installed
+     * while components are built. A replay resends the routing these already
+     * wrote.
+     */
+    @MainThread
+    private fun publishWebRtcRoutes(snapshot: JSONObject) {
+        writeWebRtcRoutes(WebRtcContextRoutes.prefsFor(snapshot))
+    }
+
     fun acknowledgedSnapshotGeneration(): Long? = acknowledged?.generation
 
     /**
@@ -576,6 +599,9 @@ object ContainerProxyFeature {
         seedSnapshot = seed?.let {
             if (canReopenAssignedSites) it else withoutSiteAssignments(it)
         }
+        // Before the extension can route by it: where nothing pushes, the seed
+        // is the routing pages load by.
+        seedSnapshot?.let(::publishWebRtcRoutes)
     }
 
     /**
@@ -858,6 +884,7 @@ object ContainerProxyFeature {
         callback: ResultConsumer<JSONObject>,
     ) {
         val message = snapshotMessage(snapshot)
+        publishWebRtcRoutes(snapshot)
 
         runBlocking {
             withContext(Dispatchers.Default) {

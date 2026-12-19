@@ -38,6 +38,7 @@ class AppHalfBootstrapTest {
     private lateinit var originalProfileKey: () -> String?
     private lateinit var originalBootstrapClock: () -> Long
     private lateinit var originalStageProbe: () -> BootstrapStage
+    private lateinit var originalWebRtcRoutes: (Map<String, String>) -> Unit
     private var originalPollIntervalMs = 0L
 
     /** Read from the waiting coroutine on [Dispatchers.Default], written here. */
@@ -49,6 +50,7 @@ class AppHalfBootstrapTest {
         originalSend = ContainerProxyFeature.sendToExtension
         originalPersist = ContainerProxyFeature.persistSeed
         originalProfileKey = ContainerProxyFeature.currentProfileKey
+        originalWebRtcRoutes = ContainerProxyFeature.writeWebRtcRoutes
         originalBootstrapClock = AppHalfBootstrap.clock
         originalStageProbe = AppHalfBootstrap.stageProbe
         originalPollIntervalMs = AppHalfBootstrap.pollIntervalMs
@@ -64,6 +66,8 @@ class AppHalfBootstrapTest {
             synchronized(persisted) { persisted.add(snapshot to key) }
         }
         ContainerProxyFeature.currentProfileKey = { "profile-a" }
+        // Gecko is not there to take them.
+        ContainerProxyFeature.writeWebRtcRoutes = {}
 
         RoutingDemands.clear()
         RoutingDemands.clock = { now }
@@ -79,6 +83,7 @@ class AppHalfBootstrapTest {
         ContainerProxyFeature.sendToExtension = originalSend
         ContainerProxyFeature.persistSeed = originalPersist
         ContainerProxyFeature.currentProfileKey = originalProfileKey
+        ContainerProxyFeature.writeWebRtcRoutes = originalWebRtcRoutes
 
         RoutingDemands.clear()
         RoutingDemands.clock = { 0L }

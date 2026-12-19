@@ -26,6 +26,10 @@ class ContainerProxyFeatureTest {
     private lateinit var originalSend: (JSONObject) -> Unit
     private lateinit var originalPersist: (JSONObject, String) -> Unit
     private lateinit var originalProfileKey: () -> String?
+    private lateinit var originalWebRtcRoutes: (Map<String, String>) -> Unit
+
+    /** What reached Gecko and the extension, in order: "routes <proxied>" or "message". */
+    private val events = mutableListOf<String>()
 
     /** Stands in for the profile the snapshot store is bound to. */
     @Volatile
@@ -36,17 +40,23 @@ class ContainerProxyFeatureTest {
         originalSend = ContainerProxyFeature.sendToExtension
         originalPersist = ContainerProxyFeature.persistSeed
         originalProfileKey = ContainerProxyFeature.currentProfileKey
+        originalWebRtcRoutes = ContainerProxyFeature.writeWebRtcRoutes
         sentMessages.clear()
         persisted.clear()
+        events.clear()
         profileKey = "profile-a"
 
         ContainerProxyFeature.sendToExtension = { message ->
             synchronized(sentMessages) { sentMessages.add(message) }
+            synchronized(events) { events.add("message") }
         }
         ContainerProxyFeature.persistSeed = { snapshot, key ->
             synchronized(persisted) { persisted.add(snapshot to key) }
         }
         ContainerProxyFeature.currentProfileKey = { profileKey }
+        ContainerProxyFeature.writeWebRtcRoutes = { prefs ->
+            synchronized(events) { events.add("routes ${prefs[WebRtcContextRoutes.PROXIED]}") }
+        }
     }
 
     @AfterTest
@@ -55,6 +65,41 @@ class ContainerProxyFeatureTest {
         ContainerProxyFeature.sendToExtension = originalSend
         ContainerProxyFeature.persistSeed = originalPersist
         ContainerProxyFeature.currentProfileKey = originalProfileKey
+        ContainerProxyFeature.writeWebRtcRoutes = originalWebRtcRoutes
+    }
+
+    /**
+     * Gecko keeps a peer connection to the proxy by the contexts it was told
+     * route through one. A page the new routing lets load must not find Gecko
+     * still on the old list, so the list goes first.
+     */
+    @Test
+    fun aPushTellsGeckoItsProxiedContextsBeforeTheExtensionRoutesByIt() {
+        ContainerProxyFeature.applySnapshot(routedSnapshot(1), 1L, noopConsumer())
+        awaitMessages(1)
+
+        assertEquals(
+            listOf("routes ${WebRtcContextRoutes.keyOf("work")}", "message"),
+            synchronized(events) { events.toList() },
+        )
+    }
+
+    /**
+     * Where nothing pushes, pages load by the seed: Gecko has to know its
+     * proxied contexts from it.
+     */
+    @Test
+    fun anInstalledSeedTellsGeckoItsProxiedContexts() {
+        ContainerProxyFeature.installPersistedRouting(
+            seed(),
+            profileChanged = false,
+            expectsAppPush = false,
+        )
+
+        assertEquals(
+            listOf("routes ${WebRtcContextRoutes.keyOf("work")}"),
+            synchronized(events) { events.toList() },
+        )
     }
 
     /**
