@@ -308,29 +308,6 @@ List<SettingsSectionDefinition> privacySecuritySettingsSections(
       ],
     ),
     SettingsSectionDefinition(
-      title: l10n.settings_privacySectionSafeBrowsingTitle,
-      entries: [
-        SettingsEntryDefinition(
-          title: l10n.settings_safeBrowsingMalwareTitle,
-          feature: FeatureId.privacySafeBrowsingSwitches,
-          subtitle: l10n.settings_indexSafeBrowsingMalwareSubtitle,
-          keywords: settingsKeywords(l10n.settings_safeBrowsingMalwareKeywords),
-          hiddenSettings: const [HiddenSetting.safeBrowsingMalware],
-          child: const _SafeBrowsingMalwareTile(),
-        ),
-        SettingsEntryDefinition(
-          title: l10n.settings_safeBrowsingPhishingTitle,
-          feature: FeatureId.privacySafeBrowsingSwitches,
-          subtitle: l10n.settings_indexSafeBrowsingPhishingSubtitle,
-          keywords: settingsKeywords(
-            l10n.settings_safeBrowsingPhishingKeywords,
-          ),
-          hiddenSettings: const [HiddenSetting.safeBrowsingPhishing],
-          child: const _SafeBrowsingPhishingTile(),
-        ),
-      ],
-    ),
-    SettingsSectionDefinition(
       title: l10n.settings_privacySectionAdvancedSecurityTitle,
       entries: [
         SettingsEntryDefinition(
@@ -1383,60 +1360,6 @@ class _FissionEnabledTile extends HookConsumerWidget {
         if (context.mounted) {
           await _showRestartDialog(context, ref);
         }
-      },
-    );
-  }
-}
-
-class _SafeBrowsingMalwareTile extends HookConsumerWidget {
-  const _SafeBrowsingMalwareTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final safeBrowsingMalwareEnabled = ref.watch(
-      storedEngineSettingsProvider.select((s) => s.safeBrowsingMalwareEnabled),
-    );
-    final l10n = AppLocalizations.of(context);
-
-    return SwitchListTile.adaptive(
-      title: Text(l10n.settings_safeBrowsingMalwareTitle),
-      subtitle: Text(l10n.settings_safeBrowsingMalwareSubtitle),
-      secondary: const Icon(Icons.bug_report_outlined),
-      value: safeBrowsingMalwareEnabled,
-      onChanged: (value) async {
-        await ref
-            .read(saveEngineSettingsControllerProvider.notifier)
-            .save(
-              (currentSettings) =>
-                  currentSettings.copyWith.safeBrowsingMalwareEnabled(value),
-            );
-      },
-    );
-  }
-}
-
-class _SafeBrowsingPhishingTile extends HookConsumerWidget {
-  const _SafeBrowsingPhishingTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final safeBrowsingPhishingEnabled = ref.watch(
-      storedEngineSettingsProvider.select((s) => s.safeBrowsingPhishingEnabled),
-    );
-    final l10n = AppLocalizations.of(context);
-
-    return SwitchListTile.adaptive(
-      title: Text(l10n.settings_safeBrowsingPhishingTitle),
-      subtitle: Text(l10n.settings_safeBrowsingPhishingSubtitle),
-      secondary: const Icon(Icons.gpp_maybe_outlined),
-      value: safeBrowsingPhishingEnabled,
-      onChanged: (value) async {
-        await ref
-            .read(saveEngineSettingsControllerProvider.notifier)
-            .save(
-              (currentSettings) =>
-                  currentSettings.copyWith.safeBrowsingPhishingEnabled(value),
-            );
       },
     );
   }

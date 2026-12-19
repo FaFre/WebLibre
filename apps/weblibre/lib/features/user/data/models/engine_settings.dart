@@ -230,6 +230,9 @@ class EngineSettings extends GeckoEngineSettings with FastEquatable {
 
   final bool enablePdfJs;
 
+  /// No settings row for this and [safeBrowsingPhishingEnabled]: the engine is
+  /// built without a Google key, so it never gets the lists they would turn
+  /// off. Kept, with their strings, for when it does.
   final bool safeBrowsingMalwareEnabled;
 
   final bool safeBrowsingPhishingEnabled;

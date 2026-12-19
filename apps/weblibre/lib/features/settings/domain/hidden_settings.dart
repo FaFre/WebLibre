@@ -247,8 +247,6 @@ enum HiddenSetting {
     FeatureId.privacyTrackingProtectionLevel,
     _trackingProtection,
   ),
-  safeBrowsingMalware(FeatureId.privacySafeBrowsingSwitches, _sbMalware),
-  safeBrowsingPhishing(FeatureId.privacySafeBrowsingSwitches, _sbPhishing),
   browserLanguages(FeatureId.privacyBrowserLanguages, _locales),
   localNetworkProtection(
     FeatureId.privacyLocalNetworkBlockingSwitch,
@@ -330,8 +328,6 @@ Object? _bounceTracking(SettingsSnapshot s) =>
     s.engine.bounceTrackingProtectionMode;
 Object? _trackingProtection(SettingsSnapshot s) =>
     s.engine.trackingProtectionPolicy;
-Object? _sbMalware(SettingsSnapshot s) => s.engine.safeBrowsingMalwareEnabled;
-Object? _sbPhishing(SettingsSnapshot s) => s.engine.safeBrowsingPhishingEnabled;
 Object? _locales(SettingsSnapshot s) => s.engine.locales;
 Object? _lnaEnabled(SettingsSnapshot s) => s.engine.lnaEnabled;
 Object? _lnaBlock(SettingsSnapshot s) => s.engine.lnaBlocking;

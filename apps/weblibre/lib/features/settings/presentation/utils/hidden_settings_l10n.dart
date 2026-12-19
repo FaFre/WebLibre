@@ -37,10 +37,6 @@ extension HiddenSettingL10n on HiddenSetting {
         l10n.settings_bounceTrackingProtectionTitle,
       HiddenSetting.trackingProtection =>
         l10n.settings_enhancedTrackingProtectionTitle,
-      HiddenSetting.safeBrowsingMalware =>
-        l10n.settings_safeBrowsingMalwareTitle,
-      HiddenSetting.safeBrowsingPhishing =>
-        l10n.settings_safeBrowsingPhishingTitle,
       HiddenSetting.browserLanguages => l10n.settings_browserLanguagesTitle,
       HiddenSetting.localNetworkProtection => l10n.settings_lnaEnabledTitle,
       HiddenSetting.localNetworkBlocking => l10n.settings_lnaBlockingTitle,
