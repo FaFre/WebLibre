@@ -11,6 +11,7 @@ class _SitePermissionsRepository extends SitePermissionsRepository {
   Future<SitePermissions?> build({
     required String origin,
     required bool isPrivate,
+    required String? contextId,
   }) async => SitePermissions(
     origin: origin,
     savedAt: 0,
@@ -23,6 +24,7 @@ class _LocalNetworkAnswersRepository extends SitePermissionsRepository {
   Future<SitePermissions?> build({
     required String origin,
     required bool isPrivate,
+    required String? contextId,
   }) async => SitePermissions(
     origin: origin,
     savedAt: 0,
@@ -31,7 +33,59 @@ class _LocalNetworkAnswersRepository extends SitePermissionsRepository {
   );
 }
 
+/// What the native side returns for a container: only the decisions it holds,
+/// here a location answer and no autoplay decision.
+class _ContainerRepository extends SitePermissionsRepository {
+  @override
+  Future<SitePermissions?> build({
+    required String origin,
+    required bool isPrivate,
+    required String? contextId,
+  }) async => SitePermissions(
+    origin: origin,
+    savedAt: 0,
+    location: SitePermissionStatus.allowed,
+  );
+}
+
 void main() {
+  // A container can only change decisions it holds: Gecko offers no way to
+  // create one there, so the sheet must not offer the others.
+  testWidgets('in a container offers only the decisions it holds', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sitePermissionsRepositoryProvider(
+            origin: 'https://example.com',
+            isPrivate: false,
+            contextId: 'container-work',
+          ).overrideWith(_ContainerRepository.new),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PermissionsSection(
+                origin: 'https://example.com',
+                isPrivate: false,
+                contextId: 'container-work',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Location'), findsOneWidget);
+    expect(find.text('Show all'), findsNothing);
+    expect(find.text('Autoplay'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   // A remembered answer to a local network prompt could not be seen or
   // revoked on its own.
   testWidgets('shows remembered local network and device answers', (
@@ -43,16 +97,18 @@ void main() {
           sitePermissionsRepositoryProvider(
             origin: 'https://example.com',
             isPrivate: false,
+            contextId: null,
           ).overrideWith(_LocalNetworkAnswersRepository.new),
         ],
-        child: MaterialApp(
+        child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(
+          home: Scaffold(
             body: SingleChildScrollView(
               child: PermissionsSection(
                 origin: 'https://example.com',
                 isPrivate: false,
+                contextId: null,
               ),
             ),
           ),
@@ -78,6 +134,7 @@ void main() {
             sitePermissionsRepositoryProvider(
               origin: 'https://example.com',
               isPrivate: false,
+              contextId: null,
             ).overrideWith(_SitePermissionsRepository.new),
           ],
           child: ValueListenableBuilder<Locale>(
@@ -91,6 +148,7 @@ void main() {
                   child: PermissionsSection(
                     origin: 'https://example.com',
                     isPrivate: false,
+                    contextId: null,
                   ),
                 ),
               ),

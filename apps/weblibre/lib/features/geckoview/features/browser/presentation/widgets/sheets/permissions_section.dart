@@ -33,22 +33,32 @@ class PermissionsSection extends HookConsumerWidget {
   final String origin;
   final bool isPrivate;
 
+  /// The tab's session context (a container's or an isolated tab's), whose
+  /// own decisions the section shows; null for a normal tab.
+  final String? contextId;
+
   const PermissionsSection({
     required this.origin,
     required this.isPrivate,
+    required this.contextId,
     super.key,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final permissionsAsync = ref.watch(
-      sitePermissionsRepositoryProvider(origin: origin, isPrivate: isPrivate),
+      sitePermissionsRepositoryProvider(
+        origin: origin,
+        isPrivate: isPrivate,
+        contextId: contextId,
+      ),
     );
 
     return permissionsAsync.when(
       data: (permissions) => _PermissionsList(
         origin: origin,
         isPrivate: isPrivate,
+        contextId: contextId,
         permissions: permissions,
       ),
       loading: () => const Padding(
@@ -70,11 +80,13 @@ class PermissionsSection extends HookConsumerWidget {
 class _PermissionsList extends HookConsumerWidget {
   final String origin;
   final bool isPrivate;
+  final String? contextId;
   final SitePermissions? permissions;
 
   const _PermissionsList({
     required this.origin,
     required this.isPrivate,
+    required this.contextId,
     required this.permissions,
   });
 
@@ -90,6 +102,7 @@ class _PermissionsList extends HookConsumerWidget {
             sitePermissionsRepositoryProvider(
               origin: origin,
               isPrivate: isPrivate,
+              contextId: contextId,
             ).notifier,
           )
           .updatePermission(updater);
@@ -125,8 +138,20 @@ class _PermissionsList extends HookConsumerWidget {
       [allPermissions],
     );
 
-    final permissionsToShow = showAll.value ? allPermissions : setPermissions;
-    final hiddenCount = allPermissions.length - setPermissions.length;
+    // In a context only the decisions it holds can be changed (Gecko offers
+    // no way to create one there), so "Show all" and an autoplay control
+    // without both of the context's autoplay decisions are not offered.
+    final inContext = contextId != null;
+    final permissionsToShow = showAll.value && !inContext
+        ? allPermissions
+        : setPermissions;
+    final hiddenCount = inContext
+        ? 0
+        : allPermissions.length - setPermissions.length;
+    final showAutoplay =
+        !inContext ||
+        (permissions?.autoplayAudible != null &&
+            permissions?.autoplayInaudible != null);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,16 +201,17 @@ class _PermissionsList extends HookConsumerWidget {
             ),
           ),
         const SizedBox(height: 8.0),
-        _AutoplayTile(
-          audibleStatus: permissions?.autoplayAudible,
-          inaudibleStatus: permissions?.autoplayInaudible,
-          onChanged: (audible, inaudible) => updatePermission(
-            (p) => p.copyWith(
-              autoplayAudible: audible,
-              autoplayInaudible: inaudible,
+        if (showAutoplay)
+          _AutoplayTile(
+            audibleStatus: permissions?.autoplayAudible,
+            inaudibleStatus: permissions?.autoplayInaudible,
+            onChanged: (audible, inaudible) => updatePermission(
+              (p) => p.copyWith(
+                autoplayAudible: audible,
+                autoplayInaudible: inaudible,
+              ),
             ),
           ),
-        ),
       ],
     );
   }

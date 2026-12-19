@@ -33,7 +33,10 @@ import eu.weblibre.flutter_mozilla_components.databinding.FragmentBrowserBinding
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
 import eu.weblibre.flutter_mozilla_components.ext.getPreferenceKey
 import eu.weblibre.flutter_mozilla_components.ext.toPigeonDownloadState
+import eu.weblibre.flutter_mozilla_components.feature.AUTOPLAY_AUDIBLE_RULE
+import eu.weblibre.flutter_mozilla_components.feature.AUTOPLAY_INAUDIBLE_RULE
 import eu.weblibre.flutter_mozilla_components.feature.AppLifecycleFeature
+import eu.weblibre.flutter_mozilla_components.feature.mayRemember
 import eu.weblibre.flutter_mozilla_components.feature.BrowserHandlingScrollFeature
 import eu.weblibre.flutter_mozilla_components.feature.DownloadAppChooser
 import eu.weblibre.flutter_mozilla_components.feature.GestureAwareSwipeRefreshFeature
@@ -77,7 +80,6 @@ import mozilla.components.feature.session.PictureInPictureFeature
 import mozilla.components.feature.session.SessionFeature
 import mozilla.components.feature.sitepermissions.SitePermissionsFeature
 import mozilla.components.feature.sitepermissions.SitePermissionsRules
-import mozilla.components.feature.sitepermissions.SitePermissionsRules.AutoplayAction
 import mozilla.components.feature.tabs.WindowFeature
 import mozilla.components.feature.webauthn.WebAuthnFeature
 import mozilla.components.lib.state.ext.flowScoped
@@ -586,25 +588,26 @@ abstract class BaseBrowserFragment :
                 view = view,
             )
 
+            val sitePermissionsRules = SitePermissionsRules(
+                autoplayAudible = AUTOPLAY_AUDIBLE_RULE,
+                autoplayInaudible = AUTOPLAY_INAUDIBLE_RULE,
+                camera = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                location = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                notification = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                microphone = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                persistentStorage = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                mediaKeySystemAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                crossOriginStorageAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                localDeviceAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
+                localNetworkAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
+            )
             sitePermissionsFeature.set(
                 feature = SitePermissionsFeature(
                     context = profileContext,
                     sessionId = sessionId,
-                    storage = components.core.geckoSitePermissionsStorage,
+                    storage = components.core.promptSitePermissionsStorage(),
                     fragmentManager = parentFragmentManager,
-                    sitePermissionsRules = SitePermissionsRules(
-                        autoplayAudible = AutoplayAction.BLOCKED,
-                        autoplayInaudible = AutoplayAction.BLOCKED,
-                        camera = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        location = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        notification = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        microphone = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        persistentStorage = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        mediaKeySystemAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        crossOriginStorageAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        localDeviceAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                        localNetworkAccess = SitePermissionsRules.Action.ASK_TO_ALLOW,
-                    ),
+                    sitePermissionsRules = sitePermissionsRules,
                     onNeedToRequestPermissions = { permissions ->
                         requestSitePermissionsLauncher.launch(permissions)
                     },
@@ -616,6 +619,10 @@ abstract class BaseBrowserFragment :
                     store = components.core.store,
                     // As Fenix does: storing a decision outlives the fragment.
                     coroutineScope = components.core.applicationScope,
+                    // A container or isolated tab asks with its own decisions,
+                    // and does not store camera or microphone ones.
+                    storageFor = { tab -> components.core.promptSitePermissionsStorageFor(tab, sitePermissionsRules) },
+                    canRemember = ::mayRemember,
                 ),
                 owner = this,
                 view = view,

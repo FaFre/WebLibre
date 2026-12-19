@@ -45,6 +45,11 @@ import eu.weblibre.flutter_mozilla_components.middleware.SplitSurvivorMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.TabCloseGuardMiddleware
 import eu.weblibre.flutter_mozilla_components.middleware.TabUploadsMiddleware
 import eu.weblibre.flutter_mozilla_components.feature.uploadreview.UploadReviewCoordinator
+import eu.weblibre.flutter_mozilla_components.feature.ContextPermissions
+import eu.weblibre.flutter_mozilla_components.feature.ContextSitePermissionsStorage
+import eu.weblibre.flutter_mozilla_components.feature.ContextTemporaryPermissions
+import eu.weblibre.flutter_mozilla_components.feature.GeckoContextPermissions
+import eu.weblibre.flutter_mozilla_components.feature.TemporaryResettingSitePermissionsStorage
 import eu.weblibre.flutter_mozilla_components.middleware.WebExtensionActiveTabMiddleware
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
 import eu.weblibre.flutter_mozilla_components.lifecycle.ContainerFreeze
@@ -75,6 +80,7 @@ import mozilla.components.browser.state.engine.EngineMiddleware
 import mozilla.components.browser.state.engine.middleware.SessionPrioritizationMiddleware
 import mozilla.components.browser.state.engine.middleware.TranslationsMiddleware
 import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.storage.sync.PlacesBookmarksStorage
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
@@ -107,6 +113,8 @@ import mozilla.components.feature.session.HistoryDelegate
 import mozilla.components.feature.session.middleware.LastAccessMiddleware
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.feature.sitepermissions.OnDiskSitePermissionsStorage
+import mozilla.components.feature.sitepermissions.SitePermissionsRules
+import mozilla.components.concept.engine.permission.SitePermissionsStorage
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.support.base.worker.Frequency
@@ -244,6 +252,38 @@ class Core(
             OnDiskSitePermissionsStorage(context, coroutineScope = applicationScope),
         )
     }
+
+    /** A session context's site permissions, which Gecko keeps per context (see ContextSitePermissions.kt). */
+    internal val contextPermissions: ContextPermissions by lazy {
+        // The runtime in use, not asked for anew: once a restart is on its way,
+        // EngineProvider hands out none, and the last reset comes after that.
+        GeckoContextPermissions { runtime }
+    }
+
+    internal val contextTemporaryPermissions by lazy { ContextTemporaryPermissions(contextPermissions, applicationScope) }
+
+    private val promptSitePermissionsStorage by lazy {
+        TemporaryResettingSitePermissionsStorage(geckoSitePermissionsStorage, contextTemporaryPermissions)
+    }
+
+    /** The prompt feature's storage. */
+    fun promptSitePermissionsStorage(): SitePermissionsStorage = promptSitePermissionsStorage
+
+    /**
+     * The storage for [tab]'s site permission requests: a container's or an
+     * isolated tab's own decisions, AC's for a normal tab.
+     */
+    fun promptSitePermissionsStorageFor(tab: SessionState, rules: SitePermissionsRules): SitePermissionsStorage =
+        tab.contextId?.let { contextId ->
+            ContextSitePermissionsStorage(
+                contextId = contextId,
+                private = tab.content.private,
+                permissions = contextPermissions,
+                temporaries = contextTemporaryPermissions,
+                autoplayAudible = rules.autoplayAudible.toAutoplayStatus(),
+                autoplayInaudible = rules.autoplayInaudible.toAutoplayStatus(),
+            )
+        } ?: promptSitePermissionsStorage
 
     // Addons
     val addonManager: AddonManager by lazy {

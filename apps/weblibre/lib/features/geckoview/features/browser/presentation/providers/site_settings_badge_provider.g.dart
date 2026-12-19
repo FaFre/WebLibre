@@ -53,4 +53,4 @@ final class ShowSiteSettingsBadgeProvider
 }
 
 String _$showSiteSettingsBadgeHash() =>
-    r'6345920e4391786e47a89964c7ffa75818732584';
+    r'6dc8503c41296ff3e9abdce284210c06cafc42fc';

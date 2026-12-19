@@ -8163,6 +8163,8 @@ class SitePermissions {
     this.localNetworkAccess,
     this.autoplayAudible,
     this.autoplayInaudible,
+    this.autoplayAudibleDefault,
+    this.autoplayInaudibleDefault,
     required this.savedAt,
   });
 
@@ -8190,6 +8192,13 @@ class SitePermissions {
 
   AutoplayStatus? autoplayInaudible;
 
+  /// What autoplay without a decision gets in a session context, for telling a
+  /// changed setting from an unchanged one: Gecko also keeps WebLibre's own
+  /// answer there. Set only for a context, and never written back.
+  AutoplayStatus? autoplayAudibleDefault;
+
+  AutoplayStatus? autoplayInaudibleDefault;
+
   int savedAt;
 
   List<Object?> _toList() {
@@ -8206,6 +8215,8 @@ class SitePermissions {
       localNetworkAccess,
       autoplayAudible,
       autoplayInaudible,
+      autoplayAudibleDefault,
+      autoplayInaudibleDefault,
       savedAt,
     ];
   }
@@ -8229,7 +8240,9 @@ class SitePermissions {
       localNetworkAccess: result[9] as SitePermissionStatus?,
       autoplayAudible: result[10] as AutoplayStatus?,
       autoplayInaudible: result[11] as AutoplayStatus?,
-      savedAt: result[12]! as int,
+      autoplayAudibleDefault: result[12] as AutoplayStatus?,
+      autoplayInaudibleDefault: result[13] as AutoplayStatus?,
+      savedAt: result[14]! as int,
     );
   }
 
@@ -8254,6 +8267,8 @@ class SitePermissions {
         _deepEquals(localNetworkAccess, other.localNetworkAccess) &&
         _deepEquals(autoplayAudible, other.autoplayAudible) &&
         _deepEquals(autoplayInaudible, other.autoplayInaudible) &&
+        _deepEquals(autoplayAudibleDefault, other.autoplayAudibleDefault) &&
+        _deepEquals(autoplayInaudibleDefault, other.autoplayInaudibleDefault) &&
         _deepEquals(savedAt, other.savedAt);
   }
 
@@ -8263,7 +8278,7 @@ class SitePermissions {
 
   @override
   String toString() {
-    return 'SitePermissions(origin: $origin, camera: $camera, microphone: $microphone, location: $location, notification: $notification, persistentStorage: $persistentStorage, crossOriginStorageAccess: $crossOriginStorageAccess, mediaKeySystemAccess: $mediaKeySystemAccess, localDeviceAccess: $localDeviceAccess, localNetworkAccess: $localNetworkAccess, autoplayAudible: $autoplayAudible, autoplayInaudible: $autoplayInaudible, savedAt: $savedAt)';
+    return 'SitePermissions(origin: $origin, camera: $camera, microphone: $microphone, location: $location, notification: $notification, persistentStorage: $persistentStorage, crossOriginStorageAccess: $crossOriginStorageAccess, mediaKeySystemAccess: $mediaKeySystemAccess, localDeviceAccess: $localDeviceAccess, localNetworkAccess: $localNetworkAccess, autoplayAudible: $autoplayAudible, autoplayInaudible: $autoplayInaudible, autoplayAudibleDefault: $autoplayAudibleDefault, autoplayInaudibleDefault: $autoplayInaudibleDefault, savedAt: $savedAt)';
   }
 }
 
@@ -11883,6 +11898,9 @@ class GeckoBrowserApi {
     );
   }
 
+  /// Completes once the engine is shut down; waits briefly before that for
+  /// Gecko to take back a container's site permissions given without
+  /// "Remember".
   Future<void> shutdown() async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.shutdown$pigeonVar_messageChannelSuffix';
@@ -18791,10 +18809,16 @@ class GeckoSitePermissionsApi {
 
   final String pigeonVar_messageChannelSuffix;
 
-  /// Get permissions for origin (single source of truth from GeckoView)
+  /// Get permissions for origin (single source of truth from GeckoView).
+  ///
+  /// With a [contextId] (a container's or an isolated tab's session context),
+  /// only that context's decisions Gecko holds and the sheet can change:
+  /// no camera or microphone, no storage access, no answer given without
+  /// "Remember".
   Future<SitePermissions?> getSitePermissions(
     String origin,
     bool private,
+    String? contextId,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoSitePermissionsApi.getSitePermissions$pigeonVar_messageChannelSuffix';
@@ -18804,7 +18828,7 @@ class GeckoSitePermissionsApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[origin, private],
+      <Object?>[origin, private, contextId],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -18815,10 +18839,12 @@ class GeckoSitePermissionsApi {
     return pigeonVar_replyValue as SitePermissions?;
   }
 
-  /// Save/update permissions (persisted by GeckoView)
+  /// Save/update permissions (persisted by GeckoView). With a [contextId],
+  /// changes only decisions that context already holds.
   Future<void> setSitePermissions(
     SitePermissions permissions,
     bool private,
+    String? contextId,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.flutter_mozilla_components.GeckoSitePermissionsApi.setSitePermissions$pigeonVar_messageChannelSuffix';
@@ -18828,7 +18854,7 @@ class GeckoSitePermissionsApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[permissions, private],
+      <Object?>[permissions, private, contextId],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(

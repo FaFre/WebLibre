@@ -1512,6 +1512,11 @@ abstract class GeckoBrowserApi {
   });
   bool isDefaultBrowser();
   void requestDefaultBrowser();
+
+  /// Completes once the engine is shut down; waits briefly before that for
+  /// Gecko to take back a container's site permissions given without
+  /// "Remember".
+  @async
   void shutdown();
 }
 
@@ -4252,6 +4257,12 @@ class SitePermissions {
   final SitePermissionStatus? localNetworkAccess;
   final AutoplayStatus? autoplayAudible;
   final AutoplayStatus? autoplayInaudible;
+
+  /// What autoplay without a decision gets in a session context, for telling a
+  /// changed setting from an unchanged one: Gecko also keeps WebLibre's own
+  /// answer there. Set only for a context, and never written back.
+  final AutoplayStatus? autoplayAudibleDefault;
+  final AutoplayStatus? autoplayInaudibleDefault;
   final int savedAt;
 
   SitePermissions({
@@ -4267,6 +4278,8 @@ class SitePermissions {
     this.localNetworkAccess,
     this.autoplayAudible,
     this.autoplayInaudible,
+    this.autoplayAudibleDefault,
+    this.autoplayInaudibleDefault,
     this.savedAt = 0,
   });
 }
@@ -4274,13 +4287,27 @@ class SitePermissions {
 /// API for managing site permissions stored in GeckoView
 @HostApi()
 abstract class GeckoSitePermissionsApi {
-  /// Get permissions for origin (single source of truth from GeckoView)
+  /// Get permissions for origin (single source of truth from GeckoView).
+  ///
+  /// With a [contextId] (a container's or an isolated tab's session context),
+  /// only that context's decisions Gecko holds and the sheet can change:
+  /// no camera or microphone, no storage access, no answer given without
+  /// "Remember".
   @async
-  SitePermissions? getSitePermissions(String origin, bool private);
+  SitePermissions? getSitePermissions(
+    String origin,
+    bool private,
+    String? contextId,
+  );
 
-  /// Save/update permissions (persisted by GeckoView)
+  /// Save/update permissions (persisted by GeckoView). With a [contextId],
+  /// changes only decisions that context already holds.
   @async
-  void setSitePermissions(SitePermissions permissions, bool private);
+  void setSitePermissions(
+    SitePermissions permissions,
+    bool private,
+    String? contextId,
+  );
 
   /// Delete permissions for origin (removed from GeckoView storage)
   @async

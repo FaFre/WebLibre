@@ -700,8 +700,13 @@ class GeckoBrowserApiImpl : GeckoBrowserApi {
         currentActivity.startActivity(intent)
     }
 
-    override fun shutdown() {
+    override suspend fun shutdown() {
         logger.debug("$TAG: Shutting down GeckoView engine")
+
+        // 0. The site permissions a container got without "Remember", while
+        //    Gecko still answers. The only step that waits: from here on, nothing
+        //    else runs on this thread until the runtime is down.
+        GlobalComponents.components?.existingCore?.contextTemporaryPermissions?.resetBeforeShutdown()
 
         // 1. Remove the browser fragment so its onDestroyView runs while the
         //    runtime is still alive. This tears down EngineView, features, and

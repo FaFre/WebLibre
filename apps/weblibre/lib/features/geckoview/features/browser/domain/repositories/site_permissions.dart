@@ -30,7 +30,11 @@ class SitePermissionsRepository extends _$SitePermissionsRepository {
   final _api = GeckoSitePermissionsApi();
 
   Future<SitePermissions?> getPermissions() async {
-    final permissions = await _api.getSitePermissions(origin, isPrivate);
+    final permissions = await _api.getSitePermissions(
+      origin,
+      isPrivate,
+      contextId,
+    );
     state = AsyncValue.data(permissions);
 
     return permissions;
@@ -54,7 +58,7 @@ class SitePermissionsRepository extends _$SitePermissionsRepository {
       throw Exception('Origin does not match');
     }
 
-    await _api.setSitePermissions(permissions, isPrivate);
+    await _api.setSitePermissions(permissions, isPrivate, contextId);
     ref.invalidateSelf();
   }
 
@@ -63,12 +67,20 @@ class SitePermissionsRepository extends _$SitePermissionsRepository {
     ref.invalidateSelf();
   }
 
+  /// [contextId] is the tab's session context (a container's or an isolated
+  /// tab's): Gecko keeps a site's decisions per context, and with one the
+  /// native side returns and changes only that context's own.
   @override
   Future<SitePermissions?> build({
     required String origin,
     required bool isPrivate,
+    required String? contextId,
   }) async {
-    final permissions = await _api.getSitePermissions(origin, isPrivate);
+    final permissions = await _api.getSitePermissions(
+      origin,
+      isPrivate,
+      contextId,
+    );
     return permissions;
   }
 }

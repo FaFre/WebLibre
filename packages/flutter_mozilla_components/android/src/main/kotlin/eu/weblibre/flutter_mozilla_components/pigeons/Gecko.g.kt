@@ -7694,6 +7694,13 @@ data class SitePermissions (
   val localNetworkAccess: SitePermissionStatus? = null,
   val autoplayAudible: AutoplayStatus? = null,
   val autoplayInaudible: AutoplayStatus? = null,
+  /**
+   * What autoplay without a decision gets in a session context, for telling a
+   * changed setting from an unchanged one: Gecko also keeps WebLibre's own
+   * answer there. Set only for a context, and never written back.
+   */
+  val autoplayAudibleDefault: AutoplayStatus? = null,
+  val autoplayInaudibleDefault: AutoplayStatus? = null,
   val savedAt: Long
 )
  {
@@ -7711,8 +7718,10 @@ data class SitePermissions (
       val localNetworkAccess = pigeonVar_list[9] as SitePermissionStatus?
       val autoplayAudible = pigeonVar_list[10] as AutoplayStatus?
       val autoplayInaudible = pigeonVar_list[11] as AutoplayStatus?
-      val savedAt = pigeonVar_list[12] as Long
-      return SitePermissions(origin, camera, microphone, location, notification, persistentStorage, crossOriginStorageAccess, mediaKeySystemAccess, localDeviceAccess, localNetworkAccess, autoplayAudible, autoplayInaudible, savedAt)
+      val autoplayAudibleDefault = pigeonVar_list[12] as AutoplayStatus?
+      val autoplayInaudibleDefault = pigeonVar_list[13] as AutoplayStatus?
+      val savedAt = pigeonVar_list[14] as Long
+      return SitePermissions(origin, camera, microphone, location, notification, persistentStorage, crossOriginStorageAccess, mediaKeySystemAccess, localDeviceAccess, localNetworkAccess, autoplayAudible, autoplayInaudible, autoplayAudibleDefault, autoplayInaudibleDefault, savedAt)
     }
   }
   fun toList(): List<Any?> {
@@ -7729,6 +7738,8 @@ data class SitePermissions (
       localNetworkAccess,
       autoplayAudible,
       autoplayInaudible,
+      autoplayAudibleDefault,
+      autoplayInaudibleDefault,
       savedAt,
     )
   }
@@ -7740,7 +7751,7 @@ data class SitePermissions (
       return true
     }
     val other = other as SitePermissions
-    return GeckoPigeonUtils.deepEquals(this.origin, other.origin) && GeckoPigeonUtils.deepEquals(this.camera, other.camera) && GeckoPigeonUtils.deepEquals(this.microphone, other.microphone) && GeckoPigeonUtils.deepEquals(this.location, other.location) && GeckoPigeonUtils.deepEquals(this.notification, other.notification) && GeckoPigeonUtils.deepEquals(this.persistentStorage, other.persistentStorage) && GeckoPigeonUtils.deepEquals(this.crossOriginStorageAccess, other.crossOriginStorageAccess) && GeckoPigeonUtils.deepEquals(this.mediaKeySystemAccess, other.mediaKeySystemAccess) && GeckoPigeonUtils.deepEquals(this.localDeviceAccess, other.localDeviceAccess) && GeckoPigeonUtils.deepEquals(this.localNetworkAccess, other.localNetworkAccess) && GeckoPigeonUtils.deepEquals(this.autoplayAudible, other.autoplayAudible) && GeckoPigeonUtils.deepEquals(this.autoplayInaudible, other.autoplayInaudible) && GeckoPigeonUtils.deepEquals(this.savedAt, other.savedAt)
+    return GeckoPigeonUtils.deepEquals(this.origin, other.origin) && GeckoPigeonUtils.deepEquals(this.camera, other.camera) && GeckoPigeonUtils.deepEquals(this.microphone, other.microphone) && GeckoPigeonUtils.deepEquals(this.location, other.location) && GeckoPigeonUtils.deepEquals(this.notification, other.notification) && GeckoPigeonUtils.deepEquals(this.persistentStorage, other.persistentStorage) && GeckoPigeonUtils.deepEquals(this.crossOriginStorageAccess, other.crossOriginStorageAccess) && GeckoPigeonUtils.deepEquals(this.mediaKeySystemAccess, other.mediaKeySystemAccess) && GeckoPigeonUtils.deepEquals(this.localDeviceAccess, other.localDeviceAccess) && GeckoPigeonUtils.deepEquals(this.localNetworkAccess, other.localNetworkAccess) && GeckoPigeonUtils.deepEquals(this.autoplayAudible, other.autoplayAudible) && GeckoPigeonUtils.deepEquals(this.autoplayInaudible, other.autoplayInaudible) && GeckoPigeonUtils.deepEquals(this.autoplayAudibleDefault, other.autoplayAudibleDefault) && GeckoPigeonUtils.deepEquals(this.autoplayInaudibleDefault, other.autoplayInaudibleDefault) && GeckoPigeonUtils.deepEquals(this.savedAt, other.savedAt)
   }
 
   override fun hashCode(): Int {
@@ -7757,11 +7768,13 @@ data class SitePermissions (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.localNetworkAccess)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.autoplayAudible)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.autoplayInaudible)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.autoplayAudibleDefault)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.autoplayInaudibleDefault)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.savedAt)
     return result
   }
   override fun toString(): String {
-    return "SitePermissions(origin=$origin, camera=$camera, microphone=$microphone, location=$location, notification=$notification, persistentStorage=$persistentStorage, crossOriginStorageAccess=$crossOriginStorageAccess, mediaKeySystemAccess=$mediaKeySystemAccess, localDeviceAccess=$localDeviceAccess, localNetworkAccess=$localNetworkAccess, autoplayAudible=$autoplayAudible, autoplayInaudible=$autoplayInaudible, savedAt=$savedAt)"
+    return "SitePermissions(origin=$origin, camera=$camera, microphone=$microphone, location=$location, notification=$notification, persistentStorage=$persistentStorage, crossOriginStorageAccess=$crossOriginStorageAccess, mediaKeySystemAccess=$mediaKeySystemAccess, localDeviceAccess=$localDeviceAccess, localNetworkAccess=$localNetworkAccess, autoplayAudible=$autoplayAudible, autoplayInaudible=$autoplayInaudible, autoplayAudibleDefault=$autoplayAudibleDefault, autoplayInaudibleDefault=$autoplayInaudibleDefault, savedAt=$savedAt)"
   }
 }
 
@@ -11222,7 +11235,12 @@ interface GeckoBrowserApi {
   fun openInCustomTab(url: String, private: Boolean, contextId: String?, containerIds: List<String>, excludeFromHistory: Boolean, exclusionOrder: HistoryExclusionReadOrder?): String
   fun isDefaultBrowser(): Boolean
   fun requestDefaultBrowser()
-  fun shutdown()
+  /**
+   * Completes once the engine is shut down; waits briefly before that for
+   * Gecko to take back a container's site permissions given without
+   * "Remember".
+   */
+  suspend fun shutdown()
 
   companion object {
     /** The codec used by GeckoBrowserApi. */
@@ -11394,13 +11412,15 @@ interface GeckoBrowserApi {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.shutdown$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              api.shutdown()
-              listOf(null)
-            } catch (exception: Throwable) {
-              GeckoPigeonUtils.wrapError(exception)
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.shutdown()
+                listOf(null)
+              } catch (exception: Throwable) {
+                GeckoPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -17503,10 +17523,20 @@ interface GeckoBookmarksApi {
  * Generated interface from Pigeon that represents a handler of messages from Flutter.
  */
 interface GeckoSitePermissionsApi {
-  /** Get permissions for origin (single source of truth from GeckoView) */
-  suspend fun getSitePermissions(origin: String, private: Boolean): SitePermissions?
-  /** Save/update permissions (persisted by GeckoView) */
-  suspend fun setSitePermissions(permissions: SitePermissions, private: Boolean)
+  /**
+   * Get permissions for origin (single source of truth from GeckoView).
+   *
+   * With a [contextId] (a container's or an isolated tab's session context),
+   * only that context's decisions Gecko holds and the sheet can change:
+   * no camera or microphone, no storage access, no answer given without
+   * "Remember".
+   */
+  suspend fun getSitePermissions(origin: String, private: Boolean, contextId: String?): SitePermissions?
+  /**
+   * Save/update permissions (persisted by GeckoView). With a [contextId],
+   * changes only decisions that context already holds.
+   */
+  suspend fun setSitePermissions(permissions: SitePermissions, private: Boolean, contextId: String?)
   /** Delete permissions for origin (removed from GeckoView storage) */
   suspend fun deleteSitePermissions(origin: String, private: Boolean)
 
@@ -17526,9 +17556,10 @@ interface GeckoSitePermissionsApi {
             val args = message as List<Any?>
             val originArg = args[0] as String
             val privateArg = args[1] as Boolean
+            val contextIdArg = args[2] as String?
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.getSitePermissions(originArg, privateArg))
+                listOf(api.getSitePermissions(originArg, privateArg, contextIdArg))
               } catch (exception: Throwable) {
                 GeckoPigeonUtils.wrapError(exception)
               }
@@ -17546,9 +17577,10 @@ interface GeckoSitePermissionsApi {
             val args = message as List<Any?>
             val permissionsArg = args[0] as SitePermissions
             val privateArg = args[1] as Boolean
+            val contextIdArg = args[2] as String?
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.setSitePermissions(permissionsArg, privateArg)
+                api.setSitePermissions(permissionsArg, privateArg, contextIdArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 GeckoPigeonUtils.wrapError(exception)

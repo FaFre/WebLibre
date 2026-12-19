@@ -17,7 +17,8 @@ final class SitePermissionsRepositoryProvider
         $AsyncNotifierProvider<SitePermissionsRepository, SitePermissions?> {
   SitePermissionsRepositoryProvider._({
     required SitePermissionsRepositoryFamily super.from,
-    required ({String origin, bool isPrivate}) super.argument,
+    required ({String origin, bool isPrivate, String? contextId})
+    super.argument,
   }) : super(
          retry: null,
          name: r'sitePermissionsRepositoryProvider',
@@ -53,7 +54,7 @@ final class SitePermissionsRepositoryProvider
 }
 
 String _$sitePermissionsRepositoryHash() =>
-    r'b821fbd3a457f5b9cfc6c9d398c93f09c6b30b0b';
+    r'f8f52e21fce46d700c4db4c987524c816cf77f21';
 
 final class SitePermissionsRepositoryFamily extends $Family
     with
@@ -62,7 +63,7 @@ final class SitePermissionsRepositoryFamily extends $Family
           AsyncValue<SitePermissions?>,
           SitePermissions?,
           FutureOr<SitePermissions?>,
-          ({String origin, bool isPrivate})
+          ({String origin, bool isPrivate, String? contextId})
         > {
   SitePermissionsRepositoryFamily._()
     : super(
@@ -76,8 +77,9 @@ final class SitePermissionsRepositoryFamily extends $Family
   SitePermissionsRepositoryProvider call({
     required String origin,
     required bool isPrivate,
+    required String? contextId,
   }) => SitePermissionsRepositoryProvider._(
-    argument: (origin: origin, isPrivate: isPrivate),
+    argument: (origin: origin, isPrivate: isPrivate, contextId: contextId),
     from: this,
   );
 
@@ -87,13 +89,16 @@ final class SitePermissionsRepositoryFamily extends $Family
 
 abstract class _$SitePermissionsRepository
     extends $AsyncNotifier<SitePermissions?> {
-  late final _$args = ref.$arg as ({String origin, bool isPrivate});
+  late final _$args =
+      ref.$arg as ({String origin, bool isPrivate, String? contextId});
   String get origin => _$args.origin;
   bool get isPrivate => _$args.isPrivate;
+  String? get contextId => _$args.contextId;
 
   FutureOr<SitePermissions?> build({
     required String origin,
     required bool isPrivate,
+    required String? contextId,
   });
   @$mustCallSuper
   @override
@@ -110,7 +115,11 @@ abstract class _$SitePermissionsRepository
             >;
     return element.handleCreate(
       ref,
-      () => build(origin: _$args.origin, isPrivate: _$args.isPrivate),
+      () => build(
+        origin: _$args.origin,
+        isPrivate: _$args.isPrivate,
+        contextId: _$args.contextId,
+      ),
     );
   }
 }

@@ -11,6 +11,8 @@ part of 'startup_browsing_data_cleanup.dart';
 /// Deletes [GeneralSettings.autoDeleteBrowsingData] when the browser starts,
 /// unless [GeneralSettings.autoDeleteBrowsingDataOnStart] is off, and whatever
 /// the last Quit did not finish deleting ([PendingQuitDeletionRepository]).
+/// Also clears the containers that are cleared on exit, for a last session
+/// that ended without a Quit.
 ///
 /// Finishing an interrupted Quit happens in either mode, so a start must never
 /// skip this. Nothing it does may reach a tab opened in this session, however
@@ -22,8 +24,9 @@ part of 'startup_browsing_data_cleanup.dart';
 ///   Quit's request narrows it further, to the tabs that Quit named: a request
 ///   left over from an older session may be restored next to newer tabs.
 /// - **Everything else runs only while new tabs are held back.** Cookie, cache
-///   and the other deletions are global: one that runs after browsing began
-///   would take this session's logins with it. So they are dispatched only
+///   and the other deletions are global, and a container's takes all it
+///   stores: one that runs after browsing began would take this session's
+///   logins with it. So they are dispatched only
 ///   while [waitUntilDone] still holds new tabs — during the first run, and
 ///   never after a wait on it timed out. What did not get done is left for the
 ///   next start, which deletes it anyway.
@@ -38,6 +41,8 @@ final startupBrowsingDataCleanupProvider =
 /// Deletes [GeneralSettings.autoDeleteBrowsingData] when the browser starts,
 /// unless [GeneralSettings.autoDeleteBrowsingDataOnStart] is off, and whatever
 /// the last Quit did not finish deleting ([PendingQuitDeletionRepository]).
+/// Also clears the containers that are cleared on exit, for a last session
+/// that ended without a Quit.
 ///
 /// Finishing an interrupted Quit happens in either mode, so a start must never
 /// skip this. Nothing it does may reach a tab opened in this session, however
@@ -49,8 +54,9 @@ final startupBrowsingDataCleanupProvider =
 ///   Quit's request narrows it further, to the tabs that Quit named: a request
 ///   left over from an older session may be restored next to newer tabs.
 /// - **Everything else runs only while new tabs are held back.** Cookie, cache
-///   and the other deletions are global: one that runs after browsing began
-///   would take this session's logins with it. So they are dispatched only
+///   and the other deletions are global, and a container's takes all it
+///   stores: one that runs after browsing began would take this session's
+///   logins with it. So they are dispatched only
 ///   while [waitUntilDone] still holds new tabs — during the first run, and
 ///   never after a wait on it timed out. What did not get done is left for the
 ///   next start, which deletes it anyway.
@@ -62,6 +68,8 @@ final class StartupBrowsingDataCleanupProvider
   /// Deletes [GeneralSettings.autoDeleteBrowsingData] when the browser starts,
   /// unless [GeneralSettings.autoDeleteBrowsingDataOnStart] is off, and whatever
   /// the last Quit did not finish deleting ([PendingQuitDeletionRepository]).
+  /// Also clears the containers that are cleared on exit, for a last session
+  /// that ended without a Quit.
   ///
   /// Finishing an interrupted Quit happens in either mode, so a start must never
   /// skip this. Nothing it does may reach a tab opened in this session, however
@@ -73,8 +81,9 @@ final class StartupBrowsingDataCleanupProvider
   ///   Quit's request narrows it further, to the tabs that Quit named: a request
   ///   left over from an older session may be restored next to newer tabs.
   /// - **Everything else runs only while new tabs are held back.** Cookie, cache
-  ///   and the other deletions are global: one that runs after browsing began
-  ///   would take this session's logins with it. So they are dispatched only
+  ///   and the other deletions are global, and a container's takes all it
+  ///   stores: one that runs after browsing began would take this session's
+  ///   logins with it. So they are dispatched only
   ///   while [waitUntilDone] still holds new tabs — during the first run, and
   ///   never after a wait on it timed out. What did not get done is left for the
   ///   next start, which deletes it anyway.
@@ -109,11 +118,13 @@ final class StartupBrowsingDataCleanupProvider
 }
 
 String _$startupBrowsingDataCleanupHash() =>
-    r'536be7f421f65a832814531ab5560bd78afa7737';
+    r'6f836a6cf495b6ae6dee610d539c6a4eb77b9f19';
 
 /// Deletes [GeneralSettings.autoDeleteBrowsingData] when the browser starts,
 /// unless [GeneralSettings.autoDeleteBrowsingDataOnStart] is off, and whatever
 /// the last Quit did not finish deleting ([PendingQuitDeletionRepository]).
+/// Also clears the containers that are cleared on exit, for a last session
+/// that ended without a Quit.
 ///
 /// Finishing an interrupted Quit happens in either mode, so a start must never
 /// skip this. Nothing it does may reach a tab opened in this session, however
@@ -125,8 +136,9 @@ String _$startupBrowsingDataCleanupHash() =>
 ///   Quit's request narrows it further, to the tabs that Quit named: a request
 ///   left over from an older session may be restored next to newer tabs.
 /// - **Everything else runs only while new tabs are held back.** Cookie, cache
-///   and the other deletions are global: one that runs after browsing began
-///   would take this session's logins with it. So they are dispatched only
+///   and the other deletions are global, and a container's takes all it
+///   stores: one that runs after browsing began would take this session's
+///   logins with it. So they are dispatched only
 ///   while [waitUntilDone] still holds new tabs — during the first run, and
 ///   never after a wait on it timed out. What did not get done is left for the
 ///   next start, which deletes it anyway.

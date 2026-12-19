@@ -75,6 +75,7 @@ Future<SiteSettingsBadgeState> showSiteSettingsBadge(Ref ref) async {
     sitePermissionsRepositoryProvider(
       origin: tabState.url.origin,
       isPrivate: tabState.tabMode is PrivateTabMode,
+      contextId: tabState.contextId,
     ).future,
   );
 
@@ -121,18 +122,27 @@ SiteSettingsBadgeState _evaluateBadgeState(SitePermissions? permissions) {
     // noDecision is the default -> no effect
   }
 
-  // Evaluate autoplay audible
-  final audible = permissions.autoplayAudible;
-  if (audible != null && audible != AutoplayStatus.blocked) {
-    hasWeakened = true;
-  }
+  // Evaluate autoplay. In a container the engine also keeps WebLibre's own
+  // answer to autoplay nobody decided, so its decisions come with the defaults
+  // to compare them with.
+  final autoplayStatuses = [
+    (
+      permissions.autoplayAudible,
+      permissions.autoplayAudibleDefault ?? AutoplayStatus.blocked,
+    ),
+    (
+      permissions.autoplayInaudible,
+      permissions.autoplayInaudibleDefault ?? AutoplayStatus.allowed,
+    ),
+  ];
 
-  // Evaluate autoplay inaudible
-  final inaudible = permissions.autoplayInaudible;
-  if (inaudible != null) {
-    if (inaudible == AutoplayStatus.blocked) {
+  for (final (status, defaultStatus) in autoplayStatuses) {
+    if (status == null || status == defaultStatus) {
+      continue;
+    }
+    if (status == AutoplayStatus.blocked) {
       hasImproved = true;
-    } else if (inaudible != AutoplayStatus.allowed) {
+    } else {
       hasWeakened = true;
     }
   }

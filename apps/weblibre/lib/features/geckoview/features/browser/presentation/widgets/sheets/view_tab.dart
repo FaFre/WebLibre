@@ -133,6 +133,7 @@ class ViewTabSheetWidget extends HookConsumerWidget {
           PermissionsSection(
             origin: initialTabState.url.origin,
             isPrivate: initialTabState.tabMode is PrivateTabMode,
+            contextId: initialTabState.contextId,
           ),
           const Divider(),
           _SectionHeader(
