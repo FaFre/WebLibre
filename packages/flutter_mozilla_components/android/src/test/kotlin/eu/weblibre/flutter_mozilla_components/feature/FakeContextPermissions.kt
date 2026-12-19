@@ -22,6 +22,9 @@ internal class FakeContextPermissions : ContextPermissions {
     /** Every `set`, as (context, type, value). */
     val changes = mutableListOf<Triple<String, Int, Int>>()
 
+    /** What Gecko keeps past the end of the app, as (context, type, value); every other decision goes with it. */
+    val remembered = mutableListOf<Triple<String, Int, Int>>()
+
     /** The contexts asked for, in order. */
     val asked = mutableListOf<String>()
 
@@ -73,5 +76,10 @@ internal class FakeContextPermissions : ContextPermissions {
         val site = requireNotNull(owners[entry]) { "not an entry this fake returned" }
         changes += Triple(site.contextId, entry.type, value)
         if (applyWrites) decisions.getValue(site)[Kind(entry.type, entry.thirdPartyOrigin)] = value
+    }
+
+    override fun remember(origin: String, contextId: String, private: Boolean, type: Int, value: Int) {
+        remembered += Triple(contextId, type, value)
+        decide(origin, contextId, type, value, private)
     }
 }

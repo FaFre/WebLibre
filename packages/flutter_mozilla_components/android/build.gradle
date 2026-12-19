@@ -134,11 +134,15 @@ dependencies {
     // translations for Android but nothing loads them. A peer connection of a
     // container routed through a proxy always uses the proxy, also from an
     // empty iframe or a page served from the cache (the app keeps the lists
-    // of proxied and direct contexts in prefs, WebRtcContextRoutes). AC 162.0 pins
+    // of proxied and direct contexts in prefs, WebRtcContextRoutes). GeckoView
+    // has 40 content processes and aborted the app at the 41st: now those idle
+    // the longest end before that. A container or isolated tab keeps an answer
+    // to a site's permission request only until the app ends, unless the app
+    // stores it (ContextSitePermissions). AC 162.0 pins
     // 162.0.20261216131337 with `requires`, so this build is used only
     // because it is named here; drop it once AC is published against a newer
     // GeckoView.
-    implementation "org.mozilla.geckoview:geckoview-omni:162.0.20261218175012"
+    implementation "org.mozilla.geckoview:geckoview-omni:162.0.20261219112750"
     implementation "org.mozilla.components:browser-errorpages:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-state:$mozillaComponentsVersion"
     implementation "org.mozilla.components:browser-session-storage:$mozillaComponentsVersion"

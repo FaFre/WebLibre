@@ -257,7 +257,7 @@ class Core(
     internal val contextPermissions: ContextPermissions by lazy {
         // The runtime in use, not asked for anew: once a restart is on its way,
         // EngineProvider hands out none, and the last reset comes after that.
-        GeckoContextPermissions { runtime }
+        GeckoContextPermissions(PreferenceManager.getDefaultSharedPreferences(context)) { runtime }
     }
 
     internal val contextTemporaryPermissions by lazy { ContextTemporaryPermissions(contextPermissions, applicationScope) }

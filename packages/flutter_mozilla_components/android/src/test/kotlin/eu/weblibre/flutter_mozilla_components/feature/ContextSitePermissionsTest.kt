@@ -270,14 +270,33 @@ class ContextSitePermissionsTest {
         assertEquals(VALUE_ALLOW, gecko.valueOf(ORIGIN, WORK, PERMISSION_DESKTOP_NOTIFICATION))
     }
 
+    /**
+     * Gecko drops a context's answers when the app ends, however it ends, so
+     * one to remember has to be stored. Location is why this does not wait for
+     * Gecko's entry: the first Allow is there only after Android's own prompt.
+     */
     @Test
-    fun storingWritesNothing() = runBlocking {
+    fun anAnswerToRememberIsKeptPastTheEndOfTheApp() = runBlocking {
         val location = request(Permission.ContentGeoLocation())
 
         storage().save(SitePermissions(ORIGIN, location = Status.ALLOWED, savedAt = 0L), location, private = false)
-        storage().update(SitePermissions(ORIGIN, location = Status.ALLOWED, savedAt = 0L), private = false)
 
-        assertEquals(emptyList(), gecko.changes)
+        assertEquals(listOf(Triple(WORK, PERMISSION_GEOLOCATION, VALUE_ALLOW)), gecko.remembered)
+    }
+
+    /** AC updates instead of saving when the context already decided something for the site. */
+    @Test
+    fun anAnswerToRememberIsKeptPastTheEndOfTheAppAlsoWhenUpdating() = runBlocking {
+        storage().update(SitePermissions(ORIGIN, notification = Status.BLOCKED, savedAt = 0L), private = false)
+
+        assertEquals(listOf(Triple(WORK, PERMISSION_DESKTOP_NOTIFICATION, VALUE_DENY)), gecko.remembered)
+    }
+
+    @Test
+    fun anAnswerWithoutRememberIsNotKeptPastTheEndOfTheApp() {
+        storage().saveTemporary(request(Permission.ContentGeoLocation()))
+
+        assertEquals(emptyList(), gecko.remembered)
     }
 
     @Test

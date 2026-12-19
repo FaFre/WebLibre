@@ -6,11 +6,15 @@
 
 package eu.weblibre.flutter_mozilla_components.feature
 
+import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.paging.DataSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import mozilla.components.browser.engine.gecko.await
@@ -34,7 +38,9 @@ import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
  *
  * Gecko keeps a site's decisions per session context (the permission manager
  * never strips `geckoViewSessionContextId`) and stores every answer a prompt
- * or AC gives it under the asking context. AC's own storage reads and writes
+ * or AC gives it under the asking context, until the app ends: our engine keeps
+ * only what the app stores as remembered ([ContextPermissions.remember]), so an
+ * answer without "Remember" cannot outlive a crash or a force-stop. AC's own storage reads and writes
  * Gecko without a context, so it sees only the normal tabs' decisions, and
  * keeps camera and microphone in its database by site alone. A tab with a
  * context therefore gets [ContextSitePermissionsStorage]: the context's own
@@ -63,18 +69,49 @@ internal interface ContextPermissions {
     suspend fun of(origin: String, contextId: String, private: Boolean): List<ContextEntry>
 
     fun set(entry: ContextEntry, value: Int)
+
+    /** Keeps an answer past the end of the app, whether or not Gecko has stored it yet. */
+    fun remember(origin: String, contextId: String, private: Boolean, type: Int, value: Int)
 }
 
-internal class GeckoContextPermissions(private val runtime: () -> GeckoRuntime) : ContextPermissions {
+internal class GeckoContextPermissions(
+    private val prefs: SharedPreferences,
+    private val runtime: () -> GeckoRuntime,
+) : ContextPermissions {
+    private val oldLocationsMutex = Mutex()
+
     override suspend fun of(origin: String, contextId: String, private: Boolean): List<ContextEntry> =
         withContext(Dispatchers.Main) {
+            askAgainForOldLocations()
             runtime().storageController.getPermissions(origin, contextId, private).await()
         }.orEmpty().map { ContextEntry(it.permission, it.value, it.thirdPartyOrigin, it) }
+
+    /**
+     * Up to 0.50.0-alpha-7 a context asked for location every time, while Gecko
+     * kept each answer for good. Read now, one given once would count as
+     * remembered, and nothing tells the two apart: each asks again, once. The
+     * other types were decided by what Gecko kept back then too.
+     */
+    private suspend fun askAgainForOldLocations() = oldLocationsMutex.withLock {
+        if (prefs.getBoolean(OLD_LOCATIONS_RESET_KEY, false)) return@withLock
+        val controller = runtime().storageController
+        controller.allPermissions.await().orEmpty()
+            .filter { it.contextId != null && it.permission == PermissionDelegate.PERMISSION_GEOLOCATION }
+            .filter { it.value != ContentPermission.VALUE_PROMPT }
+            .forEach { controller.setPermission(it, ContentPermission.VALUE_PROMPT) }
+        prefs.edit { putBoolean(OLD_LOCATIONS_RESET_KEY, true) }
+    }
 
     override fun set(entry: ContextEntry, value: Int) {
         runtime().storageController.setPermission(requireNotNull(entry.gecko), value)
     }
+
+    override fun remember(origin: String, contextId: String, private: Boolean, type: Int, value: Int) {
+        runtime().storageController.setPermission(origin, contextId, private, type, value)
+    }
 }
+
+private const val OLD_LOCATIONS_RESET_KEY = "eu.weblibre.context_locations_before_alpha_8_reset"
 
 /**
  * The answers given without "Remember" in a context, reset to "ask" whenever
@@ -165,9 +202,9 @@ internal class ContextTemporaryPermissions(
     }
 
     /**
-     * Resets before Gecko is shut down, which ends the process: the marks end
-     * with it, while Gecko keeps the answers, so one left there would count as
-     * remembered from then on. The prompt feature's own reset on stop comes too
+     * Resets before Gecko is shut down: the marks end here, and whatever still
+     * runs until the process goes would take an answer left in Gecko for a
+     * remembered one. The prompt feature's own reset on stop comes too
      * late, it is only queued when the shutdown goes on. Bounded, so a Gecko
      * that does not answer cannot hold up the Quit.
      */
@@ -197,8 +234,8 @@ internal class TemporaryResettingSitePermissionsStorage(
 
 /**
  * A context's decisions for the prompt feature. The lookup returns the
- * context's own decisions from Gecko; storing writes nothing, as Gecko has
- * already stored the answer under the context.
+ * context's own decisions from Gecko; storing makes Gecko keep the answer,
+ * which it holds under the context only until the app ends otherwise.
  */
 internal class ContextSitePermissionsStorage(
     private val contextId: String,
@@ -243,13 +280,18 @@ internal class ContextSitePermissionsStorage(
     }
 
     override suspend fun save(sitePermissions: SitePermissions, request: PermissionRequest?, private: Boolean) {
-        keyOf(request)?.let(temporaries::forget)
+        remember(sitePermissions, private)
     }
 
     /** Reached when the context already decided something for the site; the answer is among [sitePermissions]. */
     override suspend fun update(sitePermissions: SitePermissions, private: Boolean) {
-        decidedTypes(sitePermissions).forEach {
-            temporaries.forget(ContextTemporaryPermissions.Key(sitePermissions.origin, contextId, private, it))
+        remember(sitePermissions, private)
+    }
+
+    private fun remember(decided: SitePermissions, private: Boolean) {
+        decisions(decided).forEach { (type, value) ->
+            temporaries.forget(ContextTemporaryPermissions.Key(decided.origin, contextId, private, type))
+            permissions.remember(decided.origin, contextId, private, type, value)
         }
     }
 
@@ -303,14 +345,21 @@ private fun Permission.temporaryType(): Int? = when (this) {
     else -> null
 }
 
-private fun decidedTypes(permissions: SitePermissions): List<Int> = listOfNotNull(
-    PermissionDelegate.PERMISSION_GEOLOCATION.takeIf { permissions.location != Status.NO_DECISION },
-    PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION.takeIf { permissions.notification != Status.NO_DECISION },
-    PermissionDelegate.PERMISSION_PERSISTENT_STORAGE.takeIf { permissions.localStorage != Status.NO_DECISION },
-    PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS.takeIf { permissions.mediaKeySystemAccess != Status.NO_DECISION },
-    PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS.takeIf { permissions.localDeviceAccess != Status.NO_DECISION },
-    PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS.takeIf { permissions.localNetworkAccess != Status.NO_DECISION },
-)
+/** What a prompt can have decided, as Gecko's value per type. */
+private fun decisions(permissions: SitePermissions): List<Pair<Int, Int>> = listOf(
+    PermissionDelegate.PERMISSION_GEOLOCATION to permissions.location,
+    PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION to permissions.notification,
+    PermissionDelegate.PERMISSION_PERSISTENT_STORAGE to permissions.localStorage,
+    PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS to permissions.mediaKeySystemAccess,
+    PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS to permissions.localDeviceAccess,
+    PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS to permissions.localNetworkAccess,
+).mapNotNull { (type, status) ->
+    when (status) {
+        Status.ALLOWED -> type to ContentPermission.VALUE_ALLOW
+        Status.BLOCKED -> type to ContentPermission.VALUE_DENY
+        Status.NO_DECISION -> null
+    }
+}
 
 internal fun Int?.toStatus(): Status = when (this) {
     ContentPermission.VALUE_ALLOW -> Status.ALLOWED
