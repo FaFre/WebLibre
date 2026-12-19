@@ -101,7 +101,7 @@ class FlutterTorPlugin : FlutterPlugin, TorApi {
     /**
      * Bind to TorService. Idempotent — used both for initial bind and rebind on disconnect.
      */
-    private fun bindTorService(createIfNeeded: Boolean) {
+    internal fun bindTorService(createIfNeeded: Boolean) {
         val ctx = context ?: return
         val logHandler = logStreamHandler ?: return
         if (serviceConnection != null) {
@@ -128,14 +128,17 @@ class FlutterTorPlugin : FlutterPlugin, TorApi {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
-                Log.w(TAG, "TorService disconnected — will rebind")
+                Log.d(TAG, "TorService disconnected — waiting for the next start")
                 torService = null
                 serviceConnected = CompletableDeferred()
                 // Drop the stale ServiceConnection reference so bindTorService() reattempts.
                 serviceConnection = null
+                // The service runs in this process, so it only goes when it was
+                // stopped. Creating it again here started it in the foreground,
+                // with its notification, right after the user stopped Tor.
                 scope.launch {
                     delay(500)
-                    bindTorService(createIfNeeded = true)
+                    bindTorService(createIfNeeded = false)
                 }
             }
         }

@@ -67,11 +67,17 @@ android {
 
         // Testing
         testImplementation("org.jetbrains.kotlin:kotlin-test")
-        testImplementation("org.mockito:mockito-core:5.25.0")
+        testImplementation("junit:junit:4.13.2")
+        testImplementation("org.robolectric:robolectric:4.18.1")
+        testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.3")
     }
 
     testOptions {
         unitTests.all {
+            // Robolectric's bytecode instrumentation does not support newer host JDKs yet.
+            javaLauncher = javaToolchains.launcherFor {
+                languageVersion = JavaLanguageVersion.of(17)
+            }
             useJUnitPlatform()
 
             testLogging {

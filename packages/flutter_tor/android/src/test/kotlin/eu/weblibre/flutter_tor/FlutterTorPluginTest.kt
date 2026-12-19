@@ -1,27 +1,49 @@
 package eu.weblibre.flutter_tor
 
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
-import org.mockito.Mockito
-import kotlin.test.Test
+import android.app.Application
+import android.content.ComponentName
+import android.os.Looper
+import java.time.Duration
+import kotlin.test.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
-/*
- * This demonstrates a simple unit test of the Kotlin portion of this plugin's implementation.
- *
- * Once you have built the plugin's example app, you can run these tests from the command
- * line by running `./gradlew testDebugUnitTest` in the `example/android/` directory, or
- * you can run them directly from IDEs that support JUnit such as Android Studio.
- */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [28])
+class FlutterTorPluginTest {
+    private val app: Application = RuntimeEnvironment.getApplication()
 
-internal class FlutterTorPluginTest {
+    /** As attached to an engine, without the Pigeon APIs, which need the native Tor library. */
+    private val plugin = FlutterTorPlugin().also { plugin ->
+        mapOf("context" to app, "logStreamHandler" to LogStreamHandler()).forEach { (name, value) ->
+            FlutterTorPlugin::class.java.getDeclaredField(name).apply { isAccessible = true }.set(plugin, value)
+        }
+    }
+
+    /** Robolectric lists a bind here too; only a start names the action. */
+    private fun foregroundStarts() = generateSequence { shadowOf(app).nextStartedService }
+        .filter { it.action == TorService.ACTION_START }
+        .toList()
+
+    /**
+     * Stopping Tor stops the service, which disconnects the plugin. It started
+     * the service again then: Tor stayed off, but its notification came back
+     * and kept the app's process in the foreground.
+     */
     @Test
-    fun onMethodCall_getPlatformVersion_returnsExpectedValue() {
-        val plugin = FlutterTorPlugin()
+    fun `stopping Tor does not bring its foreground service back`() {
+        plugin.bindTorService(createIfNeeded = false)
+        val connection = shadowOf(app).boundServiceConnections.single()
 
-        val call = MethodCall("getPlatformVersion", null)
-        val mockResult: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
-        plugin.onMethodCall(call, mockResult)
+        connection.onServiceDisconnected(ComponentName(app, TorService::class.java))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
 
-        Mockito.verify(mockResult).success("Android " + android.os.Build.VERSION.RELEASE)
+        assertEquals(emptyList(), foregroundStarts(), "nothing asked for Tor again")
+        // Still waiting for the service, so a start from elsewhere is picked up.
+        assertEquals(2, shadowOf(app).boundServiceConnections.size)
     }
 }

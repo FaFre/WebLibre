@@ -132,6 +132,7 @@ melos:
           :flutter_singbox_proxy:testDebugUnitTest \
           :simple_intent_receiver:testDebugUnitTest \
           :image_metadata:testDebugUnitTest \
+          :flutter_tor:testDebugUnitTest \
           :app:testGithubStableDebugUnitTest
 
     build-browser:
