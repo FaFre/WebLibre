@@ -48,7 +48,64 @@ class _ContainerRepository extends SitePermissionsRepository {
   );
 }
 
+/// Nothing decided at the first read, as when the page loads; then the prompt
+/// the user answered meanwhile.
+class _AnsweredMeanwhileRepository extends SitePermissionsRepository {
+  static var _reads = 0;
+
+  @override
+  Future<SitePermissions?> build({
+    required String origin,
+    required bool isPrivate,
+    required String? contextId,
+  }) async => _reads++ == 0
+      ? null
+      : SitePermissions(
+          origin: origin,
+          savedAt: 0,
+          location: SitePermissionStatus.allowed,
+        );
+}
+
 void main() {
+  // The toolbar badge keeps the provider alive with what it read at page load.
+  testWidgets('shows a prompt answered since the page loaded', (tester) async {
+    final permissions = sitePermissionsRepositoryProvider(
+      origin: 'https://example.com',
+      isPrivate: false,
+      contextId: null,
+    );
+    final container = ProviderContainer(
+      overrides: [permissions.overrideWith(_AnsweredMeanwhileRepository.new)],
+    );
+    addTearDown(container.dispose);
+    container.listen(permissions, (_, _) {});
+    await container.read(permissions.future);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PermissionsSection(
+                origin: 'https://example.com',
+                isPrivate: false,
+                contextId: null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Location'), findsOneWidget);
+    expect(find.text('Allow'), findsOneWidget);
+  });
+
   // A container can only change decisions it holds: Gecko offers no way to
   // create one there, so the sheet must not offer the others.
   testWidgets('in a container offers only the decisions it holds', (

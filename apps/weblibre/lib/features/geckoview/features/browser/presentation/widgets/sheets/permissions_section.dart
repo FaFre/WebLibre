@@ -27,6 +27,7 @@ import 'package:weblibre/features/geckoview/features/browser/domain/entities/sit
 import 'package:weblibre/features/geckoview/features/browser/domain/repositories/site_permissions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/permission_type_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/hooks/on_initialization.dart';
 
 /// Section widget displaying site permissions with toggles
 class PermissionsSection extends HookConsumerWidget {
@@ -46,13 +47,18 @@ class PermissionsSection extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final permissionsAsync = ref.watch(
-      sitePermissionsRepositoryProvider(
-        origin: origin,
-        isPrivate: isPrivate,
-        contextId: contextId,
-      ),
+    final permissionsProvider = sitePermissionsRepositoryProvider(
+      origin: origin,
+      isPrivate: isPrivate,
+      contextId: contextId,
     );
+    final permissionsAsync = ref.watch(permissionsProvider);
+
+    // The toolbar badge reads the site's permissions when the page loads and
+    // keeps them, so an answer to a prompt since then was missing here.
+    useOnInitialization(() {
+      if (context.mounted) ref.invalidate(permissionsProvider);
+    });
 
     return permissionsAsync.when(
       data: (permissions) => _PermissionsList(
