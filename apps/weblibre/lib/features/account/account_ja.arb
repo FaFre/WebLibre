@@ -1,0 +1,166 @@
+{
+  "account_screenTitle": "WebLibreアカウント",
+  "@account_screenTitle": {
+    "description": "Title of the settings screen for the WebLibre Account (the app's own optional online account for the supporter subscription, search credits and encrypted settings sync). WebLibre is the app name."
+  },
+  "account_searchHint": "アカウント設定を検索",
+  "@account_searchHint": {
+    "description": "Placeholder of the search field on the WebLibre Account screen."
+  },
+  "account_loadFailed": "アカウントの読み込みに失敗しました",
+  "@account_loadFailed": {
+    "description": "Error shown in place of the account screen content when the account state could not be loaded."
+  },
+  "account_sectionAccount": "アカウント",
+  "@account_sectionAccount": {
+    "description": "Section heading on the WebLibre Account screen for sign-in status."
+  },
+  "account_sectionSubscription": "サブスクリプション",
+  "@account_sectionSubscription": {
+    "description": "Section heading on the WebLibre Account screen for the supporter subscription."
+  },
+  "account_sectionSearchCredits": "検索クレジット",
+  "@account_sectionSearchCredits": {
+    "description": "Section heading on the WebLibre Account screen for prepaid search credits."
+  },
+  "account_sectionSettingsSnapshots": "",
+  "@account_sectionSettingsSnapshots": {
+    "description": "Section heading for encrypted copies of the app's settings stored in the account (\"snapshots\")."
+  },
+  "account_signInTitle": "アカウントにサインイン",
+  "@account_signInTitle": {
+    "description": "Row that starts signing in to the WebLibre Account; also the title of the account section while signed out."
+  },
+  "account_signInKeywords": "サインイン, アカウント, 認証, ログイン, ログオン",
+  "@account_signInKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_signInSyncKeyKeywords": "同期キー, 同期キーをリセット, 同期キーを初期化",
+  "@account_signInSyncKeyKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_signingInTitle": "サインイン処理中",
+  "@account_signingInTitle": {
+    "description": "Title of the account section while sign-in is in progress."
+  },
+  "account_signedInTitle": "サインイン中のアカウント",
+  "@account_signedInTitle": {
+    "description": "Title of the account section while signed in."
+  },
+  "account_signInFailedTitle": "サインイン失敗",
+  "@account_signInFailedTitle": {
+    "description": "Title of the account section, and heading of the error card, when signing in failed."
+  },
+  "account_syncAcrossDevicesSubtitle": "デバイス間で設定を同期します",
+  "@account_syncAcrossDevicesSubtitle": {
+    "description": "Line under the sign-in row explaining what the account is for."
+  },
+  "account_signingInSubtitle": "サインインが完了しました",
+  "@account_signingInSubtitle": {
+    "description": "Line under the account section while sign-in waits for the user to finish it on the sign-in web page."
+  },
+  "account_signedInFallback": "サインイン中",
+  "@account_signedInFallback": {
+    "description": "Shown in place of the user's name or email when signed in but neither is known."
+  },
+  "account_entrySupporterSubscriptionTitle": "サポーターサブスクリプション",
+  "@account_entrySupporterSubscriptionTitle": {
+    "description": "Title of the supporter subscription entry, shown as a settings search result."
+  },
+  "account_entrySupporterSubscriptionKeywords": "支払い, サポーター, サブスクリプション",
+  "@account_entrySupporterSubscriptionKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_entrySupporterSubscriptionSubtitle": "サブスクリプションと支払いの管理",
+  "@account_entrySupporterSubscriptionSubtitle": {
+    "description": "Summary of the supporter subscription entry, shown as a settings search result."
+  },
+  "account_entrySearchCreditsTitle": "検索クレジット",
+  "@account_entrySearchCreditsTitle": {
+    "description": "Title of the search credits entry, shown as a settings search result."
+  },
+  "account_entrySearchCreditsKeywords": "トークン, 検索パック",
+  "@account_entrySearchCreditsKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_entrySearchCreditsSubtitle": "クレジット残高, トークン発行と購入",
+  "@account_entrySearchCreditsSubtitle": {
+    "description": "Summary of the search credits entry, shown as a settings search result. Tokens are anonymous search tokens created from credits."
+  },
+  "account_entrySettingsSnapshotsTitle": "設定のスナップショット",
+  "@account_entrySettingsSnapshotsTitle": {
+    "description": "Title of the settings snapshots entry, shown as a settings search result."
+  },
+  "account_entrySettingsSnapshotsKeywords": "バックアップ, 設定の同期, 設定の保存",
+  "@account_entrySettingsSnapshotsKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_entrySettingsSnapshotsSubtitle": "同期されたアプリケーションの設定を保存および復元します",
+  "@account_entrySettingsSnapshotsSubtitle": {
+    "description": "Summary of the settings snapshots entry, shown as a settings search result."
+  },
+  "account_entryPreferencesSnapshotsTitle": "設定のスナップショット",
+  "@account_entryPreferencesSnapshotsTitle": {
+    "description": "Title of the preferences snapshots entry, shown as a settings search result."
+  },
+  "account_entryPreferencesSnapshotsKeywords": "バックアップ, 設定の同期",
+  "@account_entryPreferencesSnapshotsKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_sectionPreferencesSnapshots": "設定のスナップショット",
+  "@account_sectionPreferencesSnapshots": {
+    "description": "Section heading for encrypted copies of the browser engine preferences stored in the account."
+  },
+  "account_sectionEncryptedSync": "同期",
+  "@account_sectionEncryptedSync": {
+    "description": "Section heading for setting up end-to-end encrypted sync of settings."
+  },
+  "account_entrySetupEncryptedSyncTitle": "同期のセットアップ",
+  "@account_entrySetupEncryptedSyncTitle": {
+    "description": "Title of the encrypted sync setup entry, shown as a settings search result."
+  },
+  "account_entrySetupEncryptedSyncKeywords": "同期キー, バックアップ, スナップショット",
+  "@account_entrySetupEncryptedSyncKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "account_entrySetupEncryptedSyncSubtitle": "アカウントのパスワードを使用してエンドツーエンドの暗号化がされた同期を有効にします",
+  "@account_entrySetupEncryptedSyncSubtitle": {
+    "description": "Summary of the encrypted sync setup entry, shown as a settings search result."
+  },
+  "account_actionRestore": "復元",
+  "@account_actionRestore": {
+    "description": "Menu item of a stored snapshot, and confirm button of the restore dialog: replace the current settings with the snapshot."
+  },
+  "account_actionEditLabel": "ラベルを編集する",
+  "@account_actionEditLabel": {
+    "description": "Menu item of a stored snapshot that renames it, and title of the rename dialog."
+  },
+  "account_actionStore": "保存",
+  "@account_actionStore": {
+    "description": "Confirm button of the dialog that uploads a new encrypted snapshot."
+  },
+  "account_actionTryAgain": "再試行",
+  "@account_actionTryAgain": {
+    "description": "Button on the sign-in error card that starts sign-in again."
+  },
+  "account_actionSignOut": "サインアウト",
+  "@account_actionSignOut": {
+    "description": "Confirm button of the sign-out dialog."
+  },
+  "account_actionEnableSync": "同期を有効にする",
+  "@account_actionEnableSync": {
+    "description": "Button that sets up encrypted sync with the entered password."
+  },
+  "account_adoptTitleUsable": "このデバイスに古いサインインがあります",
+  "@account_adoptTitleUsable": {
+    "description": "Heading of a card about an account sign-in left over from an older app version, before each profile had its own account."
+  },
+  "account_adoptTitleUnusable": "古いサインインが読み込めません",
+  "@account_adoptTitleUnusable": {
+    "description": "Heading of the same card when the leftover sign-in is damaged."
+  },
+  "account_adoptRemoveIt": "削除",
+  "@account_adoptRemoveIt": {
+    "description": "Button on the damaged leftover sign-in card that deletes it."
+  }
+}
