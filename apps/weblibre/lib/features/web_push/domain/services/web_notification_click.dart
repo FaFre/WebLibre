@@ -351,15 +351,11 @@ class WebNotificationClickService extends _$WebNotificationClickService {
       await _refuse(click, _Refusal.groupWithoutRoute);
       return _HandOver.refused;
     }
-    // A tap that took a hold waits for the snapshot computed with it: the
-    // hold lists the storage as held, which changes the snapshot and not its
-    // route when a tab of it is open. An older snapshot passes the route
-    // check, and native, which has acknowledged the new one by the time the
-    // tap arrives, refuses a tap checked in the old one's generation.
+    // Waits for the snapshot computed now, also when an older one gives the
+    // storage the same route: see [_enforces].
     final replication = ref.read(proxySettingsReplicationProvider.notifier);
-    final withHold = held != null;
     if (!await replication.waitUntilInstalled(
-      (installed) => _enforces(installed, storageRoute, withHold: withHold),
+      (installed) => _enforces(installed, storageRoute),
       timeout: _routeInstallWait,
     )) {
       await _refuse(click, _Refusal.routeNotEnforced);
@@ -436,18 +432,15 @@ class WebNotificationClickService extends _$WebNotificationClickService {
     // storage on the general route, which the wait above then accepts. Read
     // again, after the generation the route was found in: what changes after
     // this read changes the routing, and native refuses a click for a
-    // generation it no longer holds. The generation is one whose snapshot
-    // gives the storage its whole policy as computed now, and for a tap with
-    // a hold is the snapshot computed now ([_enforces]).
-    final withHold = held != null;
-    final generation = _enforcedGeneration(storageRoute, withHold: withHold);
+    // generation it no longer holds. The generation is that of the snapshot
+    // computed now ([_enforces]).
+    final generation = _enforcedGeneration(storageRoute);
     final current = await _storageRoute(click, routingContext);
     if (current == null) {
       await _refuse(click, _Refusal.containerDeleted);
       return _HandOver.refused;
     }
-    if (generation == null ||
-        _enforcedGeneration(current, withHold: withHold) != generation) {
+    if (generation == null || _enforcedGeneration(current) != generation) {
       await _refuse(click, _Refusal.routingMovedOn);
       return _HandOver.refused;
     }
@@ -574,42 +567,27 @@ class WebNotificationClickService extends _$WebNotificationClickService {
   /// change meanwhile (the user switched from direct to a proxy, say) would
   /// otherwise be met by the acknowledgement of the push it replaced.
   ///
-  /// [withHold] for a tap that holds its storage for the window: [installed]
-  /// has to be the snapshot Dart computes now, which has the hold, also when
-  /// an older one gives the storage the same policy. Native refuses a tap
-  /// checked in a generation older than the one it acknowledged, and Dart
-  /// learns of an acknowledgement only after native.
-  bool _enforces(
-    ContainerRoutingSnapshot installed,
-    _StorageRoute storage, {
-    required bool withHold,
-  }) {
+  /// [installed] has to be the snapshot Dart computes now, also when an older
+  /// one gives the storage the same policy: the newer one is on its way then.
+  /// Native refuses a tap checked in a generation older than the one it
+  /// acknowledged, and Dart learns of an acknowledgement only after native. A
+  /// cold start pushes twice in a row while its tap waits, and the hold a tap
+  /// takes for its window changes the snapshot as well.
+  bool _enforces(ContainerRoutingSnapshot installed, _StorageRoute storage) {
     final current = ref.read(containerRoutingSnapshotProvider);
-    if (current == null) return false;
-    if (withHold && installed != current) return false;
+    if (current == null || installed != current) return false;
     final route = storage.routeIn(current);
     final context = storage.routingContext;
     return route != null &&
         isContextKnown(installed, context) &&
-        _routeEquality.equals(
-          effectiveRelationFor(installed, context),
-          route,
-        ) &&
-        // The rest of the storage's policy that snapshot carries, as a
-        // tab's open checks it
-        // (`ProxySettingsReplication.waitUntilContextRouted`).
-        sameContextRules(installed, current, context);
+        _routeEquality.equals(effectiveRelationFor(installed, context), route);
   }
 
   /// The generation of the snapshot Gecko acknowledged, while it routes
-  /// [storage] as it has to be routed ([_enforces], [withHold] as there);
-  /// null otherwise.
-  int? _enforcedGeneration(_StorageRoute storage, {required bool withHold}) =>
-      ref
-          .read(proxySettingsReplicationProvider.notifier)
-          .installedGenerationIf(
-            (installed) => _enforces(installed, storage, withHold: withHold),
-          );
+  /// [storage] as it has to be routed ([_enforces]); null otherwise.
+  int? _enforcedGeneration(_StorageRoute storage) => ref
+      .read(proxySettingsReplicationProvider.notifier)
+      .installedGenerationIf((installed) => _enforces(installed, storage));
 
   /// What decides the route the storage of [click] has to take, whose
   /// routing context is [routingContext]: read once, and applied to every

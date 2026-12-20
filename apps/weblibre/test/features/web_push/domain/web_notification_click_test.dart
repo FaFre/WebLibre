@@ -878,6 +878,36 @@ void main() {
       },
     );
 
+    test("is the newest one's, not that of an older one with the same route, "
+        'which a cold start has just replaced', () async {
+      // The tap's container is routed already when a second push follows,
+      // for something else. Native acknowledges it at once, and Dart hears
+      // of it later.
+      routing = _routing({generalContextId: []});
+      replication
+        ..installed = routing
+        ..generation = 1
+        ..waitForAcknowledgement = true;
+      routing = _routing({generalContextId: []}, held: ['iso2_other']);
+      container.invalidate(containerRoutingSnapshotProvider);
+      push.nativeGeneration = 2;
+      push.waiting.add(_click('a', 'gvctx.work'));
+
+      start();
+      engineReady();
+      await pumpEventQueue();
+
+      expect(push.delivered, isEmpty);
+
+      replication.acknowledge(routing!, 2);
+      await pumpEventQueue();
+
+      expect(push.delivered, ['a']);
+      expect(push.generations, {'a': 2});
+      expect(push.released, isEmpty);
+      expect(notices(), isEmpty);
+    });
+
     group("of a tap that takes a hold for its storage's window", () {
       setUp(() {
         // The tab is open in the storage: the snapshot Gecko acknowledged
