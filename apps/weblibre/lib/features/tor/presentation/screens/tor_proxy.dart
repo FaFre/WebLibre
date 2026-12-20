@@ -24,6 +24,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nullability/nullability.dart';
 import 'package:weblibre/core/branding/proxy_brands.dart';
+import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
@@ -183,22 +184,31 @@ class _TorServiceTile extends HookConsumerWidget {
     );
     final pendingRequest = useState<bool?>(null);
 
-    ref.listen(torProxyServiceProvider, (previous, next) {
-      if (next.hasValue && pendingRequest.value != null) {
-        final current = next.requireValue;
-        final prev = previous?.value;
-        if (current.isRunning != prev?.isRunning ||
-            current.bootstrapProgress != prev?.bootstrapProgress) {
-          if (pendingRequest.value == true) {
-            if (current.bootstrapProgress > 0) {
-              pendingRequest.value = null;
-            }
-          } else {
-            pendingRequest.value = null;
-          }
+    // The switch shows what was asked for until Tor has answered, whichever way:
+    // after a start that failed it has to be usable again.
+    Future<void> toggle(bool start) async {
+      pendingRequest.value = start;
+      try {
+        final service = ref.read(torProxyServiceProvider.notifier);
+        if (start) {
+          await service.startOrReconfigure(reconfigureIfRunning: false);
+        } else {
+          await service.disconnect();
         }
+      } catch (error, stackTrace) {
+        logger.e('Failed to toggle Tor', error: error, stackTrace: stackTrace);
+        if (context.mounted) {
+          showErrorMessage(
+            context,
+            start
+                ? l10n.proxy_startBrandFailed(torBrand, error.toString())
+                : l10n.proxy_stopBrandFailed(torBrand, error.toString()),
+          );
+        }
+      } finally {
+        if (context.mounted) pendingRequest.value = null;
       }
-    });
+    }
 
     final isRunning = status?.isRunning ?? false;
     final progress = status?.bootstrapProgress ?? 0;
@@ -211,21 +221,9 @@ class _TorServiceTile extends HookConsumerWidget {
           title: Text(l10n.tor_serviceLabel(torBrand)),
           subtitle: Text(l10n.tor_serviceSubtitle(torBrand)),
           value: pendingRequest.value ?? isRunning,
-          onChanged: isBusy
-              ? null
-              : (value) async {
-                  if (value) {
-                    pendingRequest.value = true;
-                    await ref
-                        .read(torProxyServiceProvider.notifier)
-                        .startOrReconfigure(reconfigureIfRunning: false);
-                  } else {
-                    pendingRequest.value = false;
-                    await ref
-                        .read(torProxyServiceProvider.notifier)
-                        .disconnect();
-                  }
-                },
+          // Usable while Tor connects, which can take forever: an unreachable
+          // bridge, a country without relays.
+          onChanged: pendingRequest.value != null ? null : toggle,
         ),
         if (pendingRequest.value != false && isBusy)
           Padding(

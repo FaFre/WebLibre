@@ -79,7 +79,7 @@ class TorService : Service() {
     fun initialize(handler: LogStreamHandler) {
         if (logHandler == null) {
             logHandler = handler
-            torManager = TorManager(applicationContext, handler)
+            torManager = TorManager.getInstance(applicationContext, handler)
 
             Log.d(TAG, "Service initialized with event streams")
         }
@@ -193,14 +193,8 @@ class TorService : Service() {
         super.onDestroy()
         Log.d(TAG, "Service destroyed")
 
-        // Tear down TorManager synchronously so receivers, transports, and the
-        // upstream tor-android service do not survive wrapper service teardown.
-        try {
-            torManager?.destroy()
-        } catch (e: Exception) {
-            Log.w(TAG, "Error destroying TorManager", e)
-        }
-
+        // The manager, and Tor with it, outlives this service: see TorManager.
+        torManager?.release()
         torManager = null
         logHandler = null
         scope.cancel()

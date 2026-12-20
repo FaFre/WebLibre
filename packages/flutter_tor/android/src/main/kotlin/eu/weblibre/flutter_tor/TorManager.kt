@@ -8,10 +8,13 @@ import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import eu.weblibre.flutter_tor.generated.TorConfiguration
 import eu.weblibre.flutter_tor.generated.TorStatus
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import net.freehaven.tor.control.RawEventListener
@@ -23,14 +26,29 @@ import java.io.File
 /**
  * Core Tor lifecycle manager
  * Handles starting/stopping Tor, control port connection, and event listening
+ *
+ * Tor runs inside the app's process, and ending it there is not safe: its worker threads
+ * outlive it and take the app down with them ("pthread_mutex_lock called on a destroyed
+ * mutex", about one stop in four). So it is loaded once and then kept: stopping switches its
+ * network off, which closes every connection and the SOCKS port, and starting sends the
+ * current settings and switches the network back on. That is why there is one manager per
+ * process, which outlives [eu.weblibre.flutter_tor.TorService].
  */
-class TorManager(
+class TorManager @VisibleForTesting internal constructor(
     private val context: Context,
-    private val logHandler: LogStreamHandler
+    @Volatile private var logHandler: LogStreamHandler
 ) {
     companion object {
         const val TAG = "TorManager"
         private const val STATUS_OFF_TIMEOUT_MS = 10_000L
+
+        private var instance: TorManager? = null
+
+        /** The manager of this process, which reports to [logHandler] from now on. */
+        @Synchronized
+        fun getInstance(context: Context, logHandler: LogStreamHandler): TorManager =
+            instance?.also { it.logHandler = logHandler }
+                ?: TorManager(context.applicationContext, logHandler).also { instance = it }
     }
 
     // GeoIP files live alongside other install assets. tor-android owns its own
@@ -38,8 +56,10 @@ class TorManager(
     private val installDir = File(context.filesDir, "tor_install")
     private var torServiceConnection: ServiceConnection? = null
 
+    /** Set while Tor is loaded, whether its network is on or off. */
     @Volatile
-    private var controlConnection: TorControlConnection? = null
+    @VisibleForTesting
+    internal var controlConnection: TorControlConnection? = null
 
     @Volatile
     private var torService: TorService? = null
@@ -49,8 +69,12 @@ class TorManager(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    // Store event listener as a field to prevent garbage collection
-    private var torEventListener: TorEventListener? = null
+    // One for as long as a connection lasts: jtorctl walks its listeners on its own thread,
+    // so they are not added or removed while events arrive. SETEVENTS turns the events off.
+    private val torEventListener = TorEventListener()
+
+    // A stop that comes during a start waits for it, instead of ending a Tor that is loading.
+    private val startStopLock = Mutex()
 
     var socksPort: Int = -1
         private set
@@ -62,7 +86,7 @@ class TorManager(
 
     private val statusLock = Any()
 
-    // Latch awaited by stop() — completed when upstream broadcasts STATUS_OFF.
+    // Latch awaited by unload() — completed when upstream broadcasts STATUS_OFF.
     @Volatile
     private var stopSignal: CompletableDeferred<Unit>? = null
 
@@ -93,22 +117,10 @@ class TorManager(
         }
     }
 
-    private var receiversRegistered = false
-
-    private fun registerReceivers() {
-        if (receiversRegistered) return
+    init {
         val lbm = LocalBroadcastManager.getInstance(context)
         lbm.registerReceiver(statusReceiver, IntentFilter(TorService.ACTION_STATUS))
         lbm.registerReceiver(errorReceiver, IntentFilter(TorService.ACTION_ERROR))
-        receiversRegistered = true
-    }
-
-    private fun unregisterReceivers() {
-        if (!receiversRegistered) return
-        val lbm = LocalBroadcastManager.getInstance(context)
-        try { lbm.unregisterReceiver(statusReceiver) } catch (_: Exception) {}
-        try { lbm.unregisterReceiver(errorReceiver) } catch (_: Exception) {}
-        receiversRegistered = false
     }
 
     /**
@@ -117,58 +129,64 @@ class TorManager(
      * @return SOCKS port (discovered from tor via `getInfo net/listeners/socks`)
      */
     suspend fun start(config: TorConfiguration): Int = withContext(Dispatchers.IO) {
-        if (isRunning) {
-            Log.w(TAG, "Tor already running")
-            return@withContext socksPort
-        }
-
-        try {
-            logHandler.notice("Starting Tor...")
-
-            installDir.mkdirs()
-            lastUpstreamStatus = TorService.STATUS_STARTING
-            registerReceivers()
-
-            val transport = TransportType.fromPigeon(config.transport)
-            val transportPorts = if (transport != TransportType.NONE && transport != TransportType.CUSTOM) {
-                logHandler.notice("Starting pluggable transport: $transport")
-                pluggableTransportManager.startTransport(transport)
-            } else if (transport == TransportType.CUSTOM) {
-                startCustomTransports(config.bridgeLines)
-            } else {
-                emptyMap()
+        startStopLock.withLock {
+            if (isRunning) {
+                Log.w(TAG, "Tor already running")
+                return@withLock socksPort
             }
 
-            val geoipFile = geoIpManager.getGeoIpFile(installDir)
-            val geoip6File = geoIpManager.getGeoIp6File(installDir)
+            try {
+                logHandler.notice("Starting Tor...")
 
-            val torConfig = TorConfig(config)
-            val torrcContent = torConfig.generateTorrc(
-                geoipFile = geoipFile,
-                geoip6File = geoip6File,
-                transportPorts = transportPorts
-            )
+                installDir.mkdirs()
 
-            // Tor reads torrc from the location upstream TorService passes via -f.
-            val torrcFile = TorService.getTorrc(context)
-            torConfig.writeTorrc(torrcFile, torrcContent)
+                val transport = TransportType.fromPigeon(config.transport)
+                val transportPorts = if (transport != TransportType.NONE && transport != TransportType.CUSTOM) {
+                    logHandler.notice("Starting pluggable transport: $transport")
+                    pluggableTransportManager.startTransport(transport)
+                } else if (transport == TransportType.CUSTOM) {
+                    startCustomTransports(config.bridgeLines)
+                } else {
+                    emptyMap()
+                }
 
-            Log.d(TAG, "Generated torrc at ${torrcFile.absolutePath}:\n$torrcContent")
+                val geoipFile = geoIpManager.getGeoIpFile(installDir)
+                val geoip6File = geoIpManager.getGeoIp6File(installDir)
 
-            // Note: do NOT write defaults-torrc here. Upstream's setDefaultProxyPorts()
-            // truncates and rewrites it on every start with `SOCKSPort/HTTPTunnelPort auto`.
-            // We neutralise those listeners with `SOCKSPort 0` / `HTTPTunnelPort 0` in
-            // the regular torrc instead (see TorConfig.kt).
+                val torConfig = TorConfig(config)
+                val torrcContent = torConfig.generateTorrc(
+                    geoipFile = geoipFile,
+                    geoip6File = geoip6File,
+                    transportPorts = transportPorts
+                )
 
-            startTorService()
+                Log.d(TAG, "Generated torrc:\n$torrcContent")
 
-            socksPort
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start Tor", e)
-            logHandler.error("Failed to start Tor: ${e.message}")
-            cleanup()
-            unregisterReceivers()
-            throw e
+                val conn = controlConnection?.also {
+                    // Replaces every setting of the last start, or none if Tor refuses one.
+                    it.loadConf(torrcContent)
+                    // Tor waits longer and longer between its attempts to download the relay
+                    // list, and keeps that up after an outage. A reload starts over; it does
+                    // not read the torrc again, see TorConfig.
+                    it.signal(TorControlCommands.SIGNAL_RELOAD)
+                } ?: run {
+                    // Tor reads torrc from the location upstream TorService passes via -f.
+                    // Note: do NOT write defaults-torrc here. Upstream's setDefaultProxyPorts()
+                    // truncates and rewrites it on every start with `SOCKSPort/HTTPTunnelPort auto`.
+                    // We neutralise those listeners in enableNetwork() instead.
+                    torConfig.writeTorrc(TorService.getTorrc(context), torrcContent)
+                    loadTor()
+                }
+
+                enableNetwork(conn)
+
+                socksPort
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to start Tor", e)
+                logHandler.error("Failed to start Tor: ${e.message}")
+                withContext(NonCancellable) { switchOff() }
+                throw e
+            }
         }
     }
 
@@ -197,9 +215,14 @@ class TorManager(
     }
 
     /**
-     * Start upstream tor-android TorService and bind to it.
+     * Load Tor, with its network still off, by binding to upstream's TorService.
+     *
+     * Bound only, never started: upstream's service is sticky, so Android would bring the app
+     * back for a started one after ending the process, also long after the user stopped Tor.
      */
-    private suspend fun startTorService() = suspendCancellableCoroutine<Unit> { continuation ->
+    private suspend fun loadTor(): TorControlConnection = suspendCancellableCoroutine { continuation ->
+        lastUpstreamStatus = TorService.STATUS_STARTING
+
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 Log.d(TAG, "TorService connected")
@@ -232,16 +255,11 @@ class TorManager(
                     }
 
                     if (conn != null && upstreamSocksPort != -1) {
+                        logHandler.notice("Connected to Tor control port")
+                        conn.addRawEventListener(torEventListener)
                         controlConnection = conn
-                        try {
-                            setupControlConnection(conn)
-                            if (continuation.isActive) {
-                                continuation.resume(Unit)
-                            }
-                        } catch (e: Exception) {
-                            if (continuation.isActive) {
-                                continuation.resumeWithException(e)
-                            }
+                        if (continuation.isActive) {
+                            continuation.resume(conn)
                         }
                     } else {
                         val error = Exception(
@@ -261,7 +279,6 @@ class TorManager(
                 Log.w(TAG, "TorService disconnected")
                 torService = null
                 controlConnection = null
-                torEventListener = null
             }
         }
 
@@ -270,8 +287,9 @@ class TorManager(
         val intent = Intent(context, org.torproject.jni.TorService::class.java)
 
         try {
-            context.startService(intent)
-            context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            check(context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
+                "Could not bind to upstream's TorService"
+            }
         } catch (e: Exception) {
             if (continuation.isActive) {
                 continuation.resumeWithException(e)
@@ -280,81 +298,70 @@ class TorManager(
     }
 
     /**
-     * Setup control connection and event listeners.
-     * Order: discover real SOCKS port → register listener → subscribe events → enable network.
+     * Switch the network of a loaded Tor on, with our own SOCKS port.
+     * Order: subscribe events → enable network → discover real SOCKS port.
      */
-    private fun setupControlConnection(conn: TorControlConnection) {
+    private fun enableNetwork(conn: TorControlConnection) {
+        // EVENT_STATUS_CLIENT must be included — upstream TorService relies on it
+        // internally to detect circuit-established and broadcast STATUS_ON.
+        conn.setEvents(listOf(
+            TorControlCommands.EVENT_OR_CONN_STATUS,
+            TorControlCommands.EVENT_CIRCUIT_STATUS,
+            TorControlCommands.EVENT_NOTICE_MSG,
+            TorControlCommands.EVENT_WARN_MSG,
+            TorControlCommands.EVENT_ERR_MSG,
+            TorControlCommands.EVENT_BANDWIDTH_USED,
+            TorControlCommands.EVENT_NEW_DESC,
+            TorControlCommands.EVENT_ADDRMAP,
+            TorControlCommands.EVENT_STATUS_CLIENT
+        ))
+
+        // Replace upstream's default SOCKS/HTTP listeners with our own. Upstream's
+        // defaults-torrc binds `SOCKSPort 9050|auto` and `HTTPTunnelPort 8118|auto`;
+        // a well-known port lets other apps on the device probe / use our SOCKS proxy,
+        // so we want a random one. We can't disable these in torrc (tor rejects mixing
+        // `SocksPort 0` with other SocksPort lines), so SETCONF here:
+        //  - SETCONF replaces the listener list (closes prev, opens new).
+        //  - `auto` is a bare-port token; SocksPort defaults to binding 127.0.0.1.
+        //  - SETCONF is recorded immediately, but listeners only physically bind
+        //    once DisableNetwork=0 (see GoLog: "DisableNetwork is set. ... Shutting
+        //    down all existing connections.") — so we read the port back AFTER
+        //    enabling network below.
         try {
-            logHandler.notice("Connected to Tor control port")
-
-            // Wire up event listener BEFORE enabling network so we don't miss bootstrap
-            // notices. Created as a field to keep a strong reference (avoids GC).
-            torEventListener = TorEventListener()
-            conn.addRawEventListener(torEventListener)
-
-            // EVENT_STATUS_CLIENT must be included — upstream TorService relies on it
-            // internally to detect circuit-established and broadcast STATUS_ON.
-            conn.setEvents(listOf(
-                TorControlCommands.EVENT_OR_CONN_STATUS,
-                TorControlCommands.EVENT_CIRCUIT_STATUS,
-                TorControlCommands.EVENT_NOTICE_MSG,
-                TorControlCommands.EVENT_WARN_MSG,
-                TorControlCommands.EVENT_ERR_MSG,
-                TorControlCommands.EVENT_BANDWIDTH_USED,
-                TorControlCommands.EVENT_NEW_DESC,
-                TorControlCommands.EVENT_ADDRMAP,
-                TorControlCommands.EVENT_STATUS_CLIENT
-            ))
-
-            // Replace upstream's default SOCKS/HTTP listeners with our own. Upstream's
-            // defaults-torrc binds `SOCKSPort 9050|auto` and `HTTPTunnelPort 8118|auto`;
-            // a well-known port lets other apps on the device probe / use our SOCKS proxy,
-            // so we want a random one. We can't disable these in torrc (tor rejects mixing
-            // `SocksPort 0` with other SocksPort lines), so SETCONF here:
-            //  - SETCONF replaces the listener list (closes prev, opens new).
-            //  - `auto` is a bare-port token; SocksPort defaults to binding 127.0.0.1.
-            //  - SETCONF is recorded immediately, but listeners only physically bind
-            //    once DisableNetwork=0 (see GoLog: "DisableNetwork is set. ... Shutting
-            //    down all existing connections.") — so we read the port back AFTER
-            //    enabling network below.
-            try {
-                conn.setConf("HTTPTunnelPort", "0")
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not disable HTTPTunnelPort", e)
-            }
-            conn.setConf("SocksPort", "auto")
-
-            // Set isRunning=true BEFORE enabling network so status is consistent
-            // when bootstrap events start arriving.
-            synchronized(statusLock) {
-                isRunning = true
-            }
-            logHandler.notice("Tor started successfully")
-            sendStatusUpdate()
-
-            Log.d(TAG, "Control connection setup complete, enabling network")
-            conn.setConf("DisableNetwork", "0")
-
-            // Now that listeners are physically bound, discover the random port tor
-            // chose. Poll briefly — binding takes a few hundred ms after enabling net.
-            socksPort = awaitSocksListener(conn)
-            if (socksPort <= 0) {
-                throw IllegalStateException("Failed to discover SOCKS listener after enabling network")
-            }
-            Log.d(TAG, "Bound random SOCKS port: $socksPort")
-            logHandler.notice("SOCKS port: $socksPort")
-            sendStatusUpdate()
-
-            startBootstrapPoller(conn)
+            conn.setConf("HTTPTunnelPort", "0")
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to setup control connection", e)
-            logHandler.error("Control connection error: ${e.message}")
-            synchronized(statusLock) {
-                isRunning = false
-            }
-            torEventListener = null
-            throw e
+            Log.w(TAG, "Could not disable HTTPTunnelPort", e)
         }
+        conn.setConf("SocksPort", "auto")
+
+        // Set isRunning=true BEFORE enabling network so status is consistent
+        // when bootstrap events start arriving.
+        synchronized(statusLock) {
+            isRunning = true
+        }
+        logHandler.notice("Tor started successfully")
+        sendStatusUpdate()
+
+        Log.d(TAG, "Control connection setup complete, enabling network")
+        conn.setConf("DisableNetwork", "0")
+        // Tor falls asleep after DormantClientTimeout without use, also while its network
+        // is off, and would then wait for a request before it connects.
+        conn.signal("ACTIVE")
+
+        // Now that listeners are physically bound, discover the random port tor
+        // chose. Poll briefly — binding takes a few hundred ms after enabling net.
+        val port = awaitSocksListener(conn)
+        if (port <= 0) {
+            throw IllegalStateException("Failed to discover SOCKS listener after enabling network")
+        }
+        synchronized(statusLock) {
+            socksPort = port
+        }
+        Log.d(TAG, "Bound random SOCKS port: $port")
+        logHandler.notice("SOCKS port: $port")
+        sendStatusUpdate()
+
+        startBootstrapPoller(conn)
     }
 
     /**
@@ -370,37 +377,40 @@ class TorManager(
         bootstrapPollJob = scope.launch {
             try {
                 while (isActive && isRunning && controlConnection === conn) {
-                    val info = try {
-                        conn.getInfo("status/bootstrap-phase")
+                    val progress = try {
+                        readBootstrapProgress(conn)
                     } catch (e: Exception) {
                         Log.w(TAG, "bootstrap-phase poll failed", e)
-                        null
+                        -1
                     }
-                    if (info != null) {
-                        val progress = Regex("""PROGRESS=(\d+)""").find(info)
-                            ?.groupValues?.get(1)?.toIntOrNull() ?: -1
-                        if (progress >= 0) {
-                            val changed = synchronized(statusLock) {
-                                if (progress > bootstrapProgress) {
-                                    bootstrapProgress = progress
-                                    true
-                                } else false
-                            }
-                            if (changed) {
-                                sendStatusUpdate()
-                                if (progress == 100) {
-                                    logHandler.notice("Tor is ready!")
-                                    break
-                                }
-                            } else if (progress == 100) {
-                                break
-                            }
-                        }
-                    }
+                    updateBootstrapProgress(progress)
+                    if (progress == 100) break
                     delay(750)
                 }
             } finally {
                 Log.d(TAG, "Bootstrap poller exiting")
+            }
+        }
+    }
+
+    /** How far Tor has come, or -1 if it does not say. */
+    private fun readBootstrapProgress(conn: TorControlConnection): Int {
+        val progress = Regex("""PROGRESS=(\d+)""").find(conn.getInfo("status/bootstrap-phase").orEmpty())
+            ?.groupValues?.get(1)?.toIntOrNull() ?: return -1
+        // Tor keeps saying 100 from before its network was switched off, while it has yet to
+        // connect again.
+        return if (progress == 100 && conn.getInfo("status/circuit-established") != "1") 99 else progress
+    }
+
+    /** Progress only ever goes up, and a late answer does not count once Tor is off. */
+    private fun updateBootstrapProgress(progress: Int) {
+        val changed = synchronized(statusLock) {
+            (isRunning && progress > bootstrapProgress).also { if (it) bootstrapProgress = progress }
+        }
+        if (changed) {
+            sendStatusUpdate()
+            if (progress == 100) {
+                logHandler.notice("Tor is ready!")
             }
         }
     }
@@ -426,79 +436,76 @@ class TorManager(
     }
 
     /**
-     * Stop Tor and cleanup
+     * Stop Tor: closes its connections and its SOCKS port, and keeps it loaded.
      */
     suspend fun stop() = withContext(Dispatchers.IO) {
-        Log.d(TAG, "Stopping Tor")
-        logHandler.notice("Stopping Tor...")
-
-        val signal = CompletableDeferred<Unit>().also { stopSignal = it }
-
-        try {
-            // DON'T call shutdownTor() here - let upstream's onDestroy() handle it,
-            // otherwise we get a broken pipe error.
-            cleanup()
-
-            // Wait for upstream to broadcast STATUS_OFF (which it does after releasing
-            // its static runLock). Without this, the next start() can hang on runLock.lock().
-            val arrived = withTimeoutOrNull(STATUS_OFF_TIMEOUT_MS) { signal.await(); true } ?: false
-            if (!arrived) {
-                Log.w(TAG, "Did not receive STATUS_OFF within ${STATUS_OFF_TIMEOUT_MS}ms — proceeding anyway")
-            }
-
+        startStopLock.withLock {
+            Log.d(TAG, "Stopping Tor")
+            logHandler.notice("Stopping Tor...")
+            switchOff()
             logHandler.notice("Tor stopped")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error stopping Tor", e)
-            cleanup()
-        } finally {
-            stopSignal = null
-            unregisterReceivers()
+        }
+    }
+
+    /** Stop Tor if its service goes away without [stop]. Does not wait for it. */
+    fun release() {
+        if (isRunning) {
+            scope.launch { stop() }
         }
     }
 
     /**
-     * Cleanup resources. Safe to call from any thread.
+     * Switch Tor's network off. Tor is ended only if it does not take the command, or had not
+     * come up: then nothing else is sure to stop its traffic.
      */
-    private fun cleanup() {
+    private suspend fun switchOff() {
+        bootstrapPollJob?.cancel()
+        bootstrapPollJob = null
+
+        val networkIsOff = try {
+            controlConnection?.run {
+                setConf("DisableNetwork", "1")
+                setEvents(emptyList())
+            } != null
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not switch Tor's network off", e)
+            false
+        }
+        if (!networkIsOff) unloadTor()
+
+        pluggableTransportManager.stopAll()
         synchronized(statusLock) {
             isRunning = false
             bootstrapProgress = 0
             socksPort = -1
         }
+        sendStatusUpdate()
+    }
 
-        bootstrapPollJob?.cancel()
-        bootstrapPollJob = null
-
-        val conn = controlConnection
-        val listener = torEventListener
-        if (conn != null) {
-            try { conn.setEvents(emptyList()) } catch (_: Exception) {}
-            if (listener != null) {
-                try { conn.removeRawEventListener(listener) } catch (_: Exception) {}
-            }
-        }
-        torEventListener = null
+    /**
+     * End Tor itself, by unbinding upstream's service.
+     */
+    private suspend fun unloadTor() {
         controlConnection = null
-
-        // unbindService / stopService are safe from any thread; no need to hop to Main
-        // (the previous runBlocking(Dispatchers.Main) wrapper risked deadlocking with
-        // the IO-dispatcher caller chain in FlutterTorPlugin.stopTor).
-        try {
-            torServiceConnection?.let { context.unbindService(it) }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error unbinding TorService", e)
-        }
+        torService = null
+        val connection = torServiceConnection ?: return
         torServiceConnection = null
 
+        val signal = CompletableDeferred<Unit>().also { stopSignal = it }
         try {
-            context.stopService(Intent(context, org.torproject.jni.TorService::class.java))
-        } catch (e: Exception) {
-            Log.w(TAG, "Error stopping TorService", e)
-        }
+            // DON'T call shutdownTor() here - let upstream's onDestroy() handle it,
+            // otherwise we get a broken pipe error.
+            context.unbindService(connection)
 
-        torService = null
-        pluggableTransportManager.stopAll()
-        sendStatusUpdate()
+            // Wait for upstream to broadcast STATUS_OFF, which its onDestroy() does.
+            // Without this, the next start() can bind to the service that is going away.
+            withTimeoutOrNull(STATUS_OFF_TIMEOUT_MS) { signal.await() }
+                ?: Log.w(TAG, "Did not receive STATUS_OFF within ${STATUS_OFF_TIMEOUT_MS}ms — proceeding anyway")
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "Error unbinding TorService", e)
+        } finally {
+            stopSignal = null
+        }
     }
 
     /**
@@ -520,7 +527,7 @@ class TorManager(
         synchronized(statusLock) {
             val status = TorStatus(
                 isRunning = isRunning,
-                socksPort = if (isRunning) socksPort.toLong() else null,
+                socksPort = socksPort.takeIf { isRunning && it > 0 }?.toLong(),
                 bootstrapProgress = bootstrapProgress.toLong(),
                 currentCircuit = null, // TODO: track current circuit
                 exitNodeCountry = null // TODO: track exit node country
@@ -546,21 +553,7 @@ class TorManager(
             // Bootstrap progress can arrive in two formats:
             //   - EVENT_NOTICE_MSG: "Bootstrapped 85% (loading_descriptors): ..."
             //   - EVENT_STATUS_CLIENT: "NOTICE BOOTSTRAP PROGRESS=85 TAG=... SUMMARY=..."
-            val progress = extractBootstrapProgress(eventData)
-            if (progress >= 0) {
-                val changed = synchronized(statusLock) {
-                    if (progress > bootstrapProgress) {
-                        bootstrapProgress = progress
-                        true
-                    } else false
-                }
-                if (changed) {
-                    sendStatusUpdate()
-                    if (progress == 100) {
-                        logHandler.notice("Tor is ready!")
-                    }
-                }
-            }
+            updateBootstrapProgress(extractBootstrapProgress(eventData))
 
             logHandler.handleTorEvent(eventType, eventData)
         }
@@ -574,11 +567,5 @@ class TorManager(
             }
             return -1
         }
-    }
-
-    fun destroy() {
-        cleanup()
-        unregisterReceivers()
-        scope.cancel()
     }
 }

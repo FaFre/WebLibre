@@ -33,6 +33,9 @@ class TorConfig(private val config: TorConfiguration) {
         // (setConf DisableNetwork 0) AFTER our event listener is wired up so we
         // don't miss bootstrap events.
         append("DisableNetwork 1\n")
+        // The torrc on disk is the one Tor was loaded with. Later settings come over the
+        // control port, and a reload (TorManager.start) must not go back from them.
+        append("__ReloadTorrcOnSIGHUP 0\n")
         append("\n")
 
         if (geoipFile != null && geoipFile.exists()) {
