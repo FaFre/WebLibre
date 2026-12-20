@@ -4615,15 +4615,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String browser_resumeToMoveTitle(String container) {
-    return 'Resume $container to move this tab?';
+    return '¿Reanudar el contenedor «$container» para mover esta pestaña?';
   }
 
   @override
-  String get browser_resumeAndMove => 'Resume and move';
+  String get browser_resumeAndMove => 'Reanudar y mover';
 
   @override
   String get browser_resumeToMoveCancelled =>
-      'Tab not moved. The container stays frozen.';
+      'No se movió la pestaña. El contenedor sigue congelado.';
 
   @override
   String get browser_containerFrozenToBeSafeLabel =>
@@ -4957,18 +4957,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Reproducir contenido protegido (DRM)';
 
   @override
-  String get browser_permissionLocalDevice => 'Apps on This Device';
+  String get browser_permissionLocalDevice =>
+      'Aplicaciones de este dispositivo';
 
   @override
   String get browser_permissionLocalDeviceDescription =>
-      'Connect to apps running on this device.';
+      'Conectarse a aplicaciones que se ejecutan en este dispositivo.';
 
   @override
-  String get browser_permissionLocalNetwork => 'Devices on Your Network';
+  String get browser_permissionLocalNetwork => 'Dispositivos de tu red';
 
   @override
   String get browser_permissionLocalNetworkDescription =>
-      'Connect to devices on your local network, such as a router or printer.';
+      'Conectarse a dispositivos de tu red local, como un router o una impresora.';
 
   @override
   String get browser_tabReorderBlockedMessage =>

@@ -4159,15 +4159,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String browser_resumeToMoveTitle(String container) {
-    return 'Resume $container to move this tab?';
+    return '要恢复容器“$container”以移动此标签页吗？';
   }
 
   @override
-  String get browser_resumeAndMove => 'Resume and move';
+  String get browser_resumeAndMove => '恢复并移动';
 
   @override
-  String get browser_resumeToMoveCancelled =>
-      'Tab not moved. The container stays frozen.';
+  String get browser_resumeToMoveCancelled => '标签页未移动。容器仍保持冻结。';
 
   @override
   String get browser_containerFrozenToBeSafeLabel => '因记录损坏，为安全起见已冻结';
@@ -4480,18 +4479,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get browser_permissionMediaKeySystem => '播放受保护的内容（DRM）';
 
   @override
-  String get browser_permissionLocalDevice => 'Apps on This Device';
+  String get browser_permissionLocalDevice => '此设备上的应用';
 
   @override
-  String get browser_permissionLocalDeviceDescription =>
-      'Connect to apps running on this device.';
+  String get browser_permissionLocalDeviceDescription => '连接到此设备上运行的应用。';
 
   @override
-  String get browser_permissionLocalNetwork => 'Devices on Your Network';
+  String get browser_permissionLocalNetwork => '你的网络中的设备';
 
   @override
   String get browser_permissionLocalNetworkDescription =>
-      'Connect to devices on your local network, such as a router or printer.';
+      '连接到你本地网络中的设备，例如路由器或打印机。';
 
   @override
   String get browser_tabReorderBlockedMessage => '请清除标签页视图的筛选或搜索后再调整顺序';

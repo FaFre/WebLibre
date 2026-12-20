@@ -4549,15 +4549,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String browser_resumeToMoveTitle(String container) {
-    return 'Resume $container to move this tab?';
+    return 'Lanjutkan kontainer \"$container\" untuk memindahkan tab ini?';
   }
 
   @override
-  String get browser_resumeAndMove => 'Resume and move';
+  String get browser_resumeAndMove => 'Lanjutkan dan pindahkan';
 
   @override
   String get browser_resumeToMoveCancelled =>
-      'Tab not moved. The container stays frozen.';
+      'Tab tidak dipindahkan. Kontainer tetap dibekukan.';
 
   @override
   String get browser_containerFrozenToBeSafeLabel =>
@@ -4885,18 +4885,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Putar Konten Terlindungi (DRM)';
 
   @override
-  String get browser_permissionLocalDevice => 'Apps on This Device';
+  String get browser_permissionLocalDevice => 'Aplikasi di Perangkat Ini';
 
   @override
   String get browser_permissionLocalDeviceDescription =>
-      'Connect to apps running on this device.';
+      'Terhubung ke aplikasi yang berjalan di perangkat ini.';
 
   @override
-  String get browser_permissionLocalNetwork => 'Devices on Your Network';
+  String get browser_permissionLocalNetwork => 'Perangkat di Jaringan Anda';
 
   @override
   String get browser_permissionLocalNetworkDescription =>
-      'Connect to devices on your local network, such as a router or printer.';
+      'Terhubung ke perangkat di jaringan lokal Anda, seperti router atau printer.';
 
   @override
   String get browser_tabReorderBlockedMessage =>

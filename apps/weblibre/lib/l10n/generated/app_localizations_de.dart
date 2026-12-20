@@ -4945,18 +4945,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Geschützte Inhalte abspielen (DRM)';
 
   @override
-  String get browser_permissionLocalDevice => 'Apps on This Device';
+  String get browser_permissionLocalDevice => 'Apps auf diesem Gerät';
 
   @override
   String get browser_permissionLocalDeviceDescription =>
-      'Connect to apps running on this device.';
+      'Mit Apps verbinden, die auf diesem Gerät laufen.';
 
   @override
-  String get browser_permissionLocalNetwork => 'Devices on Your Network';
+  String get browser_permissionLocalNetwork => 'Geräte im lokalen Netzwerk';
 
   @override
   String get browser_permissionLocalNetworkDescription =>
-      'Connect to devices on your local network, such as a router or printer.';
+      'Mit Geräten im lokalen Netzwerk verbinden, etwa einem Router oder Drucker.';
 
   @override
   String get browser_tabReorderBlockedMessage =>
