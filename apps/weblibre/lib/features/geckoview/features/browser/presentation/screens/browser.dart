@@ -21,6 +21,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +63,7 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/provid
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/close_tab_helper.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/container_freeze_actions.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/load_after_failure.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/addon_popup_bottom_sheet.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/bottom_app_bar.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/browser_modules/browser_fab.dart';
@@ -340,10 +342,13 @@ const _proxyHealthErrorTypes = {
   'ERROR_NET_TIMEOUT',
 };
 
+/// [failure] follows the tab from the moment the error arrived, so a queued
+/// error is judged by what the tab reported since then.
 typedef _PendingProxyLoadError = ({
   String? contextId,
   String errorType,
   String? url,
+  LoadAfterFailure failure,
 });
 
 class _BrowserScaffoldTheme extends ConsumerWidget {
@@ -1130,12 +1135,12 @@ class BrowserScreen extends HookConsumerWidget {
     final activeProxyPromptKeys = useRef(<String>{});
     final pendingProxyLoadErrors = useRef(<String, _PendingProxyLoadError>{});
     final pendingProxyLoadErrorWatches = useRef(
-      <String, ProviderSubscription<bool>>{},
+      <String, StreamSubscription<TabContentState>>{},
     );
     useEffect(
       () => () {
         for (final watch in pendingProxyLoadErrorWatches.value.values) {
-          watch.close();
+          unawaited(watch.cancel());
         }
         pendingProxyLoadErrorWatches.value.clear();
       },
@@ -1143,8 +1148,26 @@ class BrowserScreen extends HookConsumerWidget {
     );
 
     _PendingProxyLoadError? takeQueuedProxyLoadError(String tabId) {
-      pendingProxyLoadErrorWatches.value.remove(tabId)?.close();
+      final watch = pendingProxyLoadErrorWatches.value.remove(tabId);
+      if (watch != null) unawaited(watch.cancel());
       return pendingProxyLoadErrors.value.remove(tabId);
+    }
+
+    /// Calls [onNewLoad] once [tabId] starts a load after the one [failure]
+    /// is about. The stream replays the tab's last state first, which is the
+    /// state [LoadAfterFailure] starts from.
+    StreamSubscription<TabContentState> watchForLoadAfter(
+      String tabId,
+      LoadAfterFailure failure,
+      void Function() onNewLoad,
+    ) {
+      late final StreamSubscription<TabContentState> subscription;
+      return subscription = eventService.tabContentEvents.listen((state) {
+        if (state.id == tabId && failure.startsNewLoad(state)) {
+          unawaited(subscription.cancel());
+          onNewLoad();
+        }
+      });
     }
 
     /// Defers [error] until [tabId] is shown — unless the tab loads again
@@ -1153,12 +1176,12 @@ class BrowserScreen extends HookConsumerWidget {
     /// has since loaded again, in the background, is no longer sitting on
     /// that failure, and reloading it would only throw the new page away.
     void queueProxyLoadError(String tabId, _PendingProxyLoadError error) {
+      takeQueuedProxyLoadError(tabId);
       pendingProxyLoadErrors.value[tabId] = error;
-      pendingProxyLoadErrorWatches.value[tabId] ??= ref.listenManual(
-        tabStateProvider(tabId).select((state) => state?.isLoading ?? false),
-        (previous, isLoading) {
-          if (isLoading) takeQueuedProxyLoadError(tabId);
-        },
+      pendingProxyLoadErrorWatches.value[tabId] = watchForLoadAfter(
+        tabId,
+        error.failure,
+        () => takeQueuedProxyLoadError(tabId),
       );
     }
 
@@ -1247,28 +1270,33 @@ class BrowserScreen extends HookConsumerWidget {
     /// back since says the error is not its business, and the tab stays on
     /// the error page. The queue drops an error once its tab loads again
     /// ([queueProxyLoadError]), so the answer is still about the page shown.
+    /// It comes with the [LoadAfterFailure] that followed it there; a new
+    /// error starts one, as it arrives.
     Future<void> handleProxyLoadError({
       required String tabId,
       required String? contextId,
       required String? url,
       required String errorType,
       bool concernsProxyDecided = false,
+      LoadAfterFailure? queuedFailure,
     }) async {
       final promptKey = '$tabId:${url ?? errorType}';
       if (!activeProxyPromptKeys.value.add(promptKey)) return;
 
-      // Set once this tab starts a load of its own while the waits below run.
-      // The unattended reload is only ever meant to get a tab past the load
-      // that failed in the routing-install window; a tab that has started
-      // loading again since — because the user retried, or because the engine
-      // did — is no longer sitting on that failure, and reloading it would
-      // throw away the page and the scroll position they now have.
+      // Set once this tab starts a load after the one that failed, while the
+      // waits below run. The unattended reload is only ever meant to get a tab
+      // past the load that failed in the routing-install window; a tab that
+      // has started loading again since — because the user retried, or
+      // because the engine did — is no longer sitting on that failure, and
+      // reloading it would throw away the page and the scroll position they
+      // now have. The failed load's own start does not count: it often
+      // arrives after its error ([LoadAfterFailure]).
+      final failure = queuedFailure ?? LoadAfterFailure();
       var tabReloadedMeanwhile = false;
-      final tabLoadSubscription = ref.listenManual(
-        tabStateProvider(tabId).select((state) => state?.isLoading ?? false),
-        (previous, isLoading) {
-          if (isLoading) tabReloadedMeanwhile = true;
-        },
+      final tabLoadSubscription = watchForLoadAfter(
+        tabId,
+        failure,
+        () => tabReloadedMeanwhile = true,
       );
 
       try {
@@ -1338,6 +1366,7 @@ class BrowserScreen extends HookConsumerWidget {
               contextId: contextId,
               errorType: errorType,
               url: url,
+              failure: failure,
             ));
           }
           return;
@@ -1404,7 +1433,7 @@ class BrowserScreen extends HookConsumerWidget {
           stackTrace: stackTrace,
         );
       } finally {
-        tabLoadSubscription.close();
+        unawaited(tabLoadSubscription.cancel());
         activeProxyPromptKeys.value.remove(promptKey);
       }
     }
@@ -1423,6 +1452,7 @@ class BrowserScreen extends HookConsumerWidget {
           url: pending.url,
           errorType: pending.errorType,
           concernsProxyDecided: true,
+          queuedFailure: pending.failure,
         ),
       );
       return null;
@@ -1478,6 +1508,7 @@ class BrowserScreen extends HookConsumerWidget {
             contextId: event.contextId,
             errorType: event.errorType,
             url: event.url,
+            failure: LoadAfterFailure(),
           ));
           return;
         }
