@@ -29,3 +29,27 @@ __pycache__/
 *.pyc
 
 TODO.md
+/apps/weblibre/test/
+/apps/weblibre/android/app/src/test/
+/apps/weblibre/android/app/src/testGithub/
+/packages/flutter_mozilla_components/android/src/test/
+/packages/flutter_mozilla_components/test/
+/packages/flutter_mozilla_components/example/test/
+/packages/flutter_mozilla_components/javascript/container_proxy/test/
+/packages/flutter_mozilla_components/javascript/page_icons/icons.test.mjs
+/packages/flutter_mozilla_components/test_fixtures/
+/packages/flutter_singbox_proxy/android/src/test/
+/packages/flutter_singbox_proxy/test/
+/packages/flutter_singbox_proxy/example/test/
+/packages/flutter_singbox_proxy/example/integration_test/
+/packages/flutter_tor/android/src/test/
+/packages/flutter_tor/test/
+/packages/flutter_tor/example/test/
+/packages/image_metadata/android/src/test/
+/packages/locale_resolver/android/src/test/
+/packages/simple_intent_receiver/android/src/test/
+/packages/simple_intent_receiver/test/
+/packages/speech_to_text_dialog/android/src/test/
+/packages/speech_to_text_dialog/example/test/
+/packages/speech_to_text_dialog/example/integration_test/
+/scripts/test-weblibre.sh

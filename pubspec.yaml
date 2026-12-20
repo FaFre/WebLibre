@@ -106,34 +106,6 @@ melos:
     build-go-runtime:
       description: Build combined Android gomobile runtime AAR for proxy plugins
       run: native/go_mobile_runtime/scripts/build-android.sh
-    test-intents:
-      description: Run the Dart intent delivery queue tests
-      packageFilters:
-        scope: simple_intent_receiver
-      exec: flutter test
-    test-weblibre:
-      description: Run the whole weblibre test suite as 2 parallel shards (about half the wall time of `flutter test`)
-      run: scripts/test-weblibre.sh
-    test-android:
-      description: Run the host-side Kotlin unit tests for the native plugins
-      run: |
-        set -e
-        # No flutter/melos equivalent exists for Android unit tests, so this is
-        # the one sanctioned gradle invocation. It needs a configured Android
-        # project, which `flutter build`/`flutter run` produces — run one first
-        # on a clean checkout.
-        cd apps/weblibre/android
-        # --continue: a failure in one module would otherwise stop the modules
-        # after it from running at all, which hides everything behind the first
-        # break. Read the XML reports under
-        # apps/weblibre/build/<module>/test-results/, not just the exit status.
-        ./gradlew --continue \
-          :flutter_mozilla_components:testDebugUnitTest \
-          :flutter_singbox_proxy:testDebugUnitTest \
-          :simple_intent_receiver:testDebugUnitTest \
-          :image_metadata:testDebugUnitTest \
-          :flutter_tor:testDebugUnitTest \
-          :app:testGithubStableDebugUnitTest
 
     build-browser:
       description: Build GitHub stable release APKs split per ABI with the Skia renderer

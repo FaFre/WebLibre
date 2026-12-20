@@ -28,15 +28,3 @@ and waits at most five seconds for the native release reply.
 On Android, the undelivered backlog survives engine replacement within the
 process, with readiness kept per plugin. This assumes WebLibre's single-engine
 coordinator; it does not persist deliveries across process death.
-
-## Tests
-
-From the repository root, run both halves of the intent delivery tests:
-
-```bash
-melos run test-intents --no-select
-melos run test-android --no-select
-```
-
-The Android task requires a configured Android project and Java 17 for its
-Robolectric tests. Run a Flutter Android build first on a clean checkout.

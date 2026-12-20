@@ -452,9 +452,8 @@ class _Filesystem {
   /// journals and restore workspaces that prove an operation was in flight.
   ///
   /// Until the arbitration Pigeon API lands (plan phase 5), this is Dart's own
-  /// read rather than a query to the native arbiter. The shared fixtures under
-  /// `packages/flutter_mozilla_components/test_fixtures/startup/` are what keep
-  /// the two answers identical.
+  /// read rather than a query to the native arbiter. The shared startup fixtures
+  /// keep the two answers identical.
   Future<MaintenanceReservation> resolveMaintenanceReservation() async {
     await initializeGlobalPaths();
 

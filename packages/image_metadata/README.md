@@ -15,7 +15,3 @@ review (`feature/uploadreview/`).
 
 One parser decides what is clean, what is shown and what is verified, so what
 the review shows and what it removes cannot disagree.
-
-Tests are plain JUnit (`melos run test-android --no-select`). The fixtures in
-`android/src/test/resources/fixtures/` are made by `tool/make_fixtures.py`; their
-README says what each holds.

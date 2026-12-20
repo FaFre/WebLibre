@@ -21,9 +21,9 @@ to catch.
 
 The test suites load this file and assert the same verdicts:
 
-- `android/src/test/kotlin/.../startup/LaunchRoutingTest.kt` (`RoutingResolutionTest`)
-- `javascript/container_proxy/test/unit/RoutingParity.test.ts`
-- `apps/weblibre/test/features/proxy/domain/services/routing_parity_test.dart`
+- the Kotlin `RoutingResolutionTest`
+- the container-proxy `RoutingParity.test.ts`
+- the Dart `routing_parity_test.dart`
 
 Gradle puts this directory on the unit-test classpath via `test.resources.srcDirs`;
 the TypeScript and Dart suites read it by relative path. Add a case here rather
