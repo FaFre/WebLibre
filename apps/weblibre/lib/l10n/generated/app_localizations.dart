@@ -17237,10 +17237,10 @@ abstract class AppLocalizations {
   /// **'A pinned search bar above the home sections'**
   String get settings_homeSearchBarTopDescription;
 
-  /// Explanation under "In the tab bar". QR means QR code scanning.
+  /// Explanation under "In the tab bar".
   ///
   /// In en, this message translates to:
-  /// **'The tab bar\'s address field, with QR and voice search'**
+  /// **'The tab bar\'s address field'**
   String get settings_homeSearchBarTabBarDescription;
 
   /// Title of the general settings screen and category.
@@ -18010,7 +18010,7 @@ abstract class AppLocalizations {
   /// Comma-separated search terms for this setting. Not displayed; include synonyms users might type.
   ///
   /// In en, this message translates to:
-  /// **'search, bar, position, address, url, top, bottom, tab bar, home'**
+  /// **'search, bar, position, address, url, top, bottom, tab bar, home, layout'**
   String get settings_indexHomeSearchBarPlacementKeywords;
 
   /// Explanation of that setting.
@@ -19868,6 +19868,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'bangs'**
   String get settings_searchSectionBangShortcutsKeywords;
+
+  /// Name of home's search bar in the Toolbar & Layout editor: a section of its settings list, and a part of the preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Bar'**
+  String get settings_searchBarSectionTitle;
+
+  /// Row in the Toolbar & Layout settings, heading and screen title for choosing and ordering the buttons at the end of the search bars (scan QR code, voice search).
+  ///
+  /// In en, this message translates to:
+  /// **'Customize Search Bar Buttons'**
+  String get settings_customizeSearchBarButtons;
+
+  /// Comma-separated search terms for this setting. Not displayed; include synonyms users might type.
+  ///
+  /// In en, this message translates to:
+  /// **'microphone, mic, voice, dictation, speech, qr, barcode, camera, scan, icons, hide, remove, reorder'**
+  String get settings_customizeSearchBarButtonsKeywords;
+
+  /// Explanation under that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose and order the buttons shown in search bars'**
+  String get settings_customizeSearchBarButtonsSubtitle;
+
+  /// Instruction at the top of that screen. Search bars are the ones on the home page, new tabs, the tab view and feeds. Toolbar buttons have a settings screen of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder. Switch a button off to remove it from every search bar. Toolbar buttons are set up separately.'**
+  String get settings_searchBarButtonsHint;
 
   /// Section heading on the search settings screen for history and suggestions.
   ///

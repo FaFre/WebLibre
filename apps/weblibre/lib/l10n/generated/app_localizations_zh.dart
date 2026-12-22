@@ -9825,7 +9825,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_homeSearchBarTopDescription => '固定在主页版块上方的搜索栏';
 
   @override
-  String get settings_homeSearchBarTabBarDescription => '标签栏的地址栏，带有扫码和语音搜索';
+  String get settings_homeSearchBarTabBarDescription => '标签栏的地址栏';
 
   @override
   String get settings_generalTitle => '常规';
@@ -10243,7 +10243,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_indexHomeSearchBarPlacementKeywords =>
-      '搜索,搜索栏,位置,地址,网址,顶部,底部,标签栏,主页';
+      '搜索,搜索栏,位置,地址,网址,顶部,底部,标签栏,主页,布局';
 
   @override
   String get settings_indexHomeSearchBarPlacementSubtitle => '主页提供搜索框的位置';
@@ -11279,6 +11279,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_searchSectionBangShortcutsKeywords => 'bang,bangs';
+
+  @override
+  String get settings_searchBarSectionTitle => '搜索栏';
+
+  @override
+  String get settings_customizeSearchBarButtons => '自定义搜索栏按钮';
+
+  @override
+  String get settings_customizeSearchBarButtonsKeywords =>
+      '麦克风,语音,听写,二维码,条形码,相机,扫描,图标,隐藏,移除,排序';
+
+  @override
+  String get settings_customizeSearchBarButtonsSubtitle => '选择搜索栏显示的按钮及其顺序';
+
+  @override
+  String get settings_searchBarButtonsHint =>
+      '拖动以调整顺序。关闭某个按钮即可从所有搜索栏中移除它。工具栏按钮需单独设置。';
 
   @override
   String get settings_searchSectionHistorySuggestionsTitle => '历史记录与建议';

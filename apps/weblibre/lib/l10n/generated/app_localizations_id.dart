@@ -10656,7 +10656,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settings_homeSearchBarTabBarDescription =>
-      'Kolom alamat di bilah tab, dengan QR dan pencarian suara';
+      'Kolom alamat di bilah tab';
 
   @override
   String get settings_generalTitle => 'Umum';
@@ -11130,7 +11130,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settings_indexHomeSearchBarPlacementKeywords =>
-      'cari, bilah, posisi, alamat, url, atas, bawah, bilah tab, beranda, search bar';
+      'cari, bilah, posisi, alamat, url, atas, bawah, bilah tab, beranda, search bar, tata letak, layout';
 
   @override
   String get settings_indexHomeSearchBarPlacementSubtitle =>
@@ -12286,6 +12286,25 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settings_searchSectionBangShortcutsKeywords => 'bang, bangs';
+
+  @override
+  String get settings_searchBarSectionTitle => 'Bilah Pencarian';
+
+  @override
+  String get settings_customizeSearchBarButtons =>
+      'Sesuaikan Tombol Bilah Pencarian';
+
+  @override
+  String get settings_customizeSearchBarButtonsKeywords =>
+      'mikrofon, suara, dikte, qr, barcode, kamera, pindai, ikon, sembunyikan, hapus, urutkan ulang, microphone, voice, scan';
+
+  @override
+  String get settings_customizeSearchBarButtonsSubtitle =>
+      'Pilih dan urutkan tombol yang ditampilkan di bilah pencarian';
+
+  @override
+  String get settings_searchBarButtonsHint =>
+      'Seret untuk menata ulang. Matikan tombol untuk menghapusnya dari semua bilah pencarian. Tombol bilah alat diatur secara terpisah.';
 
   @override
   String get settings_searchSectionHistorySuggestionsTitle => 'Riwayat & Saran';

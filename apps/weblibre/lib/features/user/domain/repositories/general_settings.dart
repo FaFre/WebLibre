@@ -21,6 +21,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show Locale;
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/locale.dart' as intl;
@@ -175,6 +176,7 @@ const generalSettingJsonKeys = <String>{
   'desktopModeSites',
   'pinnedBangs',
   'rememberedPrompts',
+  'searchBarButtons',
   'visibilitySwitches',
 };
 
@@ -222,7 +224,10 @@ class GeneralSettingsRepository extends _$GeneralSettingsRepository {
 
     return await db.transaction(() async {
       for (final MapEntry(:key, :value) in newJson.entries) {
-        if (oldJson[key] != value) {
+        // By content: `toJson` builds every list and map anew, so by identity
+        // each save would write all of them back, over a change saved since
+        // `current` was read.
+        if (!const DeepCollectionEquality().equals(oldJson[key], value)) {
           await db.settingDao.updateSetting(key, _partitionKey, value);
         }
       }

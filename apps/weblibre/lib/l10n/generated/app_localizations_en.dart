@@ -10552,7 +10552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_homeSearchBarTabBarDescription =>
-      'The tab bar\'s address field, with QR and voice search';
+      'The tab bar\'s address field';
 
   @override
   String get settings_generalTitle => 'General';
@@ -11019,7 +11019,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_indexHomeSearchBarPlacementKeywords =>
-      'search, bar, position, address, url, top, bottom, tab bar, home';
+      'search, bar, position, address, url, top, bottom, tab bar, home, layout';
 
   @override
   String get settings_indexHomeSearchBarPlacementSubtitle =>
@@ -12149,6 +12149,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_searchSectionBangShortcutsKeywords => 'bangs';
+
+  @override
+  String get settings_searchBarSectionTitle => 'Search Bar';
+
+  @override
+  String get settings_customizeSearchBarButtons =>
+      'Customize Search Bar Buttons';
+
+  @override
+  String get settings_customizeSearchBarButtonsKeywords =>
+      'microphone, mic, voice, dictation, speech, qr, barcode, camera, scan, icons, hide, remove, reorder';
+
+  @override
+  String get settings_customizeSearchBarButtonsSubtitle =>
+      'Choose and order the buttons shown in search bars';
+
+  @override
+  String get settings_searchBarButtonsHint =>
+      'Drag to reorder. Switch a button off to remove it from every search bar. Toolbar buttons are set up separately.';
 
   @override
   String get settings_searchSectionHistorySuggestionsTitle =>

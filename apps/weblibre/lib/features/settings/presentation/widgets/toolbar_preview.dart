@@ -53,6 +53,7 @@ import 'package:weblibre/features/settings/presentation/widgets/layout_part.dart
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/search_bar_buttons.dart';
 
 /// The window the layout preview draws.
 enum PreviewDevice {
@@ -185,15 +186,30 @@ BrowserChromeLayout previewChromeLayout(
 /// window of [device] [availableWidth] wide with no page between them, as it
 /// does with [LayoutPreview.pageGivesWay]. Null for a side rail, which runs
 /// the window's full height and is only ever scaled as a whole.
+///
+/// With [part] the search bar, that is home's: where it sits on the page, the
+/// page keeps the room for it.
 double? previewBarsExtent(
   BrowserChromeLayout layout, {
   required Size device,
   required double availableWidth,
+  LayoutPart? part,
 }) {
   if (layout.isRail) return null;
   final scale = math.min(availableWidth / device.width, 1.0);
-  return (layout.topBarHeight + layout.bottomBarHeight) * scale;
+  return (layout.topBarHeight +
+          layout.bottomBarHeight +
+          _pageExtentOf(part, layout)) *
+      scale;
 }
+
+/// Height of the page that shows [part], for the search bar where it sits on
+/// the page; zero for a part in a bar.
+double _pageExtentOf(LayoutPart? part, BrowserChromeLayout layout) =>
+    part == LayoutPart.searchBar &&
+        layout.homeSearchBarPlacement != HomeSearchBarPlacement.tabBar
+    ? _PreviewPage.searchPillExtent
+    : 0;
 
 /// Why [state] cannot be shown in [pageLayout] (the layout of the plain page
 /// state), or null when it can.
@@ -316,7 +332,7 @@ class LayoutPreview extends HookConsumerWidget {
   /// Whether the page between horizontal bars may shrink to nothing, so the
   /// bars keep their real size however little room is left: while a part's
   /// settings take most of the screen, the window comes down to the bars
-  /// holding it.
+  /// holding it. A [selectedPart] on the page keeps the room it needs there.
   final bool pageGivesWay;
 
   /// The touch target a part keeps however small it is drawn: Material's
@@ -404,7 +420,9 @@ class LayoutPreview extends HookConsumerWidget {
           available: constraints.biggest,
           chromeExtent: layout.topBarHeight + layout.bottomBarHeight,
           isRail: layout.isRail,
-          minPageHeight: pageGivesWay ? 0 : kMinPreviewPageHeight,
+          minPageHeight: pageGivesWay
+              ? _pageExtentOf(selectedPart, layout)
+              : kMinPreviewPageHeight,
         );
 
         // Measured once laid out; set only when it changed, so the rebuild it
@@ -689,16 +707,16 @@ class PreviewWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final home = state == PreviewSampleState.home;
+    // Home's search bar: the address field, or the home surface's own pill.
+    // Resolved for the previewed window, as the layout is: `auto` stands the
+    // pill down under a bottom tab bar.
+    final homeSearchInTabBar =
+        home && layout.homeSearchBarPlacement == HomeSearchBarPlacement.tabBar;
 
     final page = _PreviewPage(
       home: home,
       onScroll: onPageScroll,
-      // The home surface's own pill, unless the address field is the home's
-      // search entry. Resolved for the previewed window, as the layout is:
-      // `auto` stands the pill down under a bottom tab bar.
-      showHomeSearchPill:
-          home &&
-          layout.homeSearchBarPlacement != HomeSearchBarPlacement.tabBar,
+      showHomeSearchPill: home && !homeSearchInTabBar,
     );
 
     final Widget window;
@@ -710,6 +728,7 @@ class PreviewWindow extends StatelessWidget {
           bar: layout.rail!,
           railWidth: layout.railWidth,
           home: home,
+          isHomeSearchBar: homeSearchInTabBar,
           stackingMode: stackingMode,
         ),
       );
@@ -758,6 +777,7 @@ class PreviewWindow extends StatelessWidget {
               child: PreviewBar(
                 bar: top,
                 home: home,
+                isHomeSearchBar: homeSearchInTabBar,
                 stackingMode: stackingMode,
               ),
             ),
@@ -768,6 +788,7 @@ class PreviewWindow extends StatelessWidget {
               child: PreviewBar(
                 bar: bottom,
                 home: home,
+                isHomeSearchBar: homeSearchInTabBar,
                 stackingMode: stackingMode,
               ),
             ),
@@ -788,6 +809,7 @@ class PreviewBar extends HookConsumerWidget {
     required this.stackingMode,
     this.railWidth = BrowserTabBar.compactRailWidth,
     this.home = false,
+    this.isHomeSearchBar = false,
   });
 
   /// What the bar holds, and the edge it is docked to.
@@ -799,6 +821,10 @@ class PreviewBar extends HookConsumerWidget {
 
   /// Whether the browser home is showing, where the address field is empty.
   final bool home;
+
+  /// Whether that empty address field is home's search bar
+  /// ([HomeSearchBarPlacement.tabBar]), with its buttons.
+  final bool isHomeSearchBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -891,13 +917,22 @@ class PreviewBar extends HookConsumerWidget {
       return button;
     }
 
-    final title = home
-        ? _PreviewSearchField(hint: l10n.browser_searchOrEnterUrl)
-        : switch (BrowserTabBar.titleStyleFor(
-            position: bar.position,
-            railWidth: railWidth,
-            layout: settings.tabBarLayout,
-          )) {
+    final titleStyle = BrowserTabBar.titleStyleFor(
+      position: bar.position,
+      railWidth: railWidth,
+      layout: settings.tabBarLayout,
+    );
+    final homeField = titleStyle == BrowserTabBarTitleStyle.rail
+        ? EmptyRailAddressField(quarterTurns: railOnLeft ? 3 : 1, onTap: _noop)
+        : _PreviewSearchField(
+            hint: l10n.browser_searchOrEnterUrl,
+            showButtons: isHomeSearchBar,
+          );
+    final title = isHomeSearchBar
+        ? PreviewPartRegion(part: LayoutPart.searchBar, child: homeField)
+        : home
+        ? homeField
+        : switch (titleStyle) {
             BrowserTabBarTitleStyle.rail => _RailPreviewTitle(
               tabState: previewTabState,
               quarterTurns: railOnLeft ? 3 : 1,
@@ -1099,6 +1134,12 @@ _previewItems(
 /// The page between the bars: a skeleton of a web page, or of the browser
 /// home.
 class _PreviewPage extends StatelessWidget {
+  static const _padding = 16.0;
+  static const _searchPillHeight = 48.0;
+
+  /// Height of the top of the home page that shows its search pill whole.
+  static const searchPillExtent = _searchPillHeight + 2 * _padding;
+
   /// Height the home page is laid out in at least: its padding, the search
   /// pill and a row of shortcuts.
   static const _minHomeHeight = 160.0;
@@ -1147,14 +1188,18 @@ class _PreviewPage extends StatelessWidget {
               minHeight: 0,
               maxHeight: math.max(constraints.maxHeight, _minHomeHeight),
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(_padding),
                 child: Column(
                   children: [
                     if (showHomeSearchPill)
                       SizedBox(
-                        height: 48,
-                        child: _PreviewSearchField(
-                          hint: l10n.browser_searchOrEnterUrl,
+                        height: _searchPillHeight,
+                        child: PreviewPartRegion(
+                          part: LayoutPart.searchBar,
+                          child: _PreviewSearchField(
+                            hint: l10n.browser_searchOrEnterUrl,
+                            showButtons: true,
+                          ),
                         ),
                       ),
                     const Spacer(),
@@ -1244,9 +1289,12 @@ class _PreviewPage extends StatelessWidget {
 
 /// An empty address field, as the home surface shows it.
 class _PreviewSearchField extends StatelessWidget {
-  const _PreviewSearchField({required this.hint});
+  const _PreviewSearchField({required this.hint, this.showButtons = false});
 
   final String hint;
+
+  /// Whether it carries the search bar buttons, as home's search bar does.
+  final bool showButtons;
 
   @override
   Widget build(BuildContext context) {
@@ -1273,6 +1321,7 @@ class _PreviewSearchField extends StatelessWidget {
               ),
             ),
           ),
+          if (showButtons) const SearchBarButtons.preview(),
         ],
       ),
     );

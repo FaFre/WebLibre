@@ -13059,9 +13059,9 @@
   "@settings_homeSearchBarTopDescription": {
     "description": "Explanation under \"Top of the home page\"."
   },
-  "settings_homeSearchBarTabBarDescription": "The tab bar's address field, with QR and voice search",
+  "settings_homeSearchBarTabBarDescription": "The tab bar's address field",
   "@settings_homeSearchBarTabBarDescription": {
-    "description": "Explanation under \"In the tab bar\". QR means QR code scanning."
+    "description": "Explanation under \"In the tab bar\"."
   },
   "settings_generalTitle": "General",
   "@settings_generalTitle": {
@@ -13601,7 +13601,7 @@
   "@settings_indexHomeSearchBarPlacementTitle": {
     "description": "Setting for where the home page search bar appears."
   },
-  "settings_indexHomeSearchBarPlacementKeywords": "search, bar, position, address, url, top, bottom, tab bar, home",
+  "settings_indexHomeSearchBarPlacementKeywords": "search, bar, position, address, url, top, bottom, tab bar, home, layout",
   "@settings_indexHomeSearchBarPlacementKeywords": {
     "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
   },
@@ -14970,6 +14970,26 @@
   "settings_searchSectionBangShortcutsKeywords": "bangs",
   "@settings_searchSectionBangShortcutsKeywords": {
     "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "settings_searchBarSectionTitle": "Search Bar",
+  "@settings_searchBarSectionTitle": {
+    "description": "Name of home's search bar in the Toolbar & Layout editor: a section of its settings list, and a part of the preview."
+  },
+  "settings_customizeSearchBarButtons": "Customize Search Bar Buttons",
+  "@settings_customizeSearchBarButtons": {
+    "description": "Row in the Toolbar & Layout settings, heading and screen title for choosing and ordering the buttons at the end of the search bars (scan QR code, voice search)."
+  },
+  "settings_customizeSearchBarButtonsKeywords": "microphone, mic, voice, dictation, speech, qr, barcode, camera, scan, icons, hide, remove, reorder",
+  "@settings_customizeSearchBarButtonsKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "settings_customizeSearchBarButtonsSubtitle": "Choose and order the buttons shown in search bars",
+  "@settings_customizeSearchBarButtonsSubtitle": {
+    "description": "Explanation under that row."
+  },
+  "settings_searchBarButtonsHint": "Drag to reorder. Switch a button off to remove it from every search bar. Toolbar buttons are set up separately.",
+  "@settings_searchBarButtonsHint": {
+    "description": "Instruction at the top of that screen. Search bars are the ones on the home page, new tabs, the tab view and feeds. Toolbar buttons have a settings screen of their own."
   },
   "settings_searchSectionHistorySuggestionsTitle": "History & Suggestions",
   "@settings_searchSectionHistorySuggestionsTitle": {

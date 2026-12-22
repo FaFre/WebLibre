@@ -115,14 +115,6 @@ List<SettingsSectionDefinition> generalSettingsSections(
           keywords: settingsKeywords(l10n.settings_showModalBarrierKeywords),
           child: const _ShowModalBarrierTile(),
         ),
-        SettingsEntryDefinition(
-          title: l10n.settings_showSearchCloseButtonTitle,
-          subtitle: l10n.settings_indexShowCloseButtonSubtitle,
-          keywords: settingsKeywords(
-            l10n.settings_showSearchCloseButtonKeywords,
-          ),
-          child: const _ShowSearchCloseButtonTile(),
-        ),
       ],
     ),
     SettingsSectionDefinition(
@@ -450,33 +442,6 @@ class _ShowModalBarrierTile extends HookConsumerWidget {
             .save(
               (currentSettings) =>
                   currentSettings.copyWith.showModalBarrier(value),
-            );
-      },
-    );
-  }
-}
-
-class _ShowSearchCloseButtonTile extends HookConsumerWidget {
-  const _ShowSearchCloseButtonTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final showSearchCloseButton = ref.watch(
-      storedGeneralSettingsProvider.select((s) => s.showSearchCloseButton),
-    );
-    final l10n = AppLocalizations.of(context);
-
-    return SwitchListTile.adaptive(
-      title: Text(l10n.settings_showSearchCloseButtonTitle),
-      subtitle: Text(l10n.settings_showSearchCloseButtonSubtitle),
-      secondary: const Icon(Icons.close),
-      value: showSearchCloseButton,
-      onChanged: (value) async {
-        await ref
-            .read(saveGeneralSettingsControllerProvider.notifier)
-            .save(
-              (currentSettings) =>
-                  currentSettings.copyWith.showSearchCloseButton(value),
             );
       },
     );

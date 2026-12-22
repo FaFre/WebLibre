@@ -26,7 +26,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/home_target.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
-import 'package:weblibre/features/settings/presentation/utils/home_search_bar_placement_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/home_target_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/search_field_placement_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
@@ -75,14 +74,6 @@ List<SettingsSectionDefinition> homeSettingsSections(BuildContext context) {
       title: l10n.settings_layoutSectionTitle,
       keywords: settingsKeywords(l10n.settings_layoutSectionKeywords),
       entries: [
-        SettingsEntryDefinition(
-          title: l10n.settings_indexHomeSearchBarPlacementTitle,
-          subtitle: l10n.settings_indexHomeSearchBarPlacementSubtitle,
-          keywords: settingsKeywords(
-            l10n.settings_indexHomeSearchBarPlacementKeywords,
-          ),
-          child: const _HomeSearchBarPlacementTile(),
-        ),
         SettingsEntryDefinition(
           title: l10n.settings_customizeHomeSectionsTitle,
           subtitle: l10n.settings_customizeHomeSectionsSubtitle,
@@ -237,50 +228,6 @@ class _HomeTargetOnLastTabClosedTile extends ConsumerWidget {
   }
 }
 
-/// Where the home surface's search entry sits.
-///
-/// A placement, not a visibility toggle: the home surface has no address field
-/// of its own, so one of the two positions always holds it. There is no "off".
-class _HomeSearchBarPlacementTile extends ConsumerWidget {
-  const _HomeSearchBarPlacementTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(storedGeneralSettingsProvider);
-    final resolved = ref.watch(displayedHomeSearchBarPlacementProvider);
-    final l10n = AppLocalizations.of(context);
-
-    return RadioGroup<HomeSearchBarPlacement>(
-      groupValue: settings.homeSearchBarPlacement,
-      onChanged: (value) async {
-        if (value == null) return;
-
-        await ref
-            .read(saveGeneralSettingsControllerProvider.notifier)
-            .save((s) => s.copyWith.homeSearchBarPlacement(value));
-      },
-      child: Column(
-        children: [
-          for (final placement in HomeSearchBarPlacement.values)
-            RadioListTile<HomeSearchBarPlacement>(
-              value: placement,
-              title: Text(placement.label(context)),
-              // Auto says what it currently resolves to; the fixed choices
-              // already describe themselves.
-              subtitle: Text(
-                placement == HomeSearchBarPlacement.auto
-                    ? l10n.settings_homeSearchBarCurrentlyLabel(
-                        resolved.label(context),
-                      )
-                    : placement.description(context),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Which edge of the new tab page — and the address editor, the same screen —
 /// holds the input field.
 class _SearchFieldPlacementTile extends ConsumerWidget {
@@ -305,6 +252,11 @@ class _SearchFieldPlacementTile extends ConsumerWidget {
       },
       child: Column(
         children: [
+          ListTile(
+            leading: const Icon(Icons.search),
+            title: Text(l10n.settings_indexSearchFieldPlacementTitle),
+            subtitle: Text(l10n.settings_indexSearchFieldPlacementSubtitle),
+          ),
           for (final placement in SearchFieldPlacement.values)
             RadioListTile<SearchFieldPlacement>(
               value: placement,

@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/window_size_class.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/entities/remembered_prompt.dart';
+import 'package:weblibre/domain/entities/search_bar_button.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/app_links/domain/entities/app_link_rule.dart';
 import 'package:weblibre/features/app_links/domain/entities/context_app_link_policy.dart';
@@ -452,6 +453,11 @@ class GeneralSettings with FastEquatable {
   @JsonKey(unknownEnumValue: SearchFieldPlacement.auto)
   final SearchFieldPlacement searchFieldPlacement;
 
+  /// The buttons at the end of the search bars, in the user's order, with the
+  /// ones switched off kept in place. Always holds every [SearchBarButton].
+  @JsonKey(fromJson: parseSearchBarButtons)
+  final List<SearchBarButtonEntry> searchBarButtons;
+
   /// The wallpaper shown behind the home surface, as a file name within the
   /// profile's wallpaper directory — never a path. Null means no wallpaper, and
   /// the home surface keeps its aura backdrop.
@@ -786,6 +792,7 @@ class GeneralSettings with FastEquatable {
     required this.homeTargetOnLastTabClosed,
     required this.homeSearchBarPlacement,
     required this.searchFieldPlacement,
+    required this.searchBarButtons,
     required this.homeWallpaperFile,
     required this.homeWallpaperBlur,
     required this.homeWallpaperDim,
@@ -897,6 +904,7 @@ class GeneralSettings with FastEquatable {
     bool? homeTargetOnLastTabClosed,
     HomeSearchBarPlacement? homeSearchBarPlacement,
     SearchFieldPlacement? searchFieldPlacement,
+    List<SearchBarButtonEntry>? searchBarButtons,
     this.homeWallpaperFile,
     double? homeWallpaperBlur,
     double? homeWallpaperDim,
@@ -1008,6 +1016,7 @@ class GeneralSettings with FastEquatable {
        homeSearchBarPlacement =
            homeSearchBarPlacement ?? HomeSearchBarPlacement.auto,
        searchFieldPlacement = searchFieldPlacement ?? SearchFieldPlacement.auto,
+       searchBarButtons = searchBarButtons ?? defaultSearchBarButtons,
        // Clamped on the way in: these reach the widget tree as an ImageFilter
        // sigma and a colour alpha, and a value read back from a hand-edited
        // database must not be able to hand either one something invalid.
@@ -1603,6 +1612,7 @@ class GeneralSettings with FastEquatable {
     homeTargetOnLastTabClosed,
     homeSearchBarPlacement,
     searchFieldPlacement,
+    searchBarButtons,
     homeWallpaperFile,
     homeWallpaperBlur,
     homeWallpaperDim,

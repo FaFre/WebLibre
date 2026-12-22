@@ -25,8 +25,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/contextual_toolbar/data/providers/toolbar_button_configs.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/contextual_toolbar/domain/entities/toolbar_config_location.dart';
+import 'package:weblibre/features/settings/presentation/controllers/edited_search_bar_buttons.dart';
 import 'package:weblibre/features/settings/presentation/screens/contextual_toolbar_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/menu_layout_settings.dart';
+import 'package:weblibre/features/settings/presentation/screens/search_bar_buttons_settings.dart';
 import 'package:weblibre/features/settings/presentation/utils/toolbar_preview_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/layout_part.dart';
 import 'package:weblibre/features/settings/presentation/widgets/reset_to_defaults_menu.dart';
@@ -37,7 +39,7 @@ import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 /// The settings of the selected [part] of the preview: the entries of its
 /// section, drawn by the same widgets as the full list, and the editor it has
-/// inline ([layoutPartEditor]): a toolbar's buttons, the menu's arrangement.
+/// inline ([layoutPartEditor]): a bar's buttons, the menu's arrangement.
 class LayoutPartSettings extends HookConsumerWidget {
   const LayoutPartSettings({
     super.key,
@@ -68,6 +70,7 @@ class LayoutPartSettings extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final menuShown = ref.watch(menuCustomizationShown);
     final editor = layoutPartEditor(part, menuShown: menuShown);
     final sections = layoutPartSections(context, part, editor: editor);
@@ -94,6 +97,27 @@ class LayoutPartSettings extends HookConsumerWidget {
       return null;
     }, [revealEditor]);
 
+    Widget toolbarButtons(
+      ToolbarConfigLocation location, {
+      required String title,
+    }) => SliverMainAxisGroup(
+      slivers: [
+        _ButtonsHeader(
+          title: title,
+          editor: editor!,
+          onReset: () => unawaited(
+            reportFailedToolbarEdit(
+              context,
+              ref
+                  .read(toolbarButtonLayoutProvider(location).notifier)
+                  .resetToDefaults(),
+            ),
+          ),
+        ),
+        ToolbarButtonConfigEditor(location: location),
+      ],
+    );
+
     final settings = CustomScrollView(
       controller: scrollController,
       slivers: [
@@ -115,14 +139,28 @@ class LayoutPartSettings extends HookConsumerWidget {
           ),
         ),
         if (editor != null) ...[
-          switch (editor.buttonLocation) {
-            final location? => SliverMainAxisGroup(
+          switch (editor) {
+            ToolbarLayoutEditor.contextualButtons => toolbarButtons(
+              ToolbarConfigLocation.contextual,
+              title: l10n.settings_customizeToolbarButtons,
+            ),
+            ToolbarLayoutEditor.switcherButtons => toolbarButtons(
+              ToolbarConfigLocation.quickSwitcher,
+              title: l10n.settings_customizeSwitcherButtons,
+            ),
+            ToolbarLayoutEditor.searchBarButtons => SliverMainAxisGroup(
               slivers: [
-                SliverToBoxAdapter(child: _ButtonsHeader(location: location)),
-                ToolbarButtonConfigEditor(location: location),
+                _ButtonsHeader(
+                  title: l10n.settings_customizeSearchBarButtons,
+                  editor: editor,
+                  onReset: ref
+                      .read(editedSearchBarButtonsProvider.notifier)
+                      .resetToDefaults,
+                ),
+                const SearchBarButtonsEditor(),
               ],
             ),
-            null => const MenuLayoutEditor(),
+            ToolbarLayoutEditor.menu => const MenuLayoutEditor(),
           },
         ],
       ],
@@ -160,6 +198,7 @@ ToolbarLayoutEditor? layoutPartEditor(
 }) => switch (part) {
   LayoutPart.contextualToolbar => ToolbarLayoutEditor.contextualButtons,
   LayoutPart.quickTabSwitcher => ToolbarLayoutEditor.switcherButtons,
+  LayoutPart.searchBar => ToolbarLayoutEditor.searchBarButtons,
   LayoutPart.menu when menuShown => ToolbarLayoutEditor.menu,
   _ => null,
 };
@@ -168,6 +207,7 @@ ToolbarLayoutEditor? layoutPartEditor(
 LayoutPart layoutPartOfEditor(ToolbarLayoutEditor editor) => switch (editor) {
   ToolbarLayoutEditor.contextualButtons => LayoutPart.contextualToolbar,
   ToolbarLayoutEditor.switcherButtons => LayoutPart.quickTabSwitcher,
+  ToolbarLayoutEditor.searchBarButtons => LayoutPart.searchBar,
   ToolbarLayoutEditor.menu => LayoutPart.menu,
 };
 
@@ -199,52 +239,42 @@ List<SettingsSectionDefinition> layoutPartSections(
 
 /// Names the inline button editor and offers its reset in an overflow menu,
 /// as the button screen's app bar does.
-class _ButtonsHeader extends ConsumerWidget {
-  const _ButtonsHeader({required this.location});
+class _ButtonsHeader extends StatelessWidget {
+  const _ButtonsHeader({
+    required this.title,
+    required this.editor,
+    required this.onReset,
+  });
 
-  final ToolbarConfigLocation location;
+  final String title;
+  final ToolbarLayoutEditor editor;
+  final VoidCallback onReset;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              switch (location) {
-                ToolbarConfigLocation.contextual =>
-                  l10n.settings_customizeToolbarButtons,
-                ToolbarConfigLocation.quickSwitcher =>
-                  l10n.settings_customizeSwitcherButtons,
-              },
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-          ResetToDefaultsMenu(
-            onOpenFullScreen: () =>
-                openToolbarLayoutEditorScreen(context, switch (location) {
-                  ToolbarConfigLocation.contextual =>
-                    ToolbarLayoutEditor.contextualButtons,
-                  ToolbarConfigLocation.quickSwitcher =>
-                    ToolbarLayoutEditor.switcherButtons,
-                }),
-            onReset: () => unawaited(
-              reportFailedToolbarEdit(
-                context,
-                ref
-                    .read(toolbarButtonLayoutProvider(location).notifier)
-                    .resetToDefaults(),
-              ),
+            ResetToDefaultsMenu(
+              onOpenFullScreen: () =>
+                  openToolbarLayoutEditorScreen(context, editor),
+              onReset: onReset,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

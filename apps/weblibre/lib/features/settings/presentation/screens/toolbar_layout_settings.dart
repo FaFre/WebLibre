@@ -109,9 +109,14 @@ final class ToolbarLayoutEditorViewState {
       copyWith(selectedPart: part, revealEditor: null);
 
   /// [part] open with its editor scrolled into view, for a "Customize …"
-  /// row.
+  /// row. The search bar is home's, so the preview goes there to show it.
   ToolbarLayoutEditorViewState openEditor(LayoutPart part) =>
-      select(part).copyWith(revealEditor: (part: part));
+      select(part).copyWith(
+        revealEditor: (part: part),
+        sampleState: part == LayoutPart.searchBar
+            ? PreviewSampleState.home
+            : sampleState,
+      );
 }
 
 class ToolbarLayoutSettingsScreen extends HookConsumerWidget {
@@ -641,6 +646,7 @@ class _PreviewWithSheet extends HookConsumerWidget {
           layout,
           device: previewWindow.size,
           availableWidth: constraints.maxWidth - _openPadding.horizontal,
+          part: part,
         );
         final stops = PartSheetStops.resolve(
           available: available,

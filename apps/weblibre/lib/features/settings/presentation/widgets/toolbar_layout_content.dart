@@ -23,9 +23,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/providers/window_size_class.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
-import 'package:weblibre/features/geckoview/features/browser/features/contextual_toolbar/domain/entities/toolbar_config_location.dart';
 import 'package:weblibre/features/settings/domain/hidden_settings.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
+import 'package:weblibre/features/settings/presentation/utils/home_search_bar_placement_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/quick_tab_switcher_placement_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/relative_distance_slider_tile.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
@@ -42,6 +42,7 @@ import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 /// that opens just its own settings.
 enum ToolbarLayoutSection {
   tabBar,
+  searchBar,
   contextualToolbar,
   quickTabSwitcher,
 
@@ -58,6 +59,7 @@ List<SettingsSectionDefinition> toolbarLayoutSettingsSections(
 
   return [
     toolbarLayoutSection(context, ToolbarLayoutSection.tabBar),
+    toolbarLayoutSection(context, ToolbarLayoutSection.searchBar),
     toolbarLayoutSection(context, ToolbarLayoutSection.contextualToolbar),
     // One section in the list: the chips are what the switcher shows.
     SettingsSectionDefinition(
@@ -79,6 +81,10 @@ SettingsSectionDefinition toolbarLayoutSection(
     ToolbarLayoutSection.tabBar => SettingsSectionDefinition(
       title: l10n.settings_tabBarSectionTitle,
       entries: _tabBarEntries(l10n),
+    ),
+    ToolbarLayoutSection.searchBar => SettingsSectionDefinition(
+      title: l10n.settings_searchBarSectionTitle,
+      entries: _searchBarEntries(l10n),
     ),
     ToolbarLayoutSection.contextualToolbar => SettingsSectionDefinition(
       title: l10n.settings_contextualToolbarSectionTitle,
@@ -135,6 +141,30 @@ List<SettingsEntryDefinition> _tabBarEntries(AppLocalizations l10n) => [
     subtitle: l10n.settings_indexLongPressUrlCopySubtitle,
     keywords: settingsKeywords(l10n.settings_longPressUrlCopyKeywords),
     child: const _TabBarLongPressUrlCopyTile(),
+  ),
+];
+
+List<SettingsEntryDefinition> _searchBarEntries(AppLocalizations l10n) => [
+  SettingsEntryDefinition(
+    title: l10n.settings_indexHomeSearchBarPlacementTitle,
+    subtitle: l10n.settings_indexHomeSearchBarPlacementSubtitle,
+    keywords: settingsKeywords(
+      l10n.settings_indexHomeSearchBarPlacementKeywords,
+    ),
+    child: const _HomeSearchBarPlacementSection(),
+  ),
+  SettingsEntryDefinition(
+    title: l10n.settings_customizeSearchBarButtons,
+    subtitle: l10n.settings_customizeSearchBarButtonsSubtitle,
+    keywords: settingsKeywords(l10n.settings_customizeSearchBarButtonsKeywords),
+    id: ToolbarLayoutEditor.searchBarButtons,
+    child: const _CustomizeSearchBarButtonsTile(),
+  ),
+  SettingsEntryDefinition(
+    title: l10n.settings_showSearchCloseButtonTitle,
+    subtitle: l10n.settings_indexShowCloseButtonSubtitle,
+    keywords: settingsKeywords(l10n.settings_showSearchCloseButtonKeywords),
+    child: const _ShowSearchCloseButtonTile(),
   ),
 ];
 
@@ -410,6 +440,115 @@ class _TabBarLayoutModeSection extends HookConsumerWidget {
   }
 }
 
+/// Where the home surface's search entry sits.
+///
+/// A placement, not a visibility toggle: the home surface has no address field
+/// of its own, so one of the two positions always holds it. There is no "off".
+class _HomeSearchBarPlacementSection extends ConsumerWidget {
+  const _HomeSearchBarPlacementSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stored = ref.watch(
+      storedGeneralSettingsProvider.select((s) => s.homeSearchBarPlacement),
+    );
+    final resolved = ref.watch(displayedHomeSearchBarPlacementProvider);
+    final l10n = AppLocalizations.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            title: Text(l10n.settings_indexHomeSearchBarPlacementTitle),
+            subtitle: Text(l10n.settings_indexHomeSearchBarPlacementSubtitle),
+            leading: const Icon(Icons.search),
+            contentPadding: EdgeInsets.zero,
+          ),
+          RadioGroup<HomeSearchBarPlacement>(
+            groupValue: stored,
+            onChanged: (value) async {
+              if (value == null) return;
+
+              await ref
+                  .read(saveGeneralSettingsControllerProvider.notifier)
+                  .save((s) => s.copyWith.homeSearchBarPlacement(value));
+            },
+            child: Column(
+              children: [
+                for (final placement in HomeSearchBarPlacement.values)
+                  RadioListTile<HomeSearchBarPlacement>(
+                    value: placement,
+                    title: Text(placement.label(context)),
+                    // Auto says what it currently resolves to; the fixed
+                    // choices already describe themselves.
+                    subtitle: Text(
+                      placement == HomeSearchBarPlacement.auto
+                          ? l10n.settings_homeSearchBarCurrentlyLabel(
+                              resolved.label(context),
+                            )
+                          : placement.description(context),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CustomizeSearchBarButtonsTile extends StatelessWidget {
+  const _CustomizeSearchBarButtonsTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return ListTile(
+      leading: const Icon(Icons.tune),
+      title: Text(l10n.settings_customizeSearchBarButtons),
+      subtitle: Text(l10n.settings_customizeSearchBarButtonsSubtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => ToolbarLayoutEditorOpener.open(
+        context,
+        ToolbarLayoutEditor.searchBarButtons,
+        route: () => const SearchBarButtonsSettingsRoute().push(context),
+      ),
+    );
+  }
+}
+
+class _ShowSearchCloseButtonTile extends HookConsumerWidget {
+  const _ShowSearchCloseButtonTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final showSearchCloseButton = ref.watch(
+      storedGeneralSettingsProvider.select((s) => s.showSearchCloseButton),
+    );
+    final l10n = AppLocalizations.of(context);
+
+    return SwitchListTile.adaptive(
+      title: Text(l10n.settings_showSearchCloseButtonTitle),
+      subtitle: Text(l10n.settings_showSearchCloseButtonSubtitle),
+      secondary: const Icon(Icons.close),
+      value: showSearchCloseButton,
+      onChanged: (value) async {
+        await ref
+            .read(saveGeneralSettingsControllerProvider.notifier)
+            .save(
+              (currentSettings) =>
+                  currentSettings.copyWith.showSearchCloseButton(value),
+            );
+      },
+    );
+  }
+}
+
 class _ShowContextualTabBarTile extends HookConsumerWidget {
   const _ShowContextualTabBarTile();
 
@@ -441,14 +580,10 @@ class _ShowContextualTabBarTile extends HookConsumerWidget {
 /// Also the row's [SettingsEntryDefinition.id], so a part that shows the
 /// editor inline can leave the row out.
 enum ToolbarLayoutEditor {
-  contextualButtons(ToolbarConfigLocation.contextual),
-  switcherButtons(ToolbarConfigLocation.quickSwitcher),
-  menu(null);
-
-  const ToolbarLayoutEditor(this.buttonLocation);
-
-  /// The toolbar whose buttons it edits; null for [menu].
-  final ToolbarConfigLocation? buttonLocation;
+  contextualButtons,
+  switcherButtons,
+  searchBarButtons,
+  menu,
 }
 
 /// Opens a [ToolbarLayoutEditor] where the Toolbar & Layout screen shows it:
@@ -500,6 +635,8 @@ Future<void> openToolbarLayoutEditorScreen(
     const ContextualToolbarSettingsRoute().push<void>(context),
   ToolbarLayoutEditor.switcherButtons =>
     const QuickSwitcherToolbarSettingsRoute().push<void>(context),
+  ToolbarLayoutEditor.searchBarButtons =>
+    const SearchBarButtonsSettingsRoute().push<void>(context),
   ToolbarLayoutEditor.menu => const MenuLayoutSettingsRoute().push<void>(
     context,
   ),

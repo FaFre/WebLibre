@@ -22,13 +22,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nullability/nullability.dart';
+import 'package:weblibre/domain/entities/search_bar_button.dart';
 import 'package:weblibre/features/web_feed/domain/providers.dart';
 import 'package:weblibre/features/web_feed/domain/providers/article_filter.dart';
 import 'package:weblibre/features/web_feed/presentation/controllers/fetch_articles.dart';
 import 'package:weblibre/features/web_feed/presentation/widgets/feed_article_card.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
-import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
+import 'package:weblibre/presentation/widgets/search_bar_buttons.dart';
 
 class FeedArticleListScreen extends HookConsumerWidget {
   final Uri? feedId;
@@ -101,10 +102,10 @@ class FeedArticleListScreen extends HookConsumerWidget {
                                   },
                                   icon: const Icon(Icons.clear),
                                 )
-                              : SpeechToTextButton(
-                                  onTextReceived: (data) {
-                                    searchTextController.text = data;
-                                  },
+                              : SearchBarButtons(
+                                  offered: const [SearchBarButton.voiceSearch],
+                                  onText: (text) =>
+                                      searchTextController.text = text,
                                 ),
                         ),
                       ),

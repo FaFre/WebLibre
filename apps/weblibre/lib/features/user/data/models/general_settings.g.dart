@@ -69,6 +69,8 @@ abstract class _$GeneralSettingsCWProxy {
     SearchFieldPlacement searchFieldPlacement,
   );
 
+  GeneralSettings searchBarButtons(List<SearchBarButtonEntry> searchBarButtons);
+
   GeneralSettings homeWallpaperFile(String? homeWallpaperFile);
 
   GeneralSettings homeWallpaperBlur(double homeWallpaperBlur);
@@ -308,6 +310,7 @@ abstract class _$GeneralSettingsCWProxy {
     bool homeTargetOnLastTabClosed,
     HomeSearchBarPlacement homeSearchBarPlacement,
     SearchFieldPlacement searchFieldPlacement,
+    List<SearchBarButtonEntry> searchBarButtons,
     String? homeWallpaperFile,
     double homeWallpaperBlur,
     double homeWallpaperDim,
@@ -507,6 +510,11 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
   GeneralSettings searchFieldPlacement(
     SearchFieldPlacement searchFieldPlacement,
   ) => call(searchFieldPlacement: searchFieldPlacement);
+
+  @override
+  GeneralSettings searchBarButtons(
+    List<SearchBarButtonEntry> searchBarButtons,
+  ) => call(searchBarButtons: searchBarButtons);
 
   @override
   GeneralSettings homeWallpaperFile(String? homeWallpaperFile) =>
@@ -905,6 +913,7 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
     Object? homeTargetOnLastTabClosed = const $CopyWithPlaceholder(),
     Object? homeSearchBarPlacement = const $CopyWithPlaceholder(),
     Object? searchFieldPlacement = const $CopyWithPlaceholder(),
+    Object? searchBarButtons = const $CopyWithPlaceholder(),
     Object? homeWallpaperFile = const $CopyWithPlaceholder(),
     Object? homeWallpaperBlur = const $CopyWithPlaceholder(),
     Object? homeWallpaperDim = const $CopyWithPlaceholder(),
@@ -1137,6 +1146,12 @@ class _$GeneralSettingsCWProxyImpl implements _$GeneralSettingsCWProxy {
           ? _value.searchFieldPlacement
           // ignore: cast_nullable_to_non_nullable
           : searchFieldPlacement as SearchFieldPlacement,
+      searchBarButtons:
+          searchBarButtons == const $CopyWithPlaceholder() ||
+              searchBarButtons == null
+          ? _value.searchBarButtons
+          // ignore: cast_nullable_to_non_nullable
+          : searchBarButtons as List<SearchBarButtonEntry>,
       homeWallpaperFile: homeWallpaperFile == const $CopyWithPlaceholder()
           ? _value.homeWallpaperFile
           // ignore: cast_nullable_to_non_nullable
@@ -1681,6 +1696,7 @@ GeneralSettings _$GeneralSettingsFromJson(
     json['searchFieldPlacement'],
     unknownValue: SearchFieldPlacement.auto,
   ),
+  searchBarButtons: parseSearchBarButtons(json['searchBarButtons'] as List?),
   homeWallpaperFile: json['homeWallpaperFile'] as String?,
   homeWallpaperBlur: (json['homeWallpaperBlur'] as num?)?.toDouble(),
   homeWallpaperDim: (json['homeWallpaperDim'] as num?)?.toDouble(),
@@ -1891,6 +1907,7 @@ Map<String, dynamic> _$GeneralSettingsToJson(
       _$HomeSearchBarPlacementEnumMap[instance.homeSearchBarPlacement]!,
   'searchFieldPlacement':
       _$SearchFieldPlacementEnumMap[instance.searchFieldPlacement]!,
+  'searchBarButtons': instance.searchBarButtons.map((e) => e.toJson()).toList(),
   'homeWallpaperFile': instance.homeWallpaperFile,
   'homeWallpaperBlur': instance.homeWallpaperBlur,
   'homeWallpaperDim': instance.homeWallpaperDim,

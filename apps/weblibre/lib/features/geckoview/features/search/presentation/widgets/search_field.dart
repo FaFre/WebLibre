@@ -29,8 +29,7 @@ import 'package:weblibre/features/geckoview/features/search/domain/providers/sea
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/presentation/hooks/on_listenable_change_selector.dart';
 import 'package:weblibre/presentation/widgets/auto_suggest_text_field.dart';
-import 'package:weblibre/presentation/widgets/qr_scanner_button.dart';
-import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
+import 'package:weblibre/presentation/widgets/search_bar_buttons.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 
 /// The height of a [SearchField] with one line of text, for a bar that has to
@@ -310,22 +309,8 @@ class SearchField extends HookConsumerWidget {
                 )
               : Padding(
                   padding: const EdgeInsetsDirectional.only(end: 8.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      QrScannerButton(
-                        onScanResult: (scanResult) {
-                          if (scanResult?.code != null) {
-                            textEditingController.text = scanResult!.code!;
-                          }
-                        },
-                      ),
-                      SpeechToTextButton(
-                        onTextReceived: (data) {
-                          textEditingController.text = data;
-                        },
-                      ),
-                    ],
+                  child: SearchBarButtons(
+                    onText: (text) => textEditingController.text = text,
                   ),
                 ),
         ),

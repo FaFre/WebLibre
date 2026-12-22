@@ -1762,6 +1762,12 @@ RouteBase get $settingsRoute => GoRouteData.$route(
       factory: $SearchSettingsRoute._fromState,
     ),
     GoRouteData.$route(
+      path: 'search_bar_buttons',
+      name: 'SearchBarButtonsSettingsRoute',
+      hasOverriddenOnExit: false,
+      factory: $SearchBarButtonsSettingsRoute._fromState,
+    ),
+    GoRouteData.$route(
       path: 'extensions',
       name: 'ExtensionsSettingsRoute',
       hasOverriddenOnExit: false,
@@ -2229,6 +2235,27 @@ mixin $SearchSettingsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/settings/search');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $SearchBarButtonsSettingsRoute on GoRouteData {
+  static SearchBarButtonsSettingsRoute _fromState(GoRouterState state) =>
+      const SearchBarButtonsSettingsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/settings/search_bar_buttons');
 
   @override
   void go(BuildContext context) => context.go(location);

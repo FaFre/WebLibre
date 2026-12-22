@@ -24,8 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/presentation/widgets/qr_scanner_button.dart';
-import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
+import 'package:weblibre/presentation/widgets/search_bar_buttons.dart';
 
 /// The home surface's entry into search.
 ///
@@ -34,7 +33,7 @@ import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
 /// live field here would compete with all three. Its only job is to make the
 /// home surface read as the same page as the new-tab screen.
 ///
-/// The QR and voice buttons are the same widgets [SearchField] mounts, but they
+/// The buttons are the same [SearchBarButtons] [SearchField] mounts, but they
 /// cannot write into a controller here because there is no field to write to —
 /// they hand their result to the search screen as its initial text instead.
 /// Neither auto-submits: speech recognition misfires, and a scanned code is
@@ -107,21 +106,7 @@ class HomeSearchPill extends ConsumerWidget {
                 ),
               ),
             ),
-            QrScannerButton(
-              onScanResult: (scanResult) {
-                final code = scanResult?.code;
-                if (code == null || !context.mounted) return;
-
-                openSearch(code);
-              },
-            ),
-            SpeechToTextButton(
-              onTextReceived: (text) {
-                if (!context.mounted) return;
-
-                openSearch(text);
-              },
-            ),
+            SearchBarButtons(onText: openSearch),
             const SizedBox(width: 4),
           ],
         ),

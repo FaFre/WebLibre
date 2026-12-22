@@ -71,6 +71,10 @@ part of 'routes.dart';
       name: 'SearchSettingsRoute',
       path: 'search',
     ),
+    TypedGoRoute<SearchBarButtonsSettingsRoute>(
+      name: 'SearchBarButtonsSettingsRoute',
+      path: 'search_bar_buttons',
+    ),
     TypedGoRoute<ExtensionsSettingsRoute>(
       name: 'ExtensionsSettingsRoute',
       path: 'extensions',
@@ -303,6 +307,16 @@ class SearchSettingsRoute extends GoRouteData with $SearchSettingsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return const SearchSettingsScreen();
+  }
+}
+
+class SearchBarButtonsSettingsRoute extends GoRouteData
+    with $SearchBarButtonsSettingsRoute {
+  const SearchBarButtonsSettingsRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return const SearchBarButtonsSettingsScreen();
   }
 }
 

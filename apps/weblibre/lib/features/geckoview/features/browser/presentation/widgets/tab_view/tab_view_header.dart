@@ -28,6 +28,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/providers/persisted_bool.dart';
+import 'package:weblibre/domain/entities/search_bar_button.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/tab_view_filter_options.dart';
@@ -48,7 +49,7 @@ import 'package:weblibre/features/user/domain/repositories/general_settings.dart
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
 import 'package:weblibre/presentation/widgets/browser_system_bars_style.dart';
-import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
+import 'package:weblibre/presentation/widgets/search_bar_buttons.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 /// Widget for tab filters (container chips with synced option)
@@ -446,10 +447,9 @@ class TabViewHeader extends HookConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (!hasSearchText)
-                          SpeechToTextButton(
-                            onTextReceived: (data) {
-                              searchTextController.text = data;
-                            },
+                          SearchBarButtons(
+                            offered: const [SearchBarButton.voiceSearch],
+                            onText: (text) => searchTextController.text = text,
                           ),
                         IconButton(
                           onPressed: () {

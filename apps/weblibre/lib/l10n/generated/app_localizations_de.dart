@@ -10765,7 +10765,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settings_homeSearchBarTabBarDescription =>
-      'Das Adressfeld der Tableiste, mit QR- und Sprachsuche';
+      'Das Adressfeld der Tableiste';
 
   @override
   String get settings_generalTitle => 'Allgemein';
@@ -11236,7 +11236,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settings_indexHomeSearchBarPlacementKeywords =>
-      'Suche, Leiste, Position, Adresse, URL, oben, unten, Tableiste, Startseite';
+      'Suche, Leiste, Position, Adresse, URL, oben, unten, Tableiste, Startseite, Layout';
 
   @override
   String get settings_indexHomeSearchBarPlacementSubtitle =>
@@ -12387,6 +12387,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settings_searchSectionBangShortcutsKeywords => 'Bangs';
+
+  @override
+  String get settings_searchBarSectionTitle => 'Suchleiste';
+
+  @override
+  String get settings_customizeSearchBarButtons =>
+      'Schaltflächen der Suchleiste anpassen';
+
+  @override
+  String get settings_customizeSearchBarButtonsKeywords =>
+      'Mikrofon, Sprache, Spracheingabe, Diktat, QR, Barcode, Kamera, scannen, Symbole, Buttons, ausblenden, entfernen, anordnen';
+
+  @override
+  String get settings_customizeSearchBarButtonsSubtitle =>
+      'Auswählen und anordnen, welche Schaltflächen Suchleisten anzeigen';
+
+  @override
+  String get settings_searchBarButtonsHint =>
+      'Zum Anordnen ziehen. Eine Schaltfläche ausschalten, um sie aus allen Suchleisten zu entfernen. Schaltflächen der Symbolleiste werden separat eingestellt.';
 
   @override
   String get settings_searchSectionHistorySuggestionsTitle =>

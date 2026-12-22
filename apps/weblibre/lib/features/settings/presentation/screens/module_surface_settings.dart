@@ -26,6 +26,7 @@ import 'package:weblibre/features/settings/presentation/controllers/save_setting
 import 'package:weblibre/features/settings/presentation/utils/home_search_bar_placement_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/search_field_placement_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
+import 'package:weblibre/features/settings/presentation/widgets/visibility_reorder_tile.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
@@ -109,34 +110,12 @@ class ModuleSurfaceSettingsScreen extends HookConsumerWidget {
           itemBuilder: (context, index) {
             final entry = entries[index];
 
-            return Material(
+            return VisibilityReorderTile(
               key: ValueKey(entry.type),
-              color: Colors.transparent,
-              child: ListTile(
-                title: Text(
-                  entry.type.label(context),
-                  style: TextStyle(
-                    color: entry.visible ? null : colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Switch.adaptive(
-                      value: entry.visible,
-                      onChanged: (_) => notifier.toggleVisibility(entry.type),
-                    ),
-                    const SizedBox(width: 8),
-                    ReorderableDragStartListener(
-                      index: index,
-                      child: Icon(
-                        Icons.drag_handle,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              index: index,
+              label: entry.type.label(context),
+              visible: entry.visible,
+              onToggleVisibility: () => notifier.toggleVisibility(entry.type),
             );
           },
         ),

@@ -35,6 +35,10 @@ enum LayoutPart {
   tabChip(quickTabSwitcher, ToolbarLayoutSection.tabChips),
   contextualToolbar(tabBar, ToolbarLayoutSection.contextualToolbar),
 
+  /// Home's search bar. In the tab bar or on the page, depending on its
+  /// position, so no part is always around it.
+  searchBar(null, ToolbarLayoutSection.searchBar),
+
   /// The tab count button, which opens the tab view.
   tabView(tabBar, ToolbarLayoutSection.tabView),
 

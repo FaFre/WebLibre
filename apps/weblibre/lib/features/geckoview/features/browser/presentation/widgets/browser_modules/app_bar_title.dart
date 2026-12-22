@@ -42,8 +42,7 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/presentation/widgets/qr_scanner_button.dart';
-import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
+import 'package:weblibre/presentation/widgets/search_bar_buttons.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 
 class CompactAppBarTitle extends ConsumerWidget {
@@ -593,7 +592,7 @@ class RailAppBarTitle extends ConsumerWidget {
     );
 
     if (tabState == null || showBrowserHome) {
-      return _EmptyRailAddressField(
+      return EmptyRailAddressField(
         quarterTurns: quarterTurns,
         onTap: () async {
           await SearchRoute(
@@ -807,8 +806,11 @@ class RailAppBarTitleView extends StatelessWidget {
   }
 }
 
-class _EmptyRailAddressField extends StatelessWidget {
-  const _EmptyRailAddressField({
+/// The address field of the icon rail with no tab behind it, also drawn by the
+/// Toolbar & Layout preview.
+class EmptyRailAddressField extends StatelessWidget {
+  const EmptyRailAddressField({
+    super.key,
     required this.onTap,
     required this.quarterTurns,
   });
@@ -902,7 +904,7 @@ class _SecurityStatusIcon extends StatelessWidget {
 ///
 /// With [showSearchTools] it is the home surface's search entry under
 /// [HomeSearchBarPlacement.tabBar], and grows the same leading icon and
-/// QR/voice buttons [HomeSearchPill] carries — the row is otherwise empty here
+/// [SearchBarButtons] [HomeSearchPill] carries — the row is otherwise empty here
 /// (no favicon, no site settings, no page actions), so there is room for them
 /// exactly where there would not be beside a loaded page.
 ///
@@ -977,42 +979,8 @@ class _EmptyAppBarAddressField extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // The bar row is [kToolbarHeight] tall and this field only
-                  // part of it, so the buttons have to give up their default
-                  // 48px tap target or they force the pill taller than the row.
-                  IconButtonTheme(
-                    data: IconButtonThemeData(
-                      style: IconButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size.square(32),
-                        iconSize: 18,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        QrScannerButton(
-                          onScanResult: (scanResult) {
-                            final code = scanResult?.code;
-                            if (code == null || !context.mounted) return;
-
-                            openSearch(code);
-                          },
-                        ),
-                        const SizedBox(width: 4),
-                        SpeechToTextButton(
-                          onTextReceived: (text) {
-                            if (!context.mounted) return;
-
-                            openSearch(text);
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                    ),
-                  ),
+                  SearchBarButtons(compact: true, onText: openSearch),
+                  const SizedBox(width: 8),
                 ],
               )
             : GestureDetector(

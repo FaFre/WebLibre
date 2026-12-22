@@ -10809,7 +10809,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settings_homeSearchBarTabBarDescription =>
-      'El campo de dirección de la barra de pestañas, con búsqueda por QR y por voz';
+      'El campo de dirección de la barra de pestañas';
 
   @override
   String get settings_generalTitle => 'General';
@@ -11285,7 +11285,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settings_indexHomeSearchBarPlacementKeywords =>
-      'búsqueda, barra, posición, dirección, url, arriba, abajo, barra de pestañas, inicio';
+      'búsqueda, barra, posición, dirección, url, arriba, abajo, barra de pestañas, inicio, diseño';
 
   @override
   String get settings_indexHomeSearchBarPlacementSubtitle =>
@@ -12450,6 +12450,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settings_searchSectionBangShortcutsKeywords => 'bangs, atajos';
+
+  @override
+  String get settings_searchBarSectionTitle => 'Barra de búsqueda';
+
+  @override
+  String get settings_customizeSearchBarButtons =>
+      'Personalizar los botones de la barra de búsqueda';
+
+  @override
+  String get settings_customizeSearchBarButtonsKeywords =>
+      'micrófono, voz, dictado, qr, código de barras, cámara, escanear, iconos, ocultar, quitar, reordenar';
+
+  @override
+  String get settings_customizeSearchBarButtonsSubtitle =>
+      'Elige y ordena los botones que muestran las barras de búsqueda';
+
+  @override
+  String get settings_searchBarButtonsHint =>
+      'Arrastra para reordenar. Desactiva un botón para quitarlo de todas las barras de búsqueda. Los botones de la barra de herramientas se configuran por separado.';
 
   @override
   String get settings_searchSectionHistorySuggestionsTitle =>

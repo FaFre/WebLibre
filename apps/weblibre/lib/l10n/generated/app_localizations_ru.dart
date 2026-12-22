@@ -10930,7 +10930,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settings_homeSearchBarTabBarDescription =>
-      'Адресная строка панели вкладок с QR- и голосовым поиском';
+      'Адресная строка панели вкладок';
 
   @override
   String get settings_generalTitle => 'Общие';
@@ -11398,7 +11398,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settings_indexHomeSearchBarPlacementKeywords =>
-      'поиск, строка, положение, адрес, url, вверху, внизу, панель вкладок, домашняя';
+      'поиск, строка, положение, адрес, url, вверху, внизу, панель вкладок, домашняя, макет';
 
   @override
   String get settings_indexHomeSearchBarPlacementSubtitle =>
@@ -12555,6 +12555,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settings_searchSectionBangShortcutsKeywords => 'бэнги, bangs';
+
+  @override
+  String get settings_searchBarSectionTitle => 'Строка поиска';
+
+  @override
+  String get settings_customizeSearchBarButtons =>
+      'Настроить кнопки строки поиска';
+
+  @override
+  String get settings_customizeSearchBarButtonsKeywords =>
+      'микрофон, голос, диктовка, речь, qr, штрихкод, камера, сканировать, значки, скрыть, убрать, порядок';
+
+  @override
+  String get settings_customizeSearchBarButtonsSubtitle =>
+      'Выберите, какие кнопки показывать в строках поиска и в каком порядке';
+
+  @override
+  String get settings_searchBarButtonsHint =>
+      'Перетаскивайте, чтобы изменить порядок. Выключите кнопку, чтобы убрать её из всех строк поиска. Кнопки панели инструментов настраиваются отдельно.';
 
   @override
   String get settings_searchSectionHistorySuggestionsTitle =>

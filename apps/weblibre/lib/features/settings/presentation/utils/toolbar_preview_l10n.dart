@@ -78,6 +78,7 @@ extension LayoutPartL10n on LayoutPart {
       LayoutPart.tabChip => l10n.settings_layoutPartTabChips,
       LayoutPart.contextualToolbar =>
         l10n.settings_contextualToolbarSectionTitle,
+      LayoutPart.searchBar => l10n.settings_searchBarSectionTitle,
       LayoutPart.tabView => l10n.settings_tabViewSectionTitle,
       LayoutPart.menu => l10n.settings_menuSectionTitle,
     };

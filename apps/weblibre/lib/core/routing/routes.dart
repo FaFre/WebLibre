@@ -96,6 +96,7 @@ import 'package:weblibre/features/settings/presentation/screens/menu_layout_sett
 import 'package:weblibre/features/settings/presentation/screens/module_surface_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/privacy_security_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/proxy_settings.dart';
+import 'package:weblibre/features/settings/presentation/screens/search_bar_buttons_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/search_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/settings_transfer.dart';
