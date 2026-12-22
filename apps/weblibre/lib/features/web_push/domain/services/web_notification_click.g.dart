@@ -166,7 +166,7 @@ final class WebNotificationClickServiceProvider
 }
 
 String _$webNotificationClickServiceHash() =>
-    r'59537239d62371ebeb277040a808687f449c08c9';
+    r'b402192632e42b0e8ba575552ab641344da74fa8';
 
 /// Delivers a tap on a web notification to Gecko (E12).
 ///

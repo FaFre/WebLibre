@@ -46,6 +46,10 @@ class BookmarkEntryTile extends HookConsumerWidget {
   /// nothing it offers can be done.
   final bool enabled;
 
+  /// What a selection is dragged by, beside the checkbox; a blank of its size
+  /// on a row that has none while others do.
+  final Widget? dragHandle;
+
   const BookmarkEntryTile({
     super.key,
     required this.bookmark,
@@ -53,6 +57,7 @@ class BookmarkEntryTile extends HookConsumerWidget {
     required this.isSelected,
     required this.onToggleSelected,
     this.enabled = true,
+    this.dragHandle,
   });
 
   @override
@@ -67,9 +72,15 @@ class BookmarkEntryTile extends HookConsumerWidget {
         // The checkbox where the ⋮ button is otherwise.
         contentPadding: const EdgeInsetsDirectional.only(end: 4),
         leading: UrlIcon([bookmark.url], iconSize: 34.0, allowSiteLookup: true),
-        trailing: Checkbox(
-          value: isSelected,
-          onChanged: enabled ? (_) => onToggleSelected() : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?dragHandle,
+            Checkbox(
+              value: isSelected,
+              onChanged: enabled ? (_) => onToggleSelected() : null,
+            ),
+          ],
         ),
         title: Text(
           bookmark.title,

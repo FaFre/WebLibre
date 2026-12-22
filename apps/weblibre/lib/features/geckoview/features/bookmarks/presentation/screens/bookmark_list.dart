@@ -18,12 +18,15 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:convert';
+import 'dart:ui' show lerpDouble;
 
+import 'package:collection/collection.dart';
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hooks_riverpod/misc.dart' show ProviderListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
@@ -32,6 +35,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/b
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmark_list_rows.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmark_list_ui_state.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/bookmarks.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/bookmark_reorder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/bookmark_tree_utils.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_item_l10n.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
@@ -51,6 +55,9 @@ const _searchResultLimit = 200;
 
 /// Indentation applied per level of folder nesting.
 const _indentPerDepth = 20.0;
+
+/// The touch target of a row's drag handle.
+const _dragHandleExtent = 48.0;
 
 class BookmarkListScreen extends HookConsumerWidget {
   final String entryGuid;
@@ -134,6 +141,15 @@ class BookmarkListScreen extends HookConsumerWidget {
     // bookmarks the user never searched for.
     final searchFailed = searchError != null && !searchSuppressedByFilter;
 
+    // Only while the list shows the whole order storage keeps.
+    final canReorder =
+        !isSearching &&
+        uiState.sortType == BookmarkSortType.manual &&
+        !uiState.foldersOnly;
+    // A drop being written: the rows show its order until they have reloaded,
+    // rather than jump back to the old one in between.
+    final pendingReorder = useState<BookmarkReorder?>(null);
+
     // Everything currently on screen, flattened. Selection is resolved against
     // exactly these rows — search hits come from anywhere in the library, and
     // expanded folders contribute items from below the entry folder.
@@ -143,7 +159,13 @@ class BookmarkListScreen extends HookConsumerWidget {
               for (final result in searchResults ?? lastSearchResults.value)
                 BookmarkRow(result, 0),
           ]
-        : treeRows;
+        : switch (pendingReorder.value) {
+            final pending? when canReorder => applyBookmarkReorder(
+              treeRows,
+              pending,
+            ),
+            _ => treeRows,
+          };
 
     // A refresh (an edit here, sync, an extension) can take selected rows off
     // the screen. They leave the selection with them, and selecting ends once
@@ -175,6 +197,21 @@ class BookmarkListScreen extends HookConsumerWidget {
 
     void toggleExpanded(String guid) =>
         ref.read(bookmarkListUiStateProvider.notifier).toggleExpanded(guid);
+
+    Future<void> reorder(BookmarkReorder reorder) async {
+      // One at a time, however it was asked for: this one was worked out on
+      // rows that the one being written is about to change.
+      if (pendingReorder.value != null) return;
+      pendingReorder.value = reorder;
+      await reorderBookmarks(context, ref.read, reorder);
+      if (!context.mounted) return;
+      _onceReloaded(
+        ref,
+        parentGuid: reorder.parentGuid,
+        hideEmptyRoots: uiState.hideEmptyRoots,
+        onReloaded: () => pendingReorder.value = null,
+      );
+    }
 
     final selectionMode = selected != null;
 
@@ -267,6 +304,8 @@ class BookmarkListScreen extends HookConsumerWidget {
                       expandedGuids: uiState.expandedGuids,
                       onToggleSelected: toggleSelected,
                       onToggleExpanded: toggleExpanded,
+                      onReorder: canReorder ? reorder : null,
+                      canDrag: pendingReorder.value == null,
                       emptyLabel: l10n.bookmarks_emptyFolder,
                     ),
                     error: (error, stackTrace) => Center(
@@ -287,13 +326,64 @@ class BookmarkListScreen extends HookConsumerWidget {
     );
   }
 
+  /// Calls [onReloaded] once the rows of folder [parentGuid] have caught up
+  /// with a write that is done, or failed to.
+  ///
+  /// The reload may be over already, and nothing would be notified again, so
+  /// the current state counts too. It is never the one from before the write:
+  /// that marked the folder as changed, and listening refreshes it first.
+  void _onceReloaded(
+    WidgetRef ref, {
+    required String parentGuid,
+    required bool hideEmptyRoots,
+    required VoidCallback onReloaded,
+  }) {
+    final subscriptions = <ProviderSubscription<Object?>>[];
+    var done = false;
+
+    void listen(
+      ProviderListenable<AsyncValue<BookmarkFolder?>> provider,
+      bool Function(AsyncValue<BookmarkFolder?> value) isOver,
+    ) {
+      if (done) return;
+      subscriptions.add(
+        ref.listenManual<AsyncValue<BookmarkFolder?>>(provider, (_, value) {
+          if (done || !isOver(value)) return;
+          done = true;
+          onReloaded();
+          for (final subscription in subscriptions) {
+            subscription.close();
+          }
+        }, fireImmediately: true),
+      );
+      // Over on the spot, before the subscription was there to close.
+      if (done) subscriptions.last.close();
+    }
+
+    // The provider the rows come from. A folder that is gone loads as null.
+    listen(
+      parentGuid == entryGuid
+          ? bookmarkListFolderProvider(
+              entryGuid,
+              hideEmptyRoots: hideEmptyRoots,
+            )
+          : bookmarkFolderProvider(parentGuid),
+      (value) => value.hasValue && !value.isLoading && !value.hasError,
+    );
+    // The first error, not the last: Riverpod goes on retrying for a while.
+    // This list's own folder waits for this one meanwhile and shows none.
+    listen(bookmarkFolderProvider(parentGuid), (value) => value.hasError);
+  }
+
   /// Renders the flattened rows lazily.
   ///
-  /// [ListView.builder] only builds the tiles actually on screen, so expanding
-  /// a folder with thousands of entries stays as cheap as a small one.
+  /// The slivers only build the tiles actually on screen, so expanding a
+  /// folder with thousands of entries stays as cheap as a small one.
   ///
   /// [emptyLabel] is null while there is no answer yet to say "nothing" about.
   /// Without [enabled], the rows are only shown ([BookmarkEntryTile.enabled]).
+  /// With [onReorder], the selection can be dragged, by handles that do
+  /// nothing without [canDrag].
   Widget _buildRowList(
     List<BookmarkRow> rows, {
     required Set<String>? selection,
@@ -302,6 +392,8 @@ class BookmarkListScreen extends HookConsumerWidget {
     required void Function(String guid) onToggleExpanded,
     required String? emptyLabel,
     bool enabled = true,
+    void Function(BookmarkReorder reorder)? onReorder,
+    bool canDrag = false,
   }) {
     if (rows.isEmpty) {
       return emptyLabel == null
@@ -309,49 +401,96 @@ class BookmarkListScreen extends HookConsumerWidget {
           : Center(child: Text(emptyLabel));
     }
 
-    return ListView.builder(
-      // Room for the add button over the last row.
-      padding: const EdgeInsets.only(bottom: 88),
-      itemCount: rows.length,
-      itemBuilder: (context, index) {
-        final row = rows[index];
-        final item = row.item;
+    // Selected items from several folders have no one order to change.
+    final showHandles =
+        onReorder != null &&
+        selection != null &&
+        reorderParentOf(rows, selection) != null;
 
-        return Padding(
-          key: ValueKey((item.guid, row.isPlaceholder)),
-          padding: EdgeInsets.only(left: row.depth * _indentPerDepth),
-          child: row.isPlaceholder
-              ? const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12.0),
-                    child: SizedBox(
-                      height: 16.0,
-                      width: 16.0,
-                      child: CircularProgressIndicator(strokeWidth: 2.0),
-                    ),
+    Widget buildRow(BuildContext context, int index) {
+      final row = rows[index];
+      final item = row.item;
+      final isSelected = selection?.contains(item.guid) ?? false;
+      final dragHandle = !showHandles
+          ? null
+          : isSelected
+          ? ReorderableDragStartListener(
+              index: index,
+              enabled: canDrag,
+              // Takes the touch all over: the listener itself only does where
+              // its child is hit, which for a bare icon is the glyph.
+              child: ColoredBox(
+                color: Colors.transparent,
+                child: SizedBox.square(
+                  dimension: _dragHandleExtent,
+                  child: Icon(
+                    Icons.drag_indicator,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
+                ),
+              ),
+            )
+          : const SizedBox.square(dimension: _dragHandleExtent);
+
+      return Padding(
+        key: ValueKey((item.guid, row.isPlaceholder)),
+        padding: EdgeInsets.only(left: row.depth * _indentPerDepth),
+        child: row.isPlaceholder
+            ? const Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12.0),
+                  child: SizedBox(
+                    height: 16.0,
+                    width: 16.0,
+                    child: CircularProgressIndicator(strokeWidth: 2.0),
+                  ),
+                ),
+              )
+            : switch (item) {
+                final BookmarkEntry bookmark => BookmarkEntryTile(
+                  bookmark: bookmark,
+                  enabled: enabled,
+                  selectionMode: selection != null,
+                  isSelected: isSelected,
+                  onToggleSelected: () => onToggleSelected(bookmark.guid),
+                  dragHandle: dragHandle,
+                ),
+                final BookmarkFolder folder => BookmarkFolderTile(
+                  folder: folder,
+                  entryGuid: entryGuid,
+                  selectionMode: selection != null,
+                  isSelected: isSelected,
+                  isExpanded: expandedGuids.contains(folder.guid),
+                  onToggleSelected: () => onToggleSelected(folder.guid),
+                  onToggleExpanded: () => onToggleExpanded(folder.guid),
+                  dragHandle: dragHandle,
+                ),
+              },
+      );
+    }
+
+    return CustomScrollView(
+      semanticChildCount: rows.length,
+      slivers: [
+        SliverPadding(
+          // Room for the add button over the last row.
+          padding: const EdgeInsets.only(bottom: 88),
+          // Not chosen by whether anything is selected: that would swap the
+          // rows under the finger whose long press selects the first one.
+          sliver: onReorder == null
+              ? SliverList.builder(
+                  itemCount: rows.length,
+                  itemBuilder: buildRow,
                 )
-              : switch (item) {
-                  final BookmarkEntry bookmark => BookmarkEntryTile(
-                    bookmark: bookmark,
-                    enabled: enabled,
-                    selectionMode: selection != null,
-                    isSelected: selection?.contains(bookmark.guid) ?? false,
-                    onToggleSelected: () => onToggleSelected(bookmark.guid),
-                  ),
-                  final BookmarkFolder folder => BookmarkFolderTile(
-                    folder: folder,
-                    entryGuid: entryGuid,
-                    selectionMode: selection != null,
-                    isSelected: selection?.contains(folder.guid) ?? false,
-                    isExpanded: expandedGuids.contains(folder.guid),
-                    onToggleSelected: () => onToggleSelected(folder.guid),
-                    onToggleExpanded: () => onToggleExpanded(folder.guid),
-                  ),
-                },
-        );
-      },
+              : _ReorderableRows(
+                  rows: rows,
+                  selected: selection ?? const {},
+                  itemBuilder: buildRow,
+                  onReorder: onReorder,
+                ),
+        ),
+      ],
     );
   }
 
@@ -558,6 +697,154 @@ class BookmarkListScreen extends HookConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The rows while they can be reordered: by dragging the selection, and by
+/// the "Move up/down" and "Move to the start/end" actions Flutter gives every
+/// row for accessibility services, selected or not.
+class _ReorderableRows extends HookWidget {
+  final List<BookmarkRow> rows;
+  final Set<String> selected;
+
+  /// Builds a row, keyed, with its [ReorderableDragStartListener].
+  final IndexedWidgetBuilder itemBuilder;
+  final void Function(BookmarkReorder reorder) onReorder;
+
+  const _ReorderableRows({
+    required this.rows,
+    required this.selected,
+    required this.itemBuilder,
+    required this.onReorder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Flutter reports a drop and an accessibility action through the same
+    // callback, `onReorderItem`. Only a drag starts and only a real drop ends,
+    // the latter before its animation and so before that callback; a canceled
+    // drag does neither. So a drop is what a source is known for by then.
+    final dragged = useRef<_DragSource?>(null);
+    final dropped = useRef<_DragSource?>(null);
+
+    // Flutter gives up a drag or drop when the number of rows changes.
+    useEffect(() {
+      dragged.value = null;
+      dropped.value = null;
+      return null;
+    }, [rows.length]);
+
+    void onReorderItem(int oldIndex, int newIndex) {
+      final source = dropped.value;
+      dropped.value = null;
+
+      final BookmarkReorder? reorder;
+      if (source == null) {
+        reorder = resolveBookmarkStep(
+          rows,
+          selected: selected,
+          oldIndex: oldIndex,
+          newIndex: newIndex,
+        );
+      } else {
+        // Flutter knows the row by its index only, and sync can put another
+        // bookmark there during the drag, or the same one into the expanded
+        // folder right above it.
+        final item = rows.elementAtOrNull(oldIndex)?.item;
+        if (item?.guid != source.guid ||
+            item?.parentGuid != source.parentGuid) {
+          return;
+        }
+        reorder = resolveBookmarkDrop(
+          rows,
+          selected: selected,
+          oldIndex: oldIndex,
+          newIndex: newIndex,
+        );
+      }
+      if (reorder != null) onReorder(reorder);
+    }
+
+    return SliverReorderableList(
+      itemCount: rows.length,
+      itemBuilder: itemBuilder,
+      onReorderStart: (index) {
+        final item = rows[index].item;
+        dragged.value = (
+          index: index,
+          guid: item.guid,
+          parentGuid: item.parentGuid,
+        );
+        dropped.value = null;
+      },
+      onReorderEnd: (insertIndex) {
+        final source = dragged.value;
+        dragged.value = null;
+        // Back in its place, `onReorderItem` does not follow.
+        dropped.value =
+            insertIndex == source?.index || insertIndex - 1 == source?.index
+            ? null
+            : source;
+      },
+      onReorderItem: onReorderItem,
+      proxyDecorator: (child, index, animation) => _LiftedRow(
+        animation: animation,
+        count: normalizeSelection(rows, selected).length,
+        indent: rows[index].depth * _indentPerDepth,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The row a drag started from. Its index alone doesn't tell which bookmark it
+/// was.
+typedef _DragSource = ({int index, String guid, String? parentGuid});
+
+/// The row under the finger during a drag, with how many items move with it.
+class _LiftedRow extends StatelessWidget {
+  final Animation<double> animation;
+  final int count;
+
+  /// Where the row's icon starts, which the count sits on. At the row's end,
+  /// it would be under the finger or off the screen.
+  final double indent;
+  final Widget child;
+
+  const _LiftedRow({
+    required this.animation,
+    required this.count,
+    required this.indent,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) => Material(
+        // The shadow alone hardly shows in dark mode.
+        color: colorScheme.surfaceContainerHighest,
+        elevation: lerpDouble(
+          0,
+          6,
+          Curves.easeInOut.transform(animation.value),
+        )!,
+        child: child,
+      ),
+      child: count > 1
+          ? Badge.count(
+              count: count,
+              backgroundColor: colorScheme.primary,
+              textColor: colorScheme.onPrimary,
+              alignment: Alignment.topLeft,
+              offset: Offset(indent + 24, 4),
+              child: child,
+            )
+          : child,
     );
   }
 }

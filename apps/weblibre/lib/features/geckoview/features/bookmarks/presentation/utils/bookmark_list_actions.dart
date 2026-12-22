@@ -39,6 +39,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/b
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/import_bookmark_node.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/providers/last_filed_folder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/repositories/bookmarks.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/bookmark_reorder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/delete_folder_dialog.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/import_bookmarks_dialog.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/dialogs/import_progress_dialog.dart';
@@ -471,6 +472,28 @@ Future<bool> moveBookmarkItems(
 
   await host.sayOutcome(result.describeMove);
   return result.changed > 0;
+}
+
+/// Writes [reorder]. The list shows the new order, so it is silent unless
+/// some of the items could not be put where they were dropped.
+Future<void> reorderBookmarks(
+  BuildContext context,
+  ProviderRead read,
+  BookmarkReorder reorder,
+) async {
+  final repository = read(bookmarksRepositoryProvider.notifier);
+  final host = rootNavigatorHost(context);
+
+  final BookmarkBatchResult result;
+  try {
+    result = await repository.reorder(reorder);
+  } catch (e, s) {
+    logger.e('Reordering bookmarks failed', error: e, stackTrace: s);
+    await host.say((l10n) => l10n.bookmarks_moveFailed, failed: true);
+    return;
+  }
+
+  if (!result.isComplete) await host.sayOutcome(result.describeMove);
 }
 
 /// Deletes [items]. Only bookmarks can be undone, so a selection of nothing

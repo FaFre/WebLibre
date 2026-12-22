@@ -60,7 +60,7 @@ List<BookmarkItem> sortBookmarkChildren(
 /// One rendered line of the bookmark list: an item and how deep it sits.
 ///
 /// The list flattens the expanded folders into rows rather than nesting
-/// widgets, so it can stay a `ListView.builder` and only build what is on
+/// widgets, so it can stay a lazily built list and only build what is on
 /// screen — a folder with thousands of entries costs the same to expand as a
 /// small one.
 class BookmarkRow {

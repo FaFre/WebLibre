@@ -28,6 +28,7 @@ import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_write_result.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/import_bookmark_node.dart';
+import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/bookmark_reorder.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_html_utils.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_import_isolate.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_importer.dart';
@@ -55,8 +56,8 @@ class BookmarksRepository extends _$BookmarksRepository {
   /// deleted or restored, in whatever order the snackbars offer them.
   final _undoable = <String, List<DeletedBookmarkEntry>>{};
 
-  /// Deletes and restores for Undo one at a time: each reads positions that
-  /// another running alongside would shift.
+  /// Deletes for Undo, restores and reorders one at a time: each reads
+  /// positions that another running alongside would shift.
   final _undoLock = Lock();
 
   /// Saves a bookmark and returns its guid.
@@ -192,6 +193,54 @@ class BookmarksRepository extends _$BookmarksRepository {
       return _BatchStep.done;
     }, failure: (item) => 'Moving ${item.guid} failed');
   }
+
+  /// Puts the items of [reorder] where it says in their folder, carrying on
+  /// past a failure. The list refreshes once, however far the batch got.
+  ///
+  /// They are written in order, each right behind the last one that is in
+  /// place: each right behind [BookmarkReorder.afterGuid] would leave them in
+  /// reverse.
+  ///
+  /// Positions are read from storage, not taken from the list: it doesn't
+  /// show separators, which hold a position too. An item that is gone or in
+  /// another folder by now is skipped, as is one whose sibling to go behind
+  /// is. One already in place is not written and counted as unchanged.
+  Future<BookmarkBatchResult> reorder(BookmarkReorder reorder) =>
+      _undoLock.synchronized(() async {
+        final BookmarkReorder(:parentGuid, :guids) = reorder;
+        var anchor = reorder.afterGuid;
+
+        Future<int?> positionOf(String guid) async {
+          final node = await _service.getBookmark(guid);
+          return node?.parentGuid == parentGuid ? node?.position : null;
+        }
+
+        return await _batch(guids, (guid) async {
+          if (bookmarkRootIds.contains(guid)) {
+            logger.w('Skipping reorder of root folder: $guid');
+            return _BatchStep.skipped;
+          }
+          final current = await positionOf(guid);
+          if (current == null) return _BatchStep.skipped;
+
+          final int target;
+          if (anchor case final anchor?) {
+            final before = await positionOf(anchor);
+            if (before == null) return _BatchStep.skipped;
+            // Storage counts the position once the item is out of the folder:
+            // the anchor of an item above it has moved up one by then.
+            target = current < before ? before : before + 1;
+          } else {
+            target = 0;
+          }
+
+          if (current != target) {
+            await _service.updateNode(guid, BookmarkInfo(position: target));
+          }
+          anchor = guid;
+          return current == target ? _BatchStep.unchanged : _BatchStep.done;
+        }, failure: (guid) => 'Reordering $guid failed');
+      });
 
   /// Deletes [guids] and everything under them, carrying on past a failure.
   /// The list refreshes however far the batch got.

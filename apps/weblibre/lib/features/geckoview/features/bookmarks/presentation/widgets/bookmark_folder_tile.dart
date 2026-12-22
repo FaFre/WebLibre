@@ -48,6 +48,10 @@ class BookmarkFolderTile extends HookConsumerWidget {
   final VoidCallback onToggleSelected;
   final VoidCallback onToggleExpanded;
 
+  /// What a selection is dragged by, beside the checkbox; a blank of its size
+  /// on a row that has none while others do. Built-in folders show neither.
+  final Widget? dragHandle;
+
   const BookmarkFolderTile({
     super.key,
     required this.folder,
@@ -57,6 +61,7 @@ class BookmarkFolderTile extends HookConsumerWidget {
     required this.isExpanded,
     required this.onToggleSelected,
     required this.onToggleExpanded,
+    this.dragHandle,
   });
 
   @override
@@ -79,9 +84,15 @@ class BookmarkFolderTile extends HookConsumerWidget {
           title: Text(folder.displayTitle(context)),
           trailing: isRoot
               ? null
-              : Checkbox(
-                  value: isSelected,
-                  onChanged: (_) => onToggleSelected(),
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ?dragHandle,
+                    Checkbox(
+                      value: isSelected,
+                      onChanged: (_) => onToggleSelected(),
+                    ),
+                  ],
                 ),
           onTap: isRoot ? null : onToggleSelected,
         ),

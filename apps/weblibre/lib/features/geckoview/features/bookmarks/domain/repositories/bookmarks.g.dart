@@ -97,7 +97,7 @@ final class BookmarksRepositoryProvider
 }
 
 String _$bookmarksRepositoryHash() =>
-    r'4ffd45f2e2748d9851ba7e5759a847cc7209c989';
+    r'b5b682228cf37119e753c8074818c4e8709be944';
 
 abstract class _$BookmarksRepository extends $Notifier<int> {
   int build();
