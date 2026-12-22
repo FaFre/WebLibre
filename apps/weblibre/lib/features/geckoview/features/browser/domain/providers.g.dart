@@ -2151,7 +2151,7 @@ final class GroupedTabListItemsProvider
 }
 
 String _$groupedTabListItemsHash() =>
-    r'09c212626bdfda06cc6189d9ea3292179f48c3e8';
+    r'c39b71cce9766e675ce1337b97bab01cc344e080';
 
 /// Grouped flat-list rendering shared by every surface that lays tabs out in
 /// one ordered sequence.

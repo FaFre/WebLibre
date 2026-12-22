@@ -35,7 +35,7 @@ final class GeneralSettingsRepositoryProvider
 }
 
 String _$generalSettingsRepositoryHash() =>
-    r'fbbe340abe9a7f5132ac44e4d4da182bd042ad69';
+    r'9eb30fdb5e503bc5f3f20811ca4028298e43c1eb';
 
 abstract class _$GeneralSettingsRepository
     extends $StreamNotifier<GeneralSettings> {

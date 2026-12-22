@@ -1231,10 +1231,12 @@ EquatableValue<List<TabListItemEntity>> groupedTabListItems(
       (s) => scope.isTray ? s.tabListDirection : s.tabBarDirection,
     ),
   );
-  // Collapsing is a tray gesture on tray rows: outside it there is nothing to
-  // expand a hidden row back open with, so folded descendants would be
-  // unreachable rather than merely tucked away.
-  final collapsedGroups = scope.isTray
+  // Collapsing is a gesture on the tray's group rows: outside the tray, or in
+  // it with the hierarchy off, there is nothing to expand a hidden row back
+  // open with, so folded descendants would be unreachable rather than merely
+  // tucked away.
+  final collapsedGroups =
+      scope.isTray && ref.watch(effectiveShowHierarchicalTabsProvider)
       ? ref.watch(collapsedGroupsProvider)
       : const <String>{};
 
