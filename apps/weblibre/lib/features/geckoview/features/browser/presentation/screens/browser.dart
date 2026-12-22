@@ -305,11 +305,6 @@ ProxyConnectionId? _proxyConnectionIdForLoadError(
   return relation.isEmpty ? null : ProxyConnectionId.decode(relation.first);
 }
 
-/// How long a reload after a proxy start waits for the extension to hold the
-/// proxy's endpoint. Past it the reload goes ahead anyway: a page left on the
-/// error is no better than one that fails again.
-const _proxyRoutingInstallTimeout = Duration(seconds: 10);
-
 /// Pause before retrying a load that failed although its proxy was up, so a
 /// runtime reload or a tunnel still completing its handshake has passed.
 const _proxyRetryDelay = Duration(seconds: 2);
@@ -1385,7 +1380,7 @@ class BrowserScreen extends HookConsumerWidget {
 
         final isProxyStarted = await ensureProxyStartedForConnection(
           context,
-          ref,
+          ref.read,
           proxyConnectionId,
         );
         if (!isProxyStarted || !context.mounted) return;
@@ -1415,7 +1410,7 @@ class BrowserScreen extends HookConsumerWidget {
             .read(proxySettingsReplicationProvider.notifier)
             .waitUntilProxyInstalled(
               encodedProxyId,
-              timeout: _proxyRoutingInstallTimeout,
+              timeout: proxyRoutingInstallTimeout,
             );
         if (!context.mounted) return;
         if (!installed) {

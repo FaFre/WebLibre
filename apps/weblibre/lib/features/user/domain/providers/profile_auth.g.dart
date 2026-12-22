@@ -71,7 +71,7 @@ final class ProfileAuthStateProvider
   }
 }
 
-String _$profileAuthStateHash() => r'df8c1647dc00725c8e083e128c177213b2c4d98b';
+String _$profileAuthStateHash() => r'b94812063cdadafd2405718ad50349bb92c9311e';
 
 /// Whether the profile is open in the browser.
 ///

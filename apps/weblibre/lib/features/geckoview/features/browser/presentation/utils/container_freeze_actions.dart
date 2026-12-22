@@ -20,11 +20,13 @@
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/core/providers/provider_read.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/entities/remembered_prompt.dart';
 import 'package:weblibre/features/geckoview/domain/entities/protected_activity.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/services/proxy_settings_replication.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/cut_off_activity_dialog.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/freeze_blockers_dialog.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/resume_and_open_dialog.dart';
@@ -34,6 +36,9 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/co
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_data_l10n.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_freeze_l10n.dart';
+import 'package:weblibre/features/proxy/data/proxy_connection.dart';
+import 'package:weblibre/features/proxy/presentation/controllers/ensure_proxy_started.dart';
+import 'package:weblibre/features/user/domain/providers/profile_auth.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/widgets/remembered_prompt.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
@@ -135,10 +140,20 @@ Future<void> resumeContainerWithFeedback(
   ProviderRead read,
   ContainerData container,
 ) async {
-  final outcome = await read(
-    containerFreezeServiceProvider.notifier,
-  ).resume(container.id);
+  final service = read(containerFreezeServiceProvider.notifier);
+  Future<ContainerResumeOutcome> resume() => service.resume(container.id);
+  final first = await resume();
   if (!context.mounted) return;
+  final outcome = await _startingConnections(
+    context,
+    read,
+    first,
+    resume,
+    // The menu's context goes with the tab tray it may sit in, which is no
+    // reason to drop the Resume asked for.
+    endsWithScreen: false,
+  );
+  if (outcome == null || !context.mounted) return;
 
   if (outcome case ResumeAttempted(resumed: true)) {
     final l10n = AppLocalizations.of(context);
@@ -149,6 +164,91 @@ Future<void> resumeContainerWithFeedback(
   } else {
     showResumeOutcome(context, outcome);
   }
+}
+
+/// A Resume pressed on a frozen tab's placeholder that did not finish
+/// ([notice], 5.5): run again once the connections it was refused for are
+/// started, and said why when it does not finish.
+Future<void> finishPlaceholderResume(
+  BuildContext context,
+  ProviderRead read,
+  ResumeNotFinished notice,
+) async {
+  final service = read(containerFreezeServiceProvider.notifier);
+  final outcome = await _startingConnections(
+    context,
+    read,
+    notice.outcome,
+    () async =>
+        (await service.resumeHolding(notice.tabId))?.$2 ?? notice.outcome,
+    endsWithScreen: true,
+  );
+  if (outcome != null && context.mounted) showResumeOutcome(context, outcome);
+}
+
+/// [outcome], or what [resume] gives once the connections a Resume was refused
+/// for are started, asked about as when the container is selected (#756). It
+/// checks the container's own routes before its isolation groups', so a
+/// second refusal may name another; each is asked about once.
+///
+/// Null when a start dropped the Resume, with nothing to say: the profile
+/// locked meanwhile, or, with [endsWithScreen], [context], the browser
+/// screen's, is gone, which cancels a "Resume and open". The lock is asked
+/// too, as the app draws nothing while away and the screen stays behind it.
+Future<ContainerResumeOutcome?> _startingConnections(
+  BuildContext context,
+  ProviderRead read,
+  ContainerResumeOutcome outcome,
+  Future<ContainerResumeOutcome> Function() resume, {
+  required bool endsWithScreen,
+}) async {
+  // Read before any wait: the menu's ref may be gone by the retry.
+  final profile = read(profileAuthStateProvider.notifier);
+  final asked = <ProxyConnectionId>{};
+  var latest = outcome;
+  while (latest is ResumeRoutingNotReady) {
+    final down = latest.connectionsDown.difference(asked);
+    if (down.isEmpty) break;
+
+    for (final connection in down) {
+      if (!context.mounted ||
+          !await _startToResume(context, read, connection)) {
+        return latest;
+      }
+      asked.add(connection);
+    }
+    if (!profile.isOpen() || (endsWithScreen && !context.mounted)) return null;
+    latest = await resume();
+  }
+  return latest;
+}
+
+/// Starts [connection] after asking, and waits until the extension enforces
+/// its endpoint: a start that returned has it in the routing the app computes
+/// only. False when it was declined or did not start.
+Future<bool> _startToResume(
+  BuildContext context,
+  ProviderRead read,
+  ProxyConnectionId connection,
+) async {
+  final replication = read(proxySettingsReplicationProvider.notifier);
+  try {
+    if (!await ensureProxyStartedForConnection(context, read, connection)) {
+      return false;
+    }
+  } catch (error, stackTrace) {
+    logger.e(
+      'Could not start ${connection.encode()} to resume a container',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return false;
+  }
+  await replication.waitUntilProxyInstalled(
+    connection.encode(),
+    timeout: proxyRoutingInstallTimeout,
+  );
+  return true;
 }
 
 /// Says why a Resume did not finish: an error when it ran and failed, a
@@ -195,11 +295,21 @@ Future<void> answerResumeAndOpen(
       return;
     }
 
-    final outcome = await read(
-      containerFreezeServiceProvider.notifier,
-    ).resumeRequested(request);
+    final service = read(containerFreezeServiceProvider.notifier);
+    Future<ContainerResumeOutcome> resume() => service.resumeRequested(request);
+    final first = await resume();
+    if (!context.mounted) return;
+    final outcome = await _startingConnections(
+      context,
+      read,
+      first,
+      resume,
+      endsWithScreen: true,
+    );
     resumed = outcome is ResumeAttempted && outcome.resumed;
-    if (!resumed && context.mounted) showResumeOutcome(context, outcome);
+    if (!resumed && outcome != null && context.mounted) {
+      showResumeOutcome(context, outcome);
+    }
   } finally {
     request.complete(resumed: resumed);
   }

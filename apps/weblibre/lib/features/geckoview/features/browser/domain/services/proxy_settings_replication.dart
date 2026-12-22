@@ -299,6 +299,11 @@ const _inputRecoveryDelay = Duration(seconds: 15);
 /// but a database that is genuinely broken should not be hammered.
 const _maxInputRecoveryDelay = Duration(minutes: 2);
 
+/// How long a reload or a Resume after a proxy start waits for the extension to
+/// hold the proxy's endpoint. Past it either goes ahead anyway: what was left
+/// undone is no better than what fails again.
+const proxyRoutingInstallTimeout = Duration(seconds: 10);
+
 /// A caller of [ProxySettingsReplication.waitUntilProxyInstalled], completed
 /// with true by the first installed snapshot that passes [test].
 class _InstalledWaiter {

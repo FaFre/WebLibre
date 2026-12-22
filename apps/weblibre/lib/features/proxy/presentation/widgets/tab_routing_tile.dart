@@ -65,7 +65,7 @@ class TabRoutingTile extends ConsumerWidget {
           ? FilledButton.tonal(
               onPressed: () => ensureProxyStartedForConnection(
                 context,
-                ref,
+                ref.read,
                 blockedConnectionId,
               ),
               child: Text(l10n.proxy_actionStart),

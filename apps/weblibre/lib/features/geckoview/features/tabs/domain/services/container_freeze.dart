@@ -31,6 +31,7 @@ import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab/isolation_context_cleanup.dart';
+import 'package:weblibre/features/geckoview/features/browser/domain/services/proxy_settings_replication.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/isolation_context.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
@@ -40,6 +41,8 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/providers/conta
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/container_membership_gate.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/pending_isolation_contexts.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/services/storage_owners.dart';
+import 'package:weblibre/features/proxy/data/proxy_connection.dart';
+import 'package:weblibre/features/proxy/domain/services/container_routing_snapshot.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
 part 'container_freeze.g.dart';
@@ -693,7 +696,7 @@ class ContainerFreezeService extends _$ContainerFreezeService {
       }
 
       if (!await holdRowless(routingChecked)) {
-        return const ResumeRoutingNotReady();
+        return ResumeRoutingNotReady();
       }
       // An isolation context's own route first: native answers for one its
       // installed routing does not know yet by the general route.
@@ -702,7 +705,9 @@ class ContainerFreezeService extends _$ContainerFreezeService {
             container,
           ) ||
           !await tabs.ensureRoutingReadyForContexts(routingChecked)) {
-        return const ResumeRoutingNotReady();
+        return ResumeRoutingNotReady(
+          connectionsDown: _connectionsDown(routingChecked),
+        );
       }
       if (settled.isNotEmpty) {
         // Not beside an undo close, which could bring a group's last tab
@@ -729,7 +734,7 @@ class ContainerFreezeService extends _$ContainerFreezeService {
             (!await holdRowless(kept) ||
                 !await tabs.ensureIsolationRoutesInstalled(kept, container) ||
                 !await tabs.ensureRoutingReadyForContexts(kept))) {
-          return const ResumeRoutingNotReady();
+          return ResumeRoutingNotReady(connectionsDown: _connectionsDown(kept));
         }
       }
       // A group the lift lets run with no tab of its own (a web app window
@@ -754,6 +759,24 @@ class ContainerFreezeService extends _$ContainerFreezeService {
     if (outcome == null) return const ResumeBusy();
     _retryIsolationCleanup();
     return outcome;
+  }
+
+  /// The connections [contextIds] route through, as the app computes routing
+  /// now, that have no endpoint and are not starting: a starting one does not
+  /// keep a Resume from running. A context the routing has not decided names
+  /// none.
+  Set<ProxyConnectionId> _connectionsDown(Iterable<String> contextIds) {
+    final snapshot = ref.read(containerRoutingSnapshotProvider);
+    if (snapshot == null) return const {};
+
+    return {
+      for (final contextId in contextIds)
+        if (isContextKnown(snapshot, contextId))
+          for (final proxyId in effectiveRelationFor(snapshot, contextId))
+            if (snapshot.proxyEndpoint(proxyId) == null &&
+                !snapshot.awaitingProxyIds.contains(proxyId))
+              ?ProxyConnectionId.decode(proxyId),
+    };
   }
 
   /// Isolation groups whose last tab closed while a freeze or Resume ran, or
@@ -818,7 +841,7 @@ class ContainerFreezeService extends _$ContainerFreezeService {
   /// Resumes what holds [tabId] ([_containersHolding]) in turn, and wakes it
   /// with the last. Stops at the first that did not resume, and returns it
   /// with its outcome; null when there was nothing to resume.
-  Future<(String, ContainerResumeOutcome)?> _resumeHolding(String tabId) async {
+  Future<(String, ContainerResumeOutcome)?> resumeHolding(String tabId) async {
     final containers = await _containersHolding(tabId);
     (String, ContainerResumeOutcome)? last;
     for (final (index, containerId) in containers.indexed) {
@@ -841,7 +864,7 @@ class ContainerFreezeService extends _$ContainerFreezeService {
   ) async {
     final tabId = request.tabId;
     if (tabId != null) {
-      if (await _resumeHolding(tabId) case (_, final outcome)?) {
+      if (await resumeHolding(tabId) case (_, final outcome)?) {
         return outcome;
       }
     }
@@ -1069,7 +1092,7 @@ class ContainerFreezeService extends _$ContainerFreezeService {
   /// resumed ([_containersHolding]), and the tab woken with it.
   Future<void> _resumeForPlaceholder(String tabId) async {
     try {
-      final resumed = await _resumeHolding(tabId);
+      final resumed = await resumeHolding(tabId);
       if (resumed == null) {
         logger.w('Resume requested for tab $tabId, which nothing holds');
         return;
@@ -1077,7 +1100,7 @@ class ContainerFreezeService extends _$ContainerFreezeService {
       final (containerId, outcome) = resumed;
       if (outcome is! ResumeAttempted || !outcome.resumed) {
         logger.w('Resume of container $containerId from tab $tabId: $outcome');
-        _notices.add(ResumeNotFinished(containerId, outcome));
+        _notices.add(ResumeNotFinished(tabId, containerId, outcome));
       }
     } catch (error, stackTrace) {
       logger.e(

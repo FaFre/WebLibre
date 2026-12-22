@@ -213,7 +213,7 @@ class ConnectionSection extends ConsumerWidget {
                   ),
                 );
                 if (context.mounted) {
-                  await ensureProxyStartedForConnection(context, ref, id);
+                  await ensureProxyStartedForConnection(context, ref.read, id);
                 }
             }
           },
@@ -261,7 +261,7 @@ class ConnectionSection extends ConsumerWidget {
             if (context.mounted) {
               await ensureProxyStartedForConnection(
                 context,
-                ref,
+                ref.read,
                 proxyConnectionId,
               );
             }
@@ -323,7 +323,7 @@ class ConnectionSection extends ConsumerWidget {
                   id,
                 );
                 if (context.mounted) {
-                  await ensureProxyStartedForConnection(context, ref, id);
+                  await ensureProxyStartedForConnection(context, ref.read, id);
                 }
             }
           },
@@ -420,7 +420,7 @@ class ConnectionSection extends ConsumerWidget {
             if (context.mounted) {
               await ensureProxyStartedForConnection(
                 context,
-                ref,
+                ref.read,
                 proxyConnectionId,
               );
             }
@@ -557,7 +557,7 @@ class ConnectionSection extends ConsumerWidget {
                     child: FilledButton.tonalIcon(
                       onPressed: () => ensureProxyStartedForConnection(
                         context,
-                        ref,
+                        ref.read,
                         routing.proxyConnectionId,
                       ),
                       icon: const Icon(Icons.play_arrow),

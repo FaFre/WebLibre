@@ -21,6 +21,7 @@ import 'dart:async';
 
 import 'package:fast_equatable/fast_equatable.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
+import 'package:weblibre/features/proxy/data/proxy_connection.dart';
 
 /// Why a container cannot be frozen, decided before native is asked.
 enum FreezeUnavailability {
@@ -178,8 +179,18 @@ sealed class ContainerResumeOutcome {
 
 /// The routing of one of its contexts is not installed, so nothing was
 /// lifted (D34).
-final class ResumeRoutingNotReady extends ContainerResumeOutcome {
-  const ResumeRoutingNotReady();
+final class ResumeRoutingNotReady extends ContainerResumeOutcome
+    with FastEquatable {
+  /// The connections those contexts route through that have no endpoint, for a
+  /// screen to ask to start: a frozen container loads nothing, so no failed
+  /// load would ever ask (#756). Empty when the routing is only not installed
+  /// yet.
+  final Set<ProxyConnectionId> connectionsDown;
+
+  ResumeRoutingNotReady({this.connectionsDown = const {}});
+
+  @override
+  List<Object?> get hashParameters => [connectionsDown];
 }
 
 /// Resume is refused until the containers are reconstructed (D23).
@@ -291,17 +302,18 @@ final class ContainerDeletionNotFinished extends ContainerFreezeNotice
   List<Object?> get hashParameters => [containerIds];
 }
 
-/// Resume pressed on [containerId]'s frozen placeholder did not finish:
-/// [outcome] says why. The placeholder is native and has no message of its
-/// own (5.5).
+/// Resume pressed on the frozen placeholder of [tabId] did not finish for
+/// [containerId]: [outcome] says why. The placeholder is native and has no
+/// message of its own (5.5).
 final class ResumeNotFinished extends ContainerFreezeNotice with FastEquatable {
+  final String tabId;
   final String containerId;
   final ContainerResumeOutcome outcome;
 
-  ResumeNotFinished(this.containerId, this.outcome);
+  ResumeNotFinished(this.tabId, this.containerId, this.outcome);
 
   @override
-  List<Object?> get hashParameters => [containerId, outcome];
+  List<Object?> get hashParameters => [tabId, containerId, outcome];
 }
 
 /// A web notification the user tapped was dismissed: the site's data that its

@@ -21,6 +21,7 @@ import 'package:flutter_singbox_proxy/flutter_singbox_proxy.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/logger.dart';
+import 'package:weblibre/core/providers/provider_read.dart';
 import 'package:weblibre/domain/entities/remembered_prompt.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/proxy/data/proxy_connection.dart';
@@ -45,14 +46,14 @@ Future<bool> ensureProxyStartedForContainer(
 ) {
   return ensureProxyStartedForConnection(
     context,
-    ref,
+    ref.read,
     container.metadata.proxyConnectionId,
   );
 }
 
 Future<bool> ensureProxyStartedForConnection(
   BuildContext context,
-  WidgetRef ref,
+  ProviderRead read,
   ProxyConnectionId? proxyConnectionId,
 ) async {
   if (proxyConnectionId == null) return true;
@@ -60,41 +61,41 @@ Future<bool> ensureProxyStartedForConnection(
   // An autostart triggered at app launch may still be in flight. Wait it out
   // rather than reading a "not running yet" snapshot and prompting the user to
   // start what is already starting.
-  final pendingAutostart = ref
-      .read(proxyAutostartServiceProvider.notifier)
-      .pendingStartFor(proxyConnectionId);
+  final pendingAutostart = read(
+    proxyAutostartServiceProvider.notifier,
+  ).pendingStartFor(proxyConnectionId);
   if (pendingAutostart != null) {
     await pendingAutostart;
     if (!context.mounted) return false;
   }
 
   if (proxyConnectionId is TorProxyConnectionId) {
-    return await _ensureTorStarted(context, ref);
+    return await _ensureTorStarted(context, read);
   }
 
   if (proxyConnectionId is SingboxProxyConnectionId) {
-    return await _maybeStartSingboxProxy(context, ref, proxyConnectionId);
+    return await _maybeStartSingboxProxy(context, read, proxyConnectionId);
   }
 
   return true;
 }
 
-Future<bool> _ensureTorStarted(BuildContext context, WidgetRef ref) async {
-  final shouldPrompt = await ref
-      .read(startProxyControllerProvider.notifier)
-      .shouldPromptProxyStart();
+Future<bool> _ensureTorStarted(BuildContext context, ProviderRead read) async {
+  final shouldPrompt = await read(
+    startProxyControllerProvider.notifier,
+  ).shouldPromptProxyStart();
   if (!context.mounted) return false;
   if (!shouldPrompt) return true;
 
   final answer = await askUnlessRemembered<PromptConfirmation>(
     context,
-    ref.read,
+    read,
     RememberedPrompt.startTor,
     builder: (context) => const TorDialog(),
   );
 
   if (answer == PromptConfirmation.confirmed) {
-    await ref.read(startProxyControllerProvider.notifier).startProxy();
+    await read(startProxyControllerProvider.notifier).startProxy();
     return true;
   }
 
@@ -103,17 +104,17 @@ Future<bool> _ensureTorStarted(BuildContext context, WidgetRef ref) async {
 
 Future<bool> _maybeStartSingboxProxy(
   BuildContext context,
-  WidgetRef ref,
+  ProviderRead read,
   SingboxProxyConnectionId proxyConnectionId,
 ) async {
   // Await any start/stop in flight so we don't prompt the user a second time
   // while a start they already triggered is still resolving. If the runtime
   // provider is already in AsyncError, keep treating that as "not running" so
   // the user can retry from the container entry point.
-  final runtimeState = ref.read(singboxProxyRuntimeRepositoryProvider);
+  final runtimeState = read(singboxProxyRuntimeRepositoryProvider);
   final resolvedRuntimeState = await switch (runtimeState) {
     AsyncData(:final value) => Future.value(value),
-    AsyncLoading() => _resolveRuntimeStateForPrompt(ref),
+    AsyncLoading() => _resolveRuntimeStateForPrompt(read),
     AsyncError(:final error, :final stackTrace) => Future.value(
       _runtimeStateRetryFallback(
         error: error,
@@ -135,7 +136,7 @@ Future<bool> _maybeStartSingboxProxy(
   if (isRunning) return true;
 
   final proxyTitle = await _proxyConnectionTitleForPrompt(
-    ref,
+    read,
     proxyConnectionId,
     AppLocalizations.of(context),
   );
@@ -147,7 +148,7 @@ Future<bool> _maybeStartSingboxProxy(
   // without asking, not which.
   final shouldStart = await confirmUnlessRemembered(
     context,
-    ref.read,
+    read,
     RememberedPrompt.startProxyConnection,
     icon: const Icon(Icons.route_outlined),
     title: l10n.proxy_startConnectionDialogTitle,
@@ -158,9 +159,9 @@ Future<bool> _maybeStartSingboxProxy(
   if (!shouldStart) return false;
 
   try {
-    await ref
-        .read(singboxProxyRuntimeRepositoryProvider.notifier)
-        .startProfile(proxyConnectionId.profileId);
+    await read(
+      singboxProxyRuntimeRepositoryProvider.notifier,
+    ).startProfile(proxyConnectionId.profileId);
     return true;
   } catch (error, stackTrace) {
     logger.e(
@@ -180,20 +181,20 @@ Future<bool> _maybeStartSingboxProxy(
 }
 
 Future<String> _proxyConnectionTitleForPrompt(
-  WidgetRef ref,
+  ProviderRead read,
   ProxyConnectionId proxyConnectionId,
   AppLocalizations l10n,
 ) async {
-  final options = ref.read(proxyConnectionOptionsProvider);
+  final options = read(proxyConnectionOptionsProvider);
   if (proxyConnectionOptionExists(options, proxyConnectionId)) {
     return proxyConnectionTitle(options, proxyConnectionId, l10n);
   }
 
   if (proxyConnectionId is SingboxProxyConnectionId) {
     try {
-      final profile = await ref
-          .read(singboxProxyProfilesRepositoryProvider.notifier)
-          .findProfile(proxyConnectionId.profileId);
+      final profile = await read(
+        singboxProxyProfilesRepositoryProvider.notifier,
+      ).findProfile(proxyConnectionId.profileId);
       if (profile != null) return profile.name;
     } catch (error, stackTrace) {
       logger.w(
@@ -208,10 +209,10 @@ Future<String> _proxyConnectionTitleForPrompt(
 }
 
 Future<SingboxProxyRuntimeState> _resolveRuntimeStateForPrompt(
-  WidgetRef ref,
+  ProviderRead read,
 ) async {
   try {
-    return await ref.read(singboxProxyRuntimeRepositoryProvider.future);
+    return await read(singboxProxyRuntimeRepositoryProvider.future);
   } catch (error, stackTrace) {
     return _runtimeStateRetryFallback(
       error: error,

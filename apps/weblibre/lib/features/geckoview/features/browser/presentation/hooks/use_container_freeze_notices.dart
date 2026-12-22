@@ -90,8 +90,8 @@ Future<void> _show(
           ),
         ),
       );
-    case ResumeNotFinished(:final outcome):
-      showResumeOutcome(context, outcome);
+    case ResumeNotFinished():
+      await finishPlaceholderResume(context, ref.read, notice);
     case PageNotOpened(:final refusal):
       ui_helper.showInfoMessage(context, refusal.describe(l10n));
     case NavigationWaitsForRecovery():

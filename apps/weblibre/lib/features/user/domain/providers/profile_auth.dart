@@ -436,6 +436,10 @@ class ProfileAuthState extends _$ProfileAuthState {
 
   void _unlock() => _setOpen(true);
 
+  /// Whether the profile is open now, for a caller that holds this notifier
+  /// because its own ref may be gone by the time it asks.
+  bool isOpen() => state;
+
   @override
   bool build() {
     final lifecycle = AppLifecycleListener(
