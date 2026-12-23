@@ -1,0 +1,95 @@
+{
+  "browser_actionSelect": "選択",
+  "@browser_actionSelect": {
+    "description": "Confirm button of the bookmark folder picker dialog."
+  },
+  "browser_actionInstall": "インストール",
+  "@browser_actionInstall": {
+    "description": "Button that installs the chosen extension file."
+  },
+  "browser_bookmarkAllTitle": "全てのタブをブックマーク",
+  "@browser_bookmarkAllTitle": {
+    "description": "Title of the dialog for bookmarking all open tabs at once."
+  },
+  "browser_bookmarkAllFastTitle": "高速",
+  "@browser_bookmarkAllFastTitle": {
+    "description": "Option in that dialog: bookmark everything into one folder without further questions."
+  },
+  "browser_bookmarkAllFastSubtitle": "選択したフォルダに全てのタブを自動的に追加します",
+  "@browser_bookmarkAllFastSubtitle": {
+    "description": "Explanation under \"Fast\"."
+  },
+  "browser_bookmarkAllDetailedTitle": "詳細",
+  "@browser_bookmarkAllDetailedTitle": {
+    "description": "Option in that dialog: go through the bookmarks one by one."
+  },
+  "browser_bookmarkAllDetailedSubtitle": "ブックマークごとにレビューおよび編集します",
+  "@browser_bookmarkAllDetailedSubtitle": {
+    "description": "Explanation under \"Detailed\"."
+  },
+  "browser_clearSiteDataTitle": "サイトデータを削除",
+  "@browser_clearSiteDataTitle": {
+    "description": "Title of the dialog, and row in the site info sheet, for deleting data stored by the current website."
+  },
+  "browser_clearSiteDataContent": "この操作は、すべてのコンテナおよびプライベートタブ、および分離されたタブ内の、サブドメインを含む{host}の以下のデータを削除します。\n{formattedTypes}\n\n再度ログインが必要になる可能性があります。",
+  "@browser_clearSiteDataContent": {
+    "description": "Body of the clear site data dialog. host is the site's registrable domain (e.g. example.com); the data is cleared for its subdomains too, in every container and in private and isolated tabs. formattedTypes is the chosen data types, one bulleted line each, using the checkbox labels (e.g. \"• Cookies\"). Keep the line breaks (\\n) around it.",
+    "placeholders": {
+      "formattedTypes": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "browser_contentSelectionExtractedTitle": "抽出されたコンテンツ",
+  "@browser_contentSelectionExtractedTitle": {
+    "description": "Option in the page content dialog (e.g. for copying or exporting as Markdown): use only the main article text."
+  },
+  "browser_contentSelectionExtractedSubtitle": "リーダーに最適化されたナビゲーションと広告の無いコンテンツ",
+  "@browser_contentSelectionExtractedSubtitle": {
+    "description": "Explanation under \"Extracted Content\"."
+  },
+  "browser_contentSelectionFullTitle": "フルコンテンツ",
+  "@browser_contentSelectionFullTitle": {
+    "description": "Option in the page content dialog: use the whole page."
+  },
+  "browser_contentSelectionFullSubtitle": "全ての要素と構造を含んだ完全なコンテンツ",
+  "@browser_contentSelectionFullSubtitle": {
+    "description": "Explanation under \"Full Content\"."
+  },
+  "browser_deleteDataTitle": "ブラウジングデータの削除",
+  "@browser_deleteDataTitle": {
+    "description": "Title of the sheet for deleting browsing data (history, cookies, cache, etc.)."
+  },
+  "browser_installAddonSheetTitle": "ファイルから拡張機能をインストール",
+  "@browser_installAddonSheetTitle": {
+    "description": "Title of the sheet for installing a browser extension from a file on the device."
+  },
+  "browser_installAddonSelectFileButton": "XPIファイルを選択",
+  "@browser_installAddonSelectFileButton": {
+    "description": "Button that opens the file picker for an extension file. XPI is the extension file format; keep it unchanged."
+  },
+  "browser_installAddonNoFileSelected": "選択なし",
+  "@browser_installAddonNoFileSelected": {
+    "description": "Shown in place of the file name until an extension file is chosen."
+  },
+  "browser_installAddonNotXpiError": ".xpiファイルを選択してください",
+  "@browser_installAddonNotXpiError": {
+    "description": "Error when the chosen file is not an extension file. \".xpi\" is a file extension; keep it unchanged."
+  },
+  "browser_installAddonPinnedNotice": "ローカルXPIよりインストールされた拡張機能はそのバージョンに固定され、自動的にアップデートされません。",
+  "@browser_installAddonPinnedNotice": {
+    "description": "Note in the install sheet: extensions installed from a file do not update themselves. XPI is the file format."
+  },
+  "browser_installAddonPickFileFailed": "ファイル選択に失敗しました:{error}",
+  "@browser_installAddonPickFileFailed": {
+    "description": "Error when the file picker failed. error is technical error text, usually English.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
+}
