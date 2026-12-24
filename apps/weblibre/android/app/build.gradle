@@ -157,7 +157,7 @@ android {
 
         testImplementation 'junit:junit:4.13.2'
         // Android's org.json is a stub on the host JVM.
-        testImplementation 'org.json:json:20260814'
+        testImplementation 'org.json:json:20261213'
     }
 
     buildFeatures {
