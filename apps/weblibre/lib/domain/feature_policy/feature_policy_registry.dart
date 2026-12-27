@@ -95,7 +95,14 @@ enum FeatureId {
 
   /// App language / theme / OLED black / UI zoom / font size / reduced
   /// animations
-  appearanceCore('appearance.core', FeaturePolicy.locked()),
+  ///
+  /// A new profile starts on the system's theme. Not a code default: a
+  /// setting equal to its default is not stored, so an existing profile left
+  /// on dark would change with it.
+  appearanceCore(
+    'appearance.core',
+    FeaturePolicy.locked(initial: PresetValues.all(PolicyToken.systemTheme)),
+  ),
 
   /// App updates: check, download and install new versions (GitHub builds),
   /// or Google Play's in-app update (Play builds).

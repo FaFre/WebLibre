@@ -107,6 +107,7 @@ class _ContainerColorGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final itemCount = containerSeedColors.length + 1;
     return SizedBox(
       width: 320,
@@ -135,6 +136,10 @@ class _ContainerColorGrid extends StatelessWidget {
             displayColor: palette.containerColor,
             checkColor: palette.onContainerColor,
             isSelected: isSelected,
+            label: l10n.tabs_containerColorLabel(
+              index + 1,
+              containerSeedColors.length,
+            ),
             onTap: () => onSeedSelected(seed),
           );
         },
@@ -148,9 +153,12 @@ class _Swatch extends StatelessWidget {
     required this.displayColor,
     required this.checkColor,
     required this.isSelected,
+    required this.label,
     required this.onTap,
   });
 
+  /// What a screen reader says for the color.
+  final String label;
   final Color displayColor;
   final Color checkColor;
   final bool isSelected;
@@ -158,23 +166,28 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      radius: 28,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: displayColor,
-          shape: BoxShape.circle,
-          border: isSelected
-              ? Border.all(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  width: 2,
-                )
-              : null,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 28,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: displayColor,
+            shape: BoxShape.circle,
+            border: isSelected
+                ? Border.all(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    width: 2,
+                  )
+                : null,
+          ),
+          child: isSelected
+              ? Icon(Icons.check, size: 20, color: checkColor)
+              : const SizedBox.expand(),
         ),
-        child: isSelected
-            ? Icon(Icons.check, size: 20, color: checkColor)
-            : const SizedBox.expand(),
       ),
     );
   }
@@ -197,27 +210,32 @@ class _CustomSwatch extends StatelessWidget {
     final palette = isSelected
         ? ContainerColors.palette(context, selectedColor, useCustomColor: true)
         : null;
-    return InkResponse(
-      onTap: onTap,
-      radius: 28,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: palette?.containerColor ?? Colors.transparent,
-          border: Border.all(
-            color: isSelected
-                ? colorScheme.onSurface
-                : colorScheme.outline.withValues(alpha: 0.5),
-            width: 2,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: AppLocalizations.of(context).tabs_customColorTitle,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 28,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: palette?.containerColor ?? Colors.transparent,
+            border: Border.all(
+              color: isSelected
+                  ? colorScheme.onSurface
+                  : colorScheme.outline.withValues(alpha: 0.5),
+              width: 2,
+            ),
           ),
+          child: isSelected
+              ? Icon(Icons.check, size: 20, color: palette!.onContainerColor)
+              : Icon(
+                  Icons.colorize,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
         ),
-        child: isSelected
-            ? Icon(Icons.check, size: 20, color: palette!.onContainerColor)
-            : Icon(
-                Icons.colorize,
-                size: 18,
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-              ),
       ),
     );
   }

@@ -555,7 +555,11 @@ class _ResolvedLanguageLabel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = intl.Locale.tryParse(languageTag);
 
-    if (locale == null) return Text(languageTag, style: style);
+    // The line around it already scales the widgets in it.
+    const textScaler = TextScaler.noScaling;
+    if (locale == null) {
+      return Text(languageTag, style: style, textScaler: textScaler);
+    }
     return _LanguageName(
       locale: locale,
       languageTag: languageTag,
@@ -590,6 +594,8 @@ class _LanguageName extends ConsumerWidget {
         orElse: () => languageTag,
       ),
       style: style,
+      // As in [_ResolvedLanguageLabel].
+      textScaler: TextScaler.noScaling,
     );
   }
 }

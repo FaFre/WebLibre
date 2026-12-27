@@ -185,6 +185,10 @@ object EngineProvider {
 
             val created = GeckoRuntime.create(context, builder.build())
             state = GeckoRuntimeState.Live(profileId, created)
+            // For pages that follow the system's light or dark mode. A GeckoView
+            // passes the change on too, but only one that is showing: a switch
+            // on the home screen would reach no page opened after it.
+            context.onEveryConfigurationChange(created::configurationChanged)
             created
         }
     }

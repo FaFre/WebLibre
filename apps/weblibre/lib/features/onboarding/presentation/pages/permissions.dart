@@ -59,6 +59,7 @@ class PermissionsPage extends HookConsumerWidget {
               Center(
                 child: Text(
                   l10n.onboarding_permissionsTitle,
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium,
                 ),
               ),

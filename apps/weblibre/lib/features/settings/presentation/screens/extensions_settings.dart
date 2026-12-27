@@ -48,7 +48,7 @@ List<SettingsSectionDefinition> extensionsSettingsSections(
           child: const _ManageExtensionsTile(),
         ),
         SettingsEntryDefinition(
-          title: l10n.settings_customCollectionTitle,
+          title: l10n.settings_addonCollectionTitle,
           feature: FeatureId.extensionsCustomCollection,
           hiddenSettings: const [HiddenSetting.addonCollection],
           subtitle: l10n.settings_customCollectionSubtitle,
@@ -137,7 +137,7 @@ class _AddonCollectionTile extends StatelessWidget {
         MdiIcons.folderMultiple,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
-      title: Text(l10n.settings_customCollectionTitle),
+      title: Text(l10n.settings_addonCollectionTitle),
       subtitle: Text(l10n.settings_customCollectionSubtitle),
       trailing: const Icon(Icons.chevron_right),
       onTap: () async {

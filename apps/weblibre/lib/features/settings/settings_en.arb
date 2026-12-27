@@ -121,6 +121,30 @@
   "@settings_errorLogsTitle": {
     "description": "Title of the error log screen, and of the row that opens it."
   },
+  "settings_logLevelTrace": "Trace",
+  "@settings_logLevelTrace": {
+    "description": "Log level \"trace\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelDebug": "Debug",
+  "@settings_logLevelDebug": {
+    "description": "Log level \"debug\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelInfo": "Info",
+  "@settings_logLevelInfo": {
+    "description": "Log level \"info\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelWarning": "Warning",
+  "@settings_logLevelWarning": {
+    "description": "Log level \"warning\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelError": "Error",
+  "@settings_logLevelError": {
+    "description": "Log level \"error\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelFatal": "Fatal",
+  "@settings_logLevelFatal": {
+    "description": "Log level \"fatal\": in the filter of the error log screen, and as the title of an entry."
+  },
   "settings_errorLogsKeywords": "logs",
   "@settings_errorLogsKeywords": {
     "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
@@ -982,10 +1006,6 @@
   "settings_manageExtensionsSubtitle": "Browse installed, disabled, available, and unsupported extensions",
   "@settings_manageExtensionsSubtitle": {
     "description": "Explanation under \"Manage Extensions\"."
-  },
-  "settings_customCollectionTitle": "Custom Collection",
-  "@settings_customCollectionTitle": {
-    "description": "Row that opens settings for a custom Mozilla add-on collection as extension source."
   },
   "settings_customCollectionKeywords": "addons",
   "@settings_customCollectionKeywords": {
@@ -2611,10 +2631,6 @@
   "@settings_lnaBlockTrackersSubtitle": {
     "description": "Explanation under that switch."
   },
-  "settings_transferTitle": "Export & Import",
-  "@settings_transferTitle": {
-    "description": "Title of the screen for exporting and importing settings."
-  },
   "settings_transferChangeExportFolder": "Change export folder",
   "@settings_transferChangeExportFolder": {
     "description": "Menu item for choosing a different folder for exported settings files."
@@ -3413,10 +3429,6 @@
   "settings_indexOnDeviceAiSubtitle": "Local AI features including topic and tab suggestions",
   "@settings_indexOnDeviceAiSubtitle": {
     "description": "Summary of the on-device AI setting, shown as a settings search result."
-  },
-  "settings_ublockListsTitle": "uBlock Filter Lists",
-  "@settings_ublockListsTitle": {
-    "description": "Title of the screen for managing uBlock Origin filter lists. uBlock is a product name."
   },
   "settings_ublockListsSearchHint": "Search lists, groups, and external URLs",
   "@settings_ublockListsSearchHint": {

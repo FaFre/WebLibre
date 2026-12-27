@@ -7054,6 +7054,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabs_siteAssignmentsTitle => 'Site Assignments';
 
   @override
+  String tabs_containerColorLabel(int number, int count) {
+    return 'Color $number of $count';
+  }
+
+  @override
   String get tabs_addSiteLabel => 'Add site';
 
   @override
@@ -7192,9 +7197,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabs_sectionAssignments => 'Assignments';
-
-  @override
-  String get tabs_assignedSites => 'Assigned Sites';
 
   @override
   String tabs_assignedSitesCount(int count) {
@@ -7834,6 +7836,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your settings stay as they are unless you change them here.';
 
   @override
+  String get onboarding_appLanguageTitle => 'App language';
+
+  @override
   String get onboarding_eulaAcceptance =>
       'I have read and accept the <eula>EULA</eula> and <privacy>Privacy Policy</privacy>.';
 
@@ -7907,6 +7912,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboarding_privacyBrowserLanguagesSubtitle =>
       'Which languages websites should show you';
+
+  @override
+  String get onboarding_websiteIconsTitle => 'Website icons';
+
+  @override
+  String get onboarding_browsingDataTitle => 'Browsing data';
 
   @override
   String get onboarding_severalLanguagesTitle => 'Several languages set';
@@ -8067,15 +8078,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Websites ask before local connections';
 
   @override
-  String onboarding_yourSetupHistoryRetention(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return 'History is kept for $_temp0';
-  }
+  String get onboarding_yourSetupDeleteOnQuit =>
+      'Selected browsing data is deleted when you quit';
+
+  @override
+  String get onboarding_yourSetupDeleteOnQuitAndStart =>
+      'Selected browsing data is deleted when you quit and on every start';
+
+  @override
+  String get onboarding_yourSetupHistoryNoLimit =>
+      'History is kept without a time limit';
 
   @override
   String get onboarding_yourSetupHiddenForNowTitle => 'Hidden for now';
@@ -8188,9 +8200,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboarding_tabBarPositionTitle => 'Tab bar position';
 
   @override
-  String get onboarding_yourChoicesSuggestionsOff => 'Off';
-
-  @override
   String get onboarding_yourSetupOnDoneTitle => 'Turned on when you tap Done';
 
   @override
@@ -8199,7 +8208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboarding_privacySecurityRowSubtitle =>
-      'Local connections, fingerprinting, Secure DNS and website languages';
+      'Secure DNS, fingerprinting, browsing data, website icons and more';
 
   @override
   String get onboarding_addToSetupTitle => 'Add to your setup';
@@ -9573,6 +9582,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_errorLogsTitle => 'Error Logs';
 
   @override
+  String get settings_logLevelTrace => 'Trace';
+
+  @override
+  String get settings_logLevelDebug => 'Debug';
+
+  @override
+  String get settings_logLevelInfo => 'Info';
+
+  @override
+  String get settings_logLevelWarning => 'Warning';
+
+  @override
+  String get settings_logLevelError => 'Error';
+
+  @override
+  String get settings_logLevelFatal => 'Fatal';
+
+  @override
   String get settings_errorLogsKeywords => 'logs';
 
   @override
@@ -10309,9 +10336,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settings_manageExtensionsSubtitle =>
       'Browse installed, disabled, available, and unsupported extensions';
-
-  @override
-  String get settings_customCollectionTitle => 'Custom Collection';
 
   @override
   String get settings_customCollectionKeywords => 'addons';
@@ -11712,9 +11736,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Known trackers can\'t connect to apps on this device or to devices on your network';
 
   @override
-  String get settings_transferTitle => 'Export & Import';
-
-  @override
   String get settings_transferChangeExportFolder => 'Change export folder';
 
   @override
@@ -12361,9 +12382,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settings_indexOnDeviceAiSubtitle =>
       'Local AI features including topic and tab suggestions';
-
-  @override
-  String get settings_ublockListsTitle => 'uBlock Filter Lists';
 
   @override
   String get settings_ublockListsSearchHint =>

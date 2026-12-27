@@ -31,8 +31,10 @@ import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/settings/domain/providers/log_filter.dart';
 import 'package:weblibre/features/settings/presentation/dialogs/log_details_dialog.dart';
+import 'package:weblibre/features/settings/presentation/utils/log_level_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
@@ -133,7 +135,7 @@ class ErrorLogsScreen extends HookConsumerWidget {
             return TextButton.icon(
               onPressed: controller.open,
               icon: const Icon(Icons.filter_list),
-              label: Text(minLogLevel.name.toUpperCase()),
+              label: Text(minLogLevel.label(context)),
             );
           },
           menuChildren: [
@@ -195,18 +197,11 @@ class ErrorLogsScreen extends HookConsumerWidget {
   ) {
     final levelColor = _levelColor(level);
 
-    // The minimum level is a single choice, so these are radios rather than
-    // checkboxes: tapping one always selects it and deselects the others.
-    return RadioMenuButton<Level>(
-      trailingIcon: Icon(_levelIcon(level), color: levelColor),
-      value: level,
-      groupValue: minLogLevel,
-      onChanged: (value) {
-        if (value != null) {
-          ref.read(logFilterProvider.notifier).setFilter(value);
-        }
-      },
-      child: Text(level.name.toUpperCase()),
+    return MenuChoiceItem(
+      selected: level == minLogLevel,
+      leadingIcon: Icon(_levelIcon(level), color: levelColor),
+      onPressed: () => ref.read(logFilterProvider.notifier).setFilter(level),
+      child: Text(level.label(context)),
     );
   }
 }

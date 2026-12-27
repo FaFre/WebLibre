@@ -18,6 +18,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
 import 'package:weblibre/features/user/data/models/engine_settings.dart';
@@ -125,6 +126,12 @@ final Map<FeatureId, PresetBinding> presetBindings = {
     },
   ),
   FeatureId.homeLayoutNewTab: const DraftPresetBinding(DraftPart.moduleLayout),
+  FeatureId.appearanceCore: GeneralPresetBinding(
+    (settings, token) => switch (token) {
+      PolicyToken.systemTheme => settings.copyWith(themeMode: ThemeMode.system),
+      _ => _unsupported(FeatureId.appearanceCore, token),
+    },
+  ),
   FeatureId.layoutBasic: const DraftPresetBinding(DraftPart.answers),
   FeatureId.inputKeyboardShortcuts: CodeDefaultPresetBinding(
     // KeyboardShortcutSettings.enabled defaults to true; checked by the test

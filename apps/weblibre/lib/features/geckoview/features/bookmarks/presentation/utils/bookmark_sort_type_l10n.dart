@@ -17,7 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/widgets.dart';
+import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_sort_type.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
@@ -36,4 +37,14 @@ extension BookmarkSortTypeL10n on BookmarkSortType {
       BookmarkSortType.dateAddedAsc => l10n.bookmarks_sortDateAddedAsc,
     };
   }
+
+  IconData get icon => switch (this) {
+    BookmarkSortType.manual => MdiIcons.sort,
+    BookmarkSortType.titleAsc ||
+    BookmarkSortType.urlAsc => MdiIcons.sortAlphabeticalAscending,
+    BookmarkSortType.titleDesc ||
+    BookmarkSortType.urlDesc => MdiIcons.sortAlphabeticalDescending,
+    BookmarkSortType.dateAddedDesc => MdiIcons.sortClockDescending,
+    BookmarkSortType.dateAddedAsc => MdiIcons.sortClockAscending,
+  };
 }

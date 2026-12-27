@@ -168,6 +168,8 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12.0),
             child: ListView(
+              // Room for the first field's label, which sits on its outline.
+              padding: const EdgeInsets.only(top: 8),
               children: [
                 TextFormField(
                   controller: nameTextController,
@@ -179,7 +181,7 @@ class BookmarkEntryEditScreen extends HookConsumerWidget {
                   maxLines: 3,
                   validator: (value) => validateRequired(value, l10n: l10n),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: urlTextController,
                   keyboardType: TextInputType.url,

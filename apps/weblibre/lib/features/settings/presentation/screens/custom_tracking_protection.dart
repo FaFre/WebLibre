@@ -27,6 +27,7 @@ import 'package:weblibre/features/settings/presentation/widgets/settings_detail.
 import 'package:weblibre/features/user/data/models/engine_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/engine_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 
 List<SettingsSectionDefinition> customTrackingProtectionSections(
@@ -187,9 +188,8 @@ class _CookiesSection extends HookConsumerWidget {
                   title: Text(l10n.settings_cookiePolicyTitle),
                   contentPadding: EdgeInsets.zero,
                 ),
-                DropdownMenu<CustomCookiePolicy>(
+                AppDropdownMenu<CustomCookiePolicy>(
                   initialSelection: customCookiePolicy,
-                  width: double.infinity,
                   dropdownMenuEntries: [
                     DropdownMenuEntry(
                       value: CustomCookiePolicy.totalProtection,

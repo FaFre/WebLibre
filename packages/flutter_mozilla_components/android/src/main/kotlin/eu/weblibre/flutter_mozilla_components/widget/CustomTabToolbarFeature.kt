@@ -6,9 +6,12 @@
 
 package eu.weblibre.flutter_mozilla_components.widget
 
+import android.os.Build
 import android.view.Window
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.google.android.material.color.MaterialColors
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.support.base.feature.LifecycleAwareFeature
@@ -31,9 +34,20 @@ class CustomTabToolbarFeature(
 
         toolbar.bind(sessionId, store, toolbarColor)
 
-        toolbarColor?.let { color ->
-            window.statusBarColor = color
-            window.navigationBarColor = color
+        if (toolbarColor != null) {
+            val isLight = MaterialColors.isColorLight(toolbarColor)
+            val bars = WindowInsetsControllerCompat(window, window.decorView)
+
+            // From Android 15 on this still colors the bar with the three buttons.
+            window.navigationBarColor = toolbarColor
+            bars.isAppearanceLightNavigationBars = isLight
+
+            // The status bar there shows the window behind it instead, for an app
+            // that targets it: the theme's icon color stays right.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.statusBarColor = toolbarColor
+                bars.isAppearanceLightStatusBars = isLight
+            }
         }
     }
 

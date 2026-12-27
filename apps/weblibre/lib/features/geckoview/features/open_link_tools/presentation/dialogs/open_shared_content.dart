@@ -684,8 +684,8 @@ Future<void> _showUnshortenerInfoDialog(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            RichText(
-              text: TextSpan(
+            Text.rich(
+              TextSpan(
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: textColor),
@@ -713,8 +713,8 @@ Future<void> _showUnshortenerInfoDialog(BuildContext context) {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
-            RichText(
-              text: TextSpan(
+            Text.rich(
+              TextSpan(
                 style: Theme.of(
                   context,
                 ).textTheme.bodyMedium?.copyWith(color: textColor),

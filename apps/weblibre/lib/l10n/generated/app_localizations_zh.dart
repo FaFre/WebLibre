@@ -6587,6 +6587,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tabs_siteAssignmentsTitle => '网站分配';
 
   @override
+  String tabs_containerColorLabel(int number, int count) {
+    return '颜色 $number/$count';
+  }
+
+  @override
   String get tabs_addSiteLabel => '添加网站';
 
   @override
@@ -6717,9 +6722,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tabs_sectionAssignments => '分配';
-
-  @override
-  String get tabs_assignedSites => '已分配的网站';
 
   @override
   String tabs_assignedSitesCount(int count) {
@@ -7311,6 +7313,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '除非你在这里更改，否则你的设置会保持不变。';
 
   @override
+  String get onboarding_appLanguageTitle => '应用语言';
+
+  @override
   String get onboarding_eulaAcceptance =>
       '我已阅读并接受<eula>最终用户许可协议</eula>和<privacy>隐私政策</privacy>。';
 
@@ -7378,6 +7383,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboarding_privacyBrowserLanguagesSubtitle => '希望网站用哪些语言显示';
+
+  @override
+  String get onboarding_websiteIconsTitle => '网站图标';
+
+  @override
+  String get onboarding_browsingDataTitle => '浏览数据';
 
   @override
   String get onboarding_severalLanguagesTitle => '已设置多种语言';
@@ -7516,14 +7527,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboarding_yourSetupLocalNetwork => '网站在本地连接前会先询问';
 
   @override
-  String onboarding_yourSetupHistoryRetention(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days 天',
-    );
-    return '历史记录保留 $_temp0';
-  }
+  String get onboarding_yourSetupDeleteOnQuit => '退出时删除所选的浏览数据';
+
+  @override
+  String get onboarding_yourSetupDeleteOnQuitAndStart => '退出时和每次启动时删除所选的浏览数据';
+
+  @override
+  String get onboarding_yourSetupHistoryNoLimit => '历史记录的保留时间不受限制';
 
   @override
   String get onboarding_yourSetupHiddenForNowTitle => '暂时隐藏';
@@ -7627,16 +7637,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboarding_tabBarPositionTitle => '标签栏位置';
 
   @override
-  String get onboarding_yourChoicesSuggestionsOff => '关闭';
-
-  @override
   String get onboarding_yourSetupOnDoneTitle => '点击“完成”时开启';
 
   @override
   String get onboarding_ublockInstallOnDoneSubtitle => '点击“完成”时安装，并会请求所需权限';
 
   @override
-  String get onboarding_privacySecurityRowSubtitle => '本地连接、指纹识别、安全 DNS 和网站语言';
+  String get onboarding_privacySecurityRowSubtitle => '安全 DNS、指纹识别、浏览数据、网站图标等';
 
   @override
   String get onboarding_addToSetupTitle => '添加到你的设置';
@@ -8945,6 +8952,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_errorLogsTitle => '错误日志';
 
   @override
+  String get settings_logLevelTrace => '跟踪';
+
+  @override
+  String get settings_logLevelDebug => '调试';
+
+  @override
+  String get settings_logLevelInfo => '信息';
+
+  @override
+  String get settings_logLevelWarning => '警告';
+
+  @override
+  String get settings_logLevelError => '错误';
+
+  @override
+  String get settings_logLevelFatal => '严重错误';
+
+  @override
   String get settings_errorLogsKeywords => '日志,logs';
 
   @override
@@ -9610,9 +9635,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_manageExtensionsSubtitle => '浏览已安装、已停用、可用和不支持的扩展';
-
-  @override
-  String get settings_customCollectionTitle => '自定义合集';
 
   @override
   String get settings_customCollectionKeywords => '附加组件,扩展,addons';
@@ -10877,9 +10899,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_lnaBlockTrackersSubtitle => '已知跟踪器无法连接此设备上的应用或你网络中的设备';
 
   @override
-  String get settings_transferTitle => '导出与导入';
-
-  @override
   String get settings_transferChangeExportFolder => '更改导出文件夹';
 
   @override
@@ -11462,9 +11481,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_indexOnDeviceAiSubtitle => '本地 AI 功能，包括容器主题和标签页建议';
-
-  @override
-  String get settings_ublockListsTitle => 'uBlock 过滤规则列表';
 
   @override
   String get settings_ublockListsSearchHint => '搜索列表、分组和外部网址';

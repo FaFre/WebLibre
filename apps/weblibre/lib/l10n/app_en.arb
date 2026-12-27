@@ -8702,6 +8702,18 @@
   "@tabs_siteAssignmentsTitle": {
     "description": "Title of the screen listing websites that always open in this container."
   },
+  "tabs_containerColorLabel": "Color {number} of {count}",
+  "@tabs_containerColorLabel": {
+    "description": "What a screen reader says for one of the color swatches of a container. The swatches show no text.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tabs_addSiteLabel": "Add site",
   "@tabs_addSiteLabel": {
     "description": "Label of the field for adding a website to the container's assigned sites."
@@ -8874,10 +8886,6 @@
   "tabs_sectionAssignments": "Assignments",
   "@tabs_sectionAssignments": {
     "description": "Section heading in the container editor for rules that send websites into this container."
-  },
-  "tabs_assignedSites": "Assigned Sites",
-  "@tabs_assignedSites": {
-    "description": "Row in the container editor that opens the list of websites always opened in this container."
   },
   "tabs_assignedSitesCount": "{count, plural, =1{1 rule configured} other{{count} rules configured}}",
   "@tabs_assignedSitesCount": {
@@ -9641,6 +9649,10 @@
   "@onboarding_updateNoticeSettingsPreserved": {
     "description": "Point in the update notice: going through setup does not change existing settings; only what the user changes on these pages changes."
   },
+  "onboarding_appLanguageTitle": "App language",
+  "@onboarding_appLanguageTitle": {
+    "description": "Row on the onboarding Welcome and \"Your setup\" steps, with the current language under it, and the title of the screen it opens: the language of WebLibre's own interface, not the languages websites see (\"Website languages\")."
+  },
   "onboarding_eulaAcceptance": "I have read and accept the <eula>EULA</eula> and <privacy>Privacy Policy</privacy>.",
   "@onboarding_eulaAcceptance": {
     "description": "Checkbox on the welcome page that must be ticked to continue. The text between <eula>…</eula> and <privacy>…</privacy> becomes a tappable link to the license agreement and the privacy policy; keep both tag pairs and translate the text inside them. EULA is short for End User License Agreement."
@@ -9728,6 +9740,14 @@
   "onboarding_privacyBrowserLanguagesSubtitle": "Which languages websites should show you",
   "@onboarding_privacyBrowserLanguagesSubtitle": {
     "description": "Explanation under \"Website languages\"."
+  },
+  "onboarding_websiteIconsTitle": "Website icons",
+  "@onboarding_websiteIconsTitle": {
+    "description": "Row on the onboarding \"Privacy & security\" and \"Your setup\" steps, with the current choice (for example \"Off\" or \"DuckDuckGo\") under it: where missing website icons for lists are fetched from. Opens the \"Website Icons\" settings screen."
+  },
+  "onboarding_browsingDataTitle": "Browsing data",
+  "@onboarding_browsingDataTitle": {
+    "description": "Section title on the onboarding \"Privacy & security\" step, above automatic deletion of browsing data and how long history is kept."
   },
   "onboarding_severalLanguagesTitle": "Several languages set",
   "@onboarding_severalLanguagesTitle": {
@@ -9901,14 +9921,17 @@
   "@onboarding_yourSetupLocalNetwork": {
     "description": "Row on the setup summary: websites ask before connecting to apps on this device or to devices on the local network. Same idea as onboarding_blockAllLocalNetworkTitle."
   },
-  "onboarding_yourSetupHistoryRetention": "History is kept for {days, plural, =1{1 day} other{{days} days}}",
-  "@onboarding_yourSetupHistoryRetention": {
-    "description": "Summary line: how long browsing history is kept before it is deleted automatically.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
+  "onboarding_yourSetupDeleteOnQuit": "Selected browsing data is deleted when you quit",
+  "@onboarding_yourSetupDeleteOnQuit": {
+    "description": "Summary line on the onboarding \"Your setup\" step: browsing data is deleted automatically, only when the user quits WebLibre. The selected types (for example \"History, Cookies\") are listed under it."
+  },
+  "onboarding_yourSetupDeleteOnQuitAndStart": "Selected browsing data is deleted when you quit and on every start",
+  "@onboarding_yourSetupDeleteOnQuitAndStart": {
+    "description": "Summary line on the onboarding \"Your setup\" step: browsing data is deleted automatically, when the user quits WebLibre and each time it starts. The selected types (for example \"History, Cookies\") are listed under it."
+  },
+  "onboarding_yourSetupHistoryNoLimit": "History is kept without a time limit",
+  "@onboarding_yourSetupHistoryNoLimit": {
+    "description": "Summary line: browsing history is not deleted by age. Not \"forever\": the oldest visits are still dropped once the history becomes very large."
   },
   "onboarding_yourSetupHiddenForNowTitle": "Hidden for now",
   "@onboarding_yourSetupHiddenForNowTitle": {
@@ -10038,10 +10061,6 @@
   "@onboarding_tabBarPositionTitle": {
     "description": "Heading of the tab bar position choice on the onboarding Layout step, and row title in the \"Your choices\" summary of the \"Your setup\" step, where the chosen position is shown below it."
   },
-  "onboarding_yourChoicesSuggestionsOff": "Off",
-  "@onboarding_yourChoicesSuggestionsOff": {
-    "description": "Value under the \"Search suggestions\" row of the \"Your choices\" summary when no suggestion provider is chosen."
-  },
   "onboarding_yourSetupOnDoneTitle": "Turned on when you tap Done",
   "@onboarding_yourSetupOnDoneTitle": {
     "description": "Heading of the protections on the onboarding \"Your setup\" step. Nothing applies before the user taps Done, so the heading says they turn on then. \"Done\" is the button label (common_done); use the same translation."
@@ -10050,9 +10069,9 @@
   "@onboarding_ublockInstallOnDoneSubtitle": {
     "description": "Subtitle of the \"Install uBlock Origin\" switch on the onboarding \"Your setup\" step. \"Done\" is the button that finishes the onboarding (common_done); use the same translation."
   },
-  "onboarding_privacySecurityRowSubtitle": "Local connections, fingerprinting, Secure DNS and website languages",
+  "onboarding_privacySecurityRowSubtitle": "Secure DNS, fingerprinting, browsing data, website icons and more",
   "@onboarding_privacySecurityRowSubtitle": {
-    "description": "Subtitle of the \"Privacy & security\" row on the onboarding \"Your setup\" step (shown when the chosen preset skips that step but Advanced privacy was shown afterwards): what the page it opens holds."
+    "description": "Subtitle of the \"Privacy & security\" row on the onboarding \"Your setup\" step (shown when the chosen preset skips that step, but Advanced privacy was shown afterwards or a choice made on it still applies): what the page it opens holds."
   },
   "onboarding_addToSetupTitle": "Add to your setup",
   "@onboarding_addToSetupTitle": {
@@ -11914,6 +11933,30 @@
   "@settings_errorLogsTitle": {
     "description": "Title of the error log screen, and of the row that opens it."
   },
+  "settings_logLevelTrace": "Trace",
+  "@settings_logLevelTrace": {
+    "description": "Log level \"trace\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelDebug": "Debug",
+  "@settings_logLevelDebug": {
+    "description": "Log level \"debug\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelInfo": "Info",
+  "@settings_logLevelInfo": {
+    "description": "Log level \"info\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelWarning": "Warning",
+  "@settings_logLevelWarning": {
+    "description": "Log level \"warning\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelError": "Error",
+  "@settings_logLevelError": {
+    "description": "Log level \"error\": in the filter of the error log screen, and as the title of an entry."
+  },
+  "settings_logLevelFatal": "Fatal",
+  "@settings_logLevelFatal": {
+    "description": "Log level \"fatal\": in the filter of the error log screen, and as the title of an entry."
+  },
   "settings_errorLogsKeywords": "logs",
   "@settings_errorLogsKeywords": {
     "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
@@ -12775,10 +12818,6 @@
   "settings_manageExtensionsSubtitle": "Browse installed, disabled, available, and unsupported extensions",
   "@settings_manageExtensionsSubtitle": {
     "description": "Explanation under \"Manage Extensions\"."
-  },
-  "settings_customCollectionTitle": "Custom Collection",
-  "@settings_customCollectionTitle": {
-    "description": "Row that opens settings for a custom Mozilla add-on collection as extension source."
   },
   "settings_customCollectionKeywords": "addons",
   "@settings_customCollectionKeywords": {
@@ -14404,10 +14443,6 @@
   "@settings_lnaBlockTrackersSubtitle": {
     "description": "Explanation under that switch."
   },
-  "settings_transferTitle": "Export & Import",
-  "@settings_transferTitle": {
-    "description": "Title of the screen for exporting and importing settings."
-  },
   "settings_transferChangeExportFolder": "Change export folder",
   "@settings_transferChangeExportFolder": {
     "description": "Menu item for choosing a different folder for exported settings files."
@@ -15206,10 +15241,6 @@
   "settings_indexOnDeviceAiSubtitle": "Local AI features including topic and tab suggestions",
   "@settings_indexOnDeviceAiSubtitle": {
     "description": "Summary of the on-device AI setting, shown as a settings search result."
-  },
-  "settings_ublockListsTitle": "uBlock Filter Lists",
-  "@settings_ublockListsTitle": {
-    "description": "Title of the screen for managing uBlock Origin filter lists. uBlock is a product name."
   },
   "settings_ublockListsSearchHint": "Search lists, groups, and external URLs",
   "@settings_ublockListsSearchHint": {

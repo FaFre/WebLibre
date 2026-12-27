@@ -248,10 +248,12 @@ class ProfileRestoreScreen extends HookConsumerWidget {
       appBar: AppBar(title: Text(l10n.user_restoreBackupTitle)),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Form(
             key: formKey,
             child: ListView(
+              // Room for the first field's label, which sits on its outline.
+              padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 // Only the create-new path opens the archive here. Replacing an
                 // existing user queues the work for the maintenance process,
@@ -312,6 +314,7 @@ class ProfileRestoreScreen extends HookConsumerWidget {
                     ),
                   ),
                 if (restoreTarget.value == RestoreTarget.createNew) ...[
+                  const SizedBox(height: 8),
                   TextFormField(
                     controller: nameTextController,
                     enabled: !disableInteraction,

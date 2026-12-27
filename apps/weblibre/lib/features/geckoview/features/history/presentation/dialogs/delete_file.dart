@@ -50,8 +50,8 @@ Future<DeleteDecision?> showDeleteFileDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                RichText(
-                  text: TextSpan(
+                Text.rich(
+                  TextSpan(
                     style: Theme.of(context).textTheme.bodyMedium,
                     children: localizedSpans(
                       l10n.history_deleteFileConfirm(spanPlaceholder(0)),

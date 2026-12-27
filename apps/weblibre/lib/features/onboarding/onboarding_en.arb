@@ -46,6 +46,10 @@
   "@onboarding_updateNoticeSettingsPreserved": {
     "description": "Point in the update notice: going through setup does not change existing settings; only what the user changes on these pages changes."
   },
+  "onboarding_appLanguageTitle": "App language",
+  "@onboarding_appLanguageTitle": {
+    "description": "Row on the onboarding Welcome and \"Your setup\" steps, with the current language under it, and the title of the screen it opens: the language of WebLibre's own interface, not the languages websites see (\"Website languages\")."
+  },
   "onboarding_eulaAcceptance": "I have read and accept the <eula>EULA</eula> and <privacy>Privacy Policy</privacy>.",
   "@onboarding_eulaAcceptance": {
     "description": "Checkbox on the welcome page that must be ticked to continue. The text between <eula>…</eula> and <privacy>…</privacy> becomes a tappable link to the license agreement and the privacy policy; keep both tag pairs and translate the text inside them. EULA is short for End User License Agreement."
@@ -135,6 +139,14 @@
   "onboarding_privacyBrowserLanguagesSubtitle": "Which languages websites should show you",
   "@onboarding_privacyBrowserLanguagesSubtitle": {
     "description": "Explanation under \"Website languages\"."
+  },
+  "onboarding_websiteIconsTitle": "Website icons",
+  "@onboarding_websiteIconsTitle": {
+    "description": "Row on the onboarding \"Privacy & security\" and \"Your setup\" steps, with the current choice (for example \"Off\" or \"DuckDuckGo\") under it: where missing website icons for lists are fetched from. Opens the \"Website Icons\" settings screen."
+  },
+  "onboarding_browsingDataTitle": "Browsing data",
+  "@onboarding_browsingDataTitle": {
+    "description": "Section title on the onboarding \"Privacy & security\" step, above automatic deletion of browsing data and how long history is kept."
   },
   "onboarding_severalLanguagesTitle": "Several languages set",
   "@onboarding_severalLanguagesTitle": {
@@ -306,14 +318,17 @@
   "@onboarding_yourSetupLocalNetwork": {
     "description": "Row on the setup summary: websites ask before connecting to apps on this device or to devices on the local network. Same idea as onboarding_blockAllLocalNetworkTitle."
   },
-  "onboarding_yourSetupHistoryRetention": "History is kept for {days, plural, =1{1 day} other{{days} days}}",
-  "@onboarding_yourSetupHistoryRetention": {
-    "description": "Summary line: how long browsing history is kept before it is deleted automatically.",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
+  "onboarding_yourSetupDeleteOnQuit": "Selected browsing data is deleted when you quit",
+  "@onboarding_yourSetupDeleteOnQuit": {
+    "description": "Summary line on the onboarding \"Your setup\" step: browsing data is deleted automatically, only when the user quits WebLibre. The selected types (for example \"History, Cookies\") are listed under it."
+  },
+  "onboarding_yourSetupDeleteOnQuitAndStart": "Selected browsing data is deleted when you quit and on every start",
+  "@onboarding_yourSetupDeleteOnQuitAndStart": {
+    "description": "Summary line on the onboarding \"Your setup\" step: browsing data is deleted automatically, when the user quits WebLibre and each time it starts. The selected types (for example \"History, Cookies\") are listed under it."
+  },
+  "onboarding_yourSetupHistoryNoLimit": "History is kept without a time limit",
+  "@onboarding_yourSetupHistoryNoLimit": {
+    "description": "Summary line: browsing history is not deleted by age. Not \"forever\": the oldest visits are still dropped once the history becomes very large."
   },
   "onboarding_yourSetupHiddenForNowTitle": "Hidden for now",
   "@onboarding_yourSetupHiddenForNowTitle": {
@@ -443,10 +458,6 @@
   "@onboarding_tabBarPositionTitle": {
     "description": "Heading of the tab bar position choice on the onboarding Layout step, and row title in the \"Your choices\" summary of the \"Your setup\" step, where the chosen position is shown below it."
   },
-  "onboarding_yourChoicesSuggestionsOff": "Off",
-  "@onboarding_yourChoicesSuggestionsOff": {
-    "description": "Value under the \"Search suggestions\" row of the \"Your choices\" summary when no suggestion provider is chosen."
-  },
   "onboarding_yourSetupOnDoneTitle": "Turned on when you tap Done",
   "@onboarding_yourSetupOnDoneTitle": {
     "description": "Heading of the protections on the onboarding \"Your setup\" step. Nothing applies before the user taps Done, so the heading says they turn on then. \"Done\" is the button label (common_done); use the same translation."
@@ -455,9 +466,9 @@
   "@onboarding_ublockInstallOnDoneSubtitle": {
     "description": "Subtitle of the \"Install uBlock Origin\" switch on the onboarding \"Your setup\" step. \"Done\" is the button that finishes the onboarding (common_done); use the same translation."
   },
-  "onboarding_privacySecurityRowSubtitle": "Local connections, fingerprinting, Secure DNS and website languages",
+  "onboarding_privacySecurityRowSubtitle": "Secure DNS, fingerprinting, browsing data, website icons and more",
   "@onboarding_privacySecurityRowSubtitle": {
-    "description": "Subtitle of the \"Privacy & security\" row on the onboarding \"Your setup\" step (shown when the chosen preset skips that step but Advanced privacy was shown afterwards): what the page it opens holds."
+    "description": "Subtitle of the \"Privacy & security\" row on the onboarding \"Your setup\" step (shown when the chosen preset skips that step, but Advanced privacy was shown afterwards or a choice made on it still applies): what the page it opens holds."
   },
   "onboarding_addToSetupTitle": "Add to your setup",
   "@onboarding_addToSetupTitle": {

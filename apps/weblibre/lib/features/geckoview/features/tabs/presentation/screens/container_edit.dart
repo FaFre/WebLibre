@@ -941,7 +941,7 @@ class ContainerEditScreen extends HookConsumerWidget {
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       leading: const Icon(Icons.web),
-                      title: Text(l10n.tabs_assignedSites),
+                      title: Text(l10n.tabs_siteAssignmentsTitle),
                       subtitle: assignedSiteCount > 0
                           ? Text(
                               l10n.tabs_assignedSitesCount(assignedSiteCount),
@@ -951,6 +951,9 @@ class ContainerEditScreen extends HookConsumerWidget {
                       onTap: () async {
                         final result = await showDialog<Set<Uri>>(
                           context: context,
+                          anchorPoint: preferredAnchorPoint(
+                            MediaQuery.of(context),
+                          ),
                           builder: (context) => ContainerSitesScreen(
                             initialSites: assignedSites.value?.toSet() ?? {},
                           ),

@@ -114,6 +114,7 @@ class CountryPickerScreen extends HookWidget {
                   child: Center(child: Icon(Icons.public)),
                 ),
                 title: Text(l10n.tor_automaticOption),
+                selected: isSelected,
                 trailing: isSelected ? const Icon(Icons.check) : null,
                 onTap: () => context.pop(automaticCountry),
               );
@@ -130,6 +131,7 @@ class CountryPickerScreen extends HookWidget {
                     )
                   : const SizedBox(width: 32),
               title: Text(country.label),
+              selected: isSelected,
               trailing: isSelected ? const Icon(Icons.check) : null,
               onTap: () => context.pop(country.alpha2Code),
             );

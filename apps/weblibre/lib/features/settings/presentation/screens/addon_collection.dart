@@ -122,7 +122,7 @@ class AddonCollectionScreen extends HookConsumerWidget {
                                     );
                                   },
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 16),
                                 TextFormField(
                                   controller: collectionUserController,
                                   decoration: InputDecoration(
@@ -135,7 +135,7 @@ class AddonCollectionScreen extends HookConsumerWidget {
                                   validator: (value) =>
                                       validateRequired(value, l10n: l10n),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 16),
                                 TextFormField(
                                   controller: collectionNameController,
                                   decoration: InputDecoration(

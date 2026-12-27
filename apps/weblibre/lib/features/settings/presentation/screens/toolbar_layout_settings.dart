@@ -39,6 +39,7 @@ import 'package:weblibre/features/settings/presentation/widgets/toolbar_preview.
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/pointer_scrollable_sheet.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
@@ -1005,9 +1006,9 @@ class _MenuChip<T> extends StatelessWidget {
   }
 
   Widget _menuItem(ThemeData theme, T value, String? reason) {
-    return MenuItemButton(
+    return MenuChoiceItem(
+      selected: value == selected,
       leadingIcon: Icon(icon(value)),
-      trailingIcon: value == selected ? const Icon(Icons.check) : null,
       onPressed: reason == null ? () => onSelected(value) : null,
       child: reason == null
           ? Text(label(value))

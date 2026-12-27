@@ -18,6 +18,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 /// Before opening Android's "Install unknown apps" screen (8.5 step 1).
@@ -59,6 +60,7 @@ Future<bool> _confirm(
 }) async {
   final result = await showDialog<bool>(
     context: context,
+    anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     builder: (context) => AlertDialog(
       icon: Icon(icon),
       title: Text(title),

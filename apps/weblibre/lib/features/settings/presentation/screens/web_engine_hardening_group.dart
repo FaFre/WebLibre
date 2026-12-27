@@ -259,6 +259,8 @@ class _HardeningSettingTile extends ConsumerWidget {
                           ),
                           child: Text(
                             l10n.settings_webEngineHardeningOptionalBadge,
+                            // The text around it already scales it.
+                            textScaler: TextScaler.noScaling,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w500,

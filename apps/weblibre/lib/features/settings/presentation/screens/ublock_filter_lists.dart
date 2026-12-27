@@ -187,7 +187,7 @@ class UBlockFilterListsScreen extends HookConsumerWidget {
     final search = useSettingsSearch();
 
     return SettingsCustomScrollScaffold(
-      title: l10n.settings_ublockListsTitle,
+      title: l10n.settings_uBlockFilterListsTileTitle,
       searchController: search.controller,
       searchHintText: l10n.settings_ublockListsSearchHint,
       slivers: [

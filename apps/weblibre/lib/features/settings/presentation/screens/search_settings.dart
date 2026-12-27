@@ -34,6 +34,7 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/presentation/utils/search_suggestion_providers_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 List<SettingsSectionDefinition> searchSettingsSections(BuildContext context) {
   final l10n = AppLocalizations.of(context);
@@ -227,14 +228,8 @@ class _AutocompleteProviderSection extends HookConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(left: 40),
-            child: DropdownMenu<SearchSuggestionProviders>(
+            child: AppDropdownMenu<SearchSuggestionProviders>(
               initialSelection: defaultSearchSuggestionsProvider,
-              inputDecorationTheme: InputDecorationTheme(
-                prefixIconConstraints: BoxConstraints.tight(
-                  const Size.square(24),
-                ),
-              ),
-              width: double.infinity,
               leadingIcon: relatedBang.mapNotNull(
                 (trigger) => BangIcon(trigger: trigger),
               ),

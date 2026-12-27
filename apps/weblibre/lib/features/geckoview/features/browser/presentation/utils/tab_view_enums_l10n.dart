@@ -17,7 +17,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/widgets.dart';
+import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/entities/tab_view_filter_options.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
@@ -50,6 +51,16 @@ extension TabSortTypeL10n on TabSortType {
       TabSortType.oldestFirst => l10n.browser_tabSortOldestFirst,
     };
   }
+
+  IconData get icon => switch (this) {
+    TabSortType.manual => MdiIcons.sort,
+    TabSortType.titleAsc ||
+    TabSortType.urlAsc => MdiIcons.sortAlphabeticalAscending,
+    TabSortType.titleDesc ||
+    TabSortType.urlDesc => MdiIcons.sortAlphabeticalDescending,
+    TabSortType.newestFirst => MdiIcons.sortClockDescending,
+    TabSortType.oldestFirst => MdiIcons.sortClockAscending,
+  };
 }
 
 extension TabQuickIntervalL10n on TabQuickInterval {

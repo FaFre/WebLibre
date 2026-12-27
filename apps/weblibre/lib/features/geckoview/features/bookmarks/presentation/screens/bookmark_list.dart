@@ -45,6 +45,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/presentation/widg
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_import_isolate.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 
 /// How many hits an in-list search asks storage for.
@@ -626,10 +627,9 @@ class BookmarkListScreen extends HookConsumerWidget {
               leadingIcon: const Icon(MdiIcons.sort),
               menuChildren: [
                 for (final sortType in BookmarkSortType.values)
-                  MenuItemButton(
-                    leadingIcon: sortType == uiState.sortType
-                        ? const Icon(Icons.check)
-                        : const SizedBox(width: 24),
+                  MenuChoiceItem(
+                    selected: sortType == uiState.sortType,
+                    leadingIcon: Icon(sortType.icon),
                     child: Text(sortType.label(context)),
                     onPressed: () => uiStateNotifier.setSortType(sortType),
                   ),

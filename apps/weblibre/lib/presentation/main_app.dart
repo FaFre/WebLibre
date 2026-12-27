@@ -35,7 +35,7 @@ import 'package:weblibre/presentation/utils/app_initialization_l10n.dart';
 import 'package:weblibre/presentation/widgets/app_scaffold_messenger.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/multi_finger_tap_guard.dart';
-import 'package:weblibre/presentation/widgets/navigation_bar_style.dart';
+import 'package:weblibre/presentation/widgets/system_bars_style.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 class MainApp extends HookConsumerWidget {
@@ -90,9 +90,7 @@ class MainApp extends HookConsumerWidget {
               return _AppMediaQueryOverrides(
                 uiScaleFactor: uiScaleFactor,
                 disableAnimations: disableAnimations,
-                child: NavigationBarStyle(
-                  child: child ?? const SizedBox.shrink(),
-                ),
+                child: SystemBarsStyle(child: child ?? const SizedBox.shrink()),
               );
             },
             home: Builder(
@@ -142,7 +140,7 @@ class MainApp extends HookConsumerWidget {
               child: _AppMediaQueryOverrides(
                 uiScaleFactor: uiScaleFactor,
                 disableAnimations: disableAnimations,
-                child: NavigationBarStyle(
+                child: SystemBarsStyle(
                   // Only this shell shows a profile, hence the lock screen.
                   child: BrowserLockCoverColor(
                     child: MultiFingerTapGuard(
@@ -186,9 +184,7 @@ class MainApp extends HookConsumerWidget {
             return _AppMediaQueryOverrides(
               uiScaleFactor: uiScaleFactor,
               disableAnimations: disableAnimations,
-              child: NavigationBarStyle(
-                child: child ?? const SizedBox.shrink(),
-              ),
+              child: SystemBarsStyle(child: child ?? const SizedBox.shrink()),
             );
           },
           home: Builder(

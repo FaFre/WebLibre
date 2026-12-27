@@ -17,7 +17,6 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nullability/nullability.dart';
@@ -27,12 +26,14 @@ import 'package:weblibre/domain/setup_draft/setup_draft.dart';
 import 'package:weblibre/features/bangs/data/models/bang_key.dart';
 import 'package:weblibre/features/bangs/domain/providers/bangs.dart';
 import 'package:weblibre/features/bangs/presentation/widgets/bang_label.dart';
+import 'package:weblibre/features/onboarding/presentation/widgets/setup_section.dart';
 import 'package:weblibre/features/search/domain/entities/abstract/i_search_suggestion_provider.dart';
 import 'package:weblibre/features/settings/presentation/widgets/bang_icon.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/presentation/utils/search_suggestion_providers_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/browser_page.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
@@ -78,15 +79,13 @@ class SearchStepPage extends HookConsumerWidget {
             Center(
               child: Text(
                 l10n.onboarding_searchStepTitle,
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium,
               ),
             ),
             const SizedBox(height: 24),
-            ListTile(
-              title: Text(l10n.onboarding_searchDefaultProviderLabel),
-              leading: const Icon(MdiIcons.cloudSearch),
-              contentPadding: EdgeInsets.zero,
-            ),
+            SetupSectionTitle(l10n.onboarding_searchDefaultProviderLabel),
+            const SizedBox(height: 12),
             bangs.when(
               skipLoadingOnReload: true,
               data: (availableBangs) => Wrap(
@@ -162,15 +161,9 @@ class SearchStepPage extends HookConsumerWidget {
             const SizedBox(height: 24),
             // The field's own label, so TalkBack names it, rather than a
             // heading row above that nothing ties to it.
-            DropdownMenu<SearchSuggestionProviders>(
+            AppDropdownMenu<SearchSuggestionProviders>(
               label: Text(l10n.onboarding_searchDefaultAutocompleteLabel),
               initialSelection: activeAutosuggest,
-              inputDecorationTheme: InputDecorationTheme(
-                prefixIconConstraints: BoxConstraints.tight(
-                  const Size.square(24),
-                ),
-              ),
-              width: double.infinity,
               leadingIcon: activeAutosuggest.relatedBang.mapNotNull(
                 (trigger) => BangIcon(trigger: trigger),
               ),

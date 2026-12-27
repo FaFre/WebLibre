@@ -47,9 +47,6 @@ object ColorSchemePreference {
             else -> DEFAULT
         }
 
-    fun read(context: Context): PreferredColorScheme =
-        read(PreferenceManager.getDefaultSharedPreferences(context))
-
     fun write(prefs: SharedPreferences, scheme: PreferredColorScheme) {
         prefs.edit {
             putString(
@@ -68,9 +65,17 @@ object ColorSchemePreference {
      * activities (Custom Tab / PWA) render their window chrome in the mode the user
      * selected in WebLibre, instead of always following the system. This avoids the
      * window flashing dark before the page paints when WebLibre is forced to light.
+     *
+     * Read from the profile's own preferences, where [write] puts it: an activity's
+     * plain context names another file, which never has the value, and every such
+     * window came up dark. Without a committed profile there is nothing to read yet.
      */
     fun nightMode(context: Context): Int =
-        when (read(context)) {
+        when (
+            ActiveProfile.resolveContext(context)
+                ?.let { read(PreferenceManager.getDefaultSharedPreferences(it)) }
+                ?: DEFAULT
+        ) {
             PreferredColorScheme.Light -> AppCompatDelegate.MODE_NIGHT_NO
             PreferredColorScheme.Dark -> AppCompatDelegate.MODE_NIGHT_YES
             PreferredColorScheme.System -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM

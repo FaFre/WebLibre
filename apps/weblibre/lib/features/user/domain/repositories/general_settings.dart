@@ -25,6 +25,7 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/locale.dart' as intl;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:nullability/nullability.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -35,6 +36,7 @@ import 'package:weblibre/domain/setup_draft/setup_draft.dart';
 import 'package:weblibre/extensions/locale.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/data/providers.dart';
+import 'package:weblibre/features/user/domain/repositories/onboarding.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
 part 'general_settings.g.dart';
@@ -421,20 +423,22 @@ class SideRailDragWidth extends _$SideRailDragWidth {
   }
 }
 
-/// The app UI locale to pass to `MaterialApp.locale`, resolved from
-/// [GeneralSettings.appLocale], or [defaultAppLocale] when the user has not
-/// picked one.
+/// The app UI locale the profile asks for ([_resolveAppLocale]), for text
+/// made outside the widget tree. The app shell renders in
+/// [displayedAppLocale].
+@Riverpod(keepAlive: true)
+Locale? effectiveAppLocale(Ref ref) => _resolveAppLocale(
+  ref.watch(generalSettingsWithDefaultsProvider.select((s) => s.appLocale)),
+);
+
+/// The locale for a stored [GeneralSettings.appLocale], or for
+/// [defaultAppLocale] when the user has not picked one.
 ///
 /// Null means "let Flutter resolve the system locale" — both when the user
 /// chose [appLocaleSystem], and defensively when a previously-picked tag is
 /// no longer supported (e.g. a translation was dropped).
-@Riverpod(keepAlive: true)
-Locale? effectiveAppLocale(Ref ref) {
-  final tag = ref.watch(
-    generalSettingsWithDefaultsProvider.select(
-      (s) => s.appLocale ?? defaultAppLocale,
-    ),
-  );
+Locale? _resolveAppLocale(String? appLocale) {
+  final tag = appLocale ?? defaultAppLocale;
   if (tag == appLocaleSystem) return null;
 
   final resolved = intl.Locale.tryParse(tag)?.toUiLocale();
@@ -477,8 +481,9 @@ HomeSearchBarPlacement effectiveHomeSearchBarPlacement(Ref ref) {
 /// ([generalSettingsWithDefaults]).
 ///
 /// The displayed layer, for the layout preview, `HiddenFeatureGate`, the
-/// module and menu views and the onboarding's pages. Never for behavior:
-/// services read [generalSettingsWithDefaults].
+/// module and menu views, the onboarding's pages, and the app shell's theme,
+/// pure black and language ([displayedThemeMode], [displayedAppLocale]).
+/// Never for behavior: services read [generalSettingsWithDefaults].
 @Riverpod(keepAlive: true)
 GeneralSettings displayedGeneralSettings(Ref ref) {
   final drafting = ref.watch(
@@ -487,6 +492,38 @@ GeneralSettings displayedGeneralSettings(Ref ref) {
   if (!drafting) return ref.watch(generalSettingsWithDefaultsProvider);
   return ref.watch(draftGeneralSettingsProvider).effective();
 }
+
+/// The theme mode for `MaterialApp.themeMode`: the displayed layer's, so the
+/// onboarding shows a choice at once.
+///
+/// [ThemeMode.system] until the settings and the onboarding revision, which
+/// decides whether there is a draft, have both answered, with a value or an
+/// error. The start-up shell follows the system, so a first start goes on as
+/// it began instead of passing through the code default (dark).
+@Riverpod(keepAlive: true)
+ThemeMode displayedThemeMode(Ref ref) {
+  final settingsAnswered = ref.watch(
+    generalSettingsRepositoryProvider.select(_hasAnswered),
+  );
+  final revisionAnswered = ref.watch(
+    completedOnboardingRevisionProvider.select(_hasAnswered),
+  );
+  final themeMode = ref.watch(
+    displayedGeneralSettingsProvider.select((s) => s.themeMode),
+  );
+
+  return settingsAnswered && revisionAnswered ? themeMode : ThemeMode.system;
+}
+
+bool _hasAnswered(AsyncValue<Object?> value) =>
+    value.hasValue || value.hasError;
+
+/// [effectiveAppLocale] for the displayed layer: the locale to pass to
+/// `MaterialApp.locale`.
+@Riverpod(keepAlive: true)
+Locale? displayedAppLocale(Ref ref) => _resolveAppLocale(
+  ref.watch(displayedGeneralSettingsProvider.select((s) => s.appLocale)),
+);
 
 /// The general settings a widget drawn both in the browser and in the
 /// Toolbar & Layout preview shows: the live ones in the browser, the

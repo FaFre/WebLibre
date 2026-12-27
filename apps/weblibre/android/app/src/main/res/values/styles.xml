@@ -42,11 +42,16 @@
 
     <style name="AppTheme" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
+        <!-- Material's themes leave both out, which means light icons on any background. -->
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light_system_bars</item>
     </style>
 
     <style name="ExternalAppBrowserTheme" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/light_system_bars</item>
         <!-- See WindowTheme above. -->
         <item name="mozac_primary_text_color">?attr/colorOnSurface</item>
     </style>

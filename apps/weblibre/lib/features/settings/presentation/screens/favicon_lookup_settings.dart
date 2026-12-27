@@ -96,10 +96,13 @@ class FaviconLookupSettingsContent extends HookConsumerWidget {
                       currentSettings.copyWith.faviconLookup(value),
                 );
             // The old provider's "no icon" answers say nothing about the
-            // new one.
-            await ref
-                .read(genericWebsiteServiceProvider.notifier)
-                .forgetLookupAnswers();
+            // new one. Not in the onboarding: nothing is written before
+            // Done, and a new profile, whose lookups are off, has none.
+            if (ref.read(settingsEditsAreLiveProvider)) {
+              await ref
+                  .read(genericWebsiteServiceProvider.notifier)
+                  .forgetLookupAnswers();
+            }
           },
           child: Column(
             children: [

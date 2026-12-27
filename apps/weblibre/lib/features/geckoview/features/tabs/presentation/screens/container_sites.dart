@@ -115,7 +115,8 @@ class ContainerSitesScreen extends HookConsumerWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                // Room for the field's label, which sits on its outline.
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Form(
                   key: formKey,
                   child: TextFormField(

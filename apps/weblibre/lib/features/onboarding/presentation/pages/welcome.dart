@@ -24,9 +24,19 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/design/display_features.dart';
+import 'package:weblibre/core/design/window_size_class.dart';
+import 'package:weblibre/core/providers/window_size_class.dart';
+import 'package:weblibre/domain/setup_draft/setup_draft.dart';
 import 'package:weblibre/features/onboarding/domain/providers.dart';
+import 'package:weblibre/features/onboarding/presentation/widgets/setup_section.dart';
+import 'package:weblibre/features/settings/presentation/utils/theme_mode_l10n.dart';
+import 'package:weblibre/features/settings/presentation/widgets/appearance_controls.dart';
+import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
+import 'package:weblibre/features/user/data/models/general_settings.dart';
+import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/utils/localized_spans.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/browser_page.dart';
 import 'package:weblibre/presentation/widgets/pointer_scrollable_sheet.dart';
 import 'package:weblibre/presentation/widgets/sheet_snack_bar_host.dart';
@@ -40,6 +50,9 @@ class WelcomePage extends ConsumerWidget {
 
   const WelcomePage({super.key, this.isReturningUser = false, this.onRestore});
 
+  /// The logo's size where [BrandHeader]'s own leaves too little room.
+  static const _compactLogoSize = 72.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -47,6 +60,11 @@ class WelcomePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
 
     final accepted = ref.watch(eulaAcceptedProvider);
+    final tallWindow = ref.watch(
+      windowSizeClassControllerProvider.select(
+        (window) => window.height == WindowHeightClass.expanded,
+      ),
+    );
 
     return BrowserPage(
       child: BrowserPageContent(
@@ -54,22 +72,31 @@ class WelcomePage extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            BrandHeader(colorScheme: colorScheme),
+            // Smaller above a new user's choices on all but the tallest
+            // phones: at full size the choices can end right at the fold,
+            // with nothing to say that the agreement Next waits for follows.
+            SizedBox.square(
+              dimension: isReturningUser || tallWindow
+                  ? null
+                  : _compactLogoSize,
+              child: FittedBox(child: BrandHeader(colorScheme: colorScheme)),
+            ),
             const SizedBox(height: 24),
             Text(
               isReturningUser
                   ? l10n.onboarding_welcomeBackTitle
                   : l10n.onboarding_welcomeTitle,
               textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: theme.textTheme.headlineMedium,
             ),
             if (isReturningUser) ...[
               const SizedBox(height: 16),
               _UpdateNotice(colorScheme: colorScheme, theme: theme),
+              const SizedBox(height: 40),
+            ] else ...[
+              const SizedBox(height: 32),
+              const _AppearanceSection(),
             ],
-            const SizedBox(height: 40),
             _EulaCheckbox(
               accepted: accepted,
               onAcceptedChanged: (value) =>
@@ -82,6 +109,106 @@ class WelcomePage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// How WebLibre itself looks: its language, the theme and pure black. Offered
+/// to a new profile only, whose draft shows each choice at once; a review
+/// after an update has neither a draft nor a need for them.
+///
+/// Usable before the agreement is accepted: nothing is saved before Done.
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return SetupSection(
+      children: [
+        LanguageName(
+          Localizations.localeOf(context),
+          builder: (name) => SetupLinkTile(
+            icon: Icons.language,
+            title: l10n.onboarding_appLanguageTitle,
+            subtitle: name,
+            open: (context) =>
+                pushSetupScreen(context, const AppLanguageScreen()),
+          ),
+        ),
+        const _ThemeModeRow(),
+        const PureBlackTile(),
+      ],
+    );
+  }
+}
+
+/// The theme as a row that opens a menu, like the search bar's place in
+/// `module_surface_settings.dart`, rather than the segmented button Settings
+/// has: three segments side by side are too narrow here for most languages.
+class _ThemeModeRow extends ConsumerWidget {
+  const _ThemeModeRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final themeMode = ref.watch(
+      displayedGeneralSettingsProvider.select((value) => value.themeMode),
+    );
+
+    return MenuAnchor(
+      menuChildren: [
+        for (final mode in ThemeMode.values)
+          MenuChoiceItem(
+            selected: mode == themeMode,
+            leadingIcon: Icon(mode.icon),
+            // Onboarding code: files its answer in the draft itself.
+            onPressed: () => ref
+                .read(setupDraftControllerProvider.notifier)
+                .editGeneral((current) => current.copyWith.themeMode(mode)),
+            child: Text(mode.label(context)),
+          ),
+      ],
+      builder: (context, controller, child) => ListTile(
+        leading: Icon(themeMode.icon),
+        title: Text(l10n.settings_themeTitle),
+        subtitle: Text(themeMode.label(context)),
+        trailing: const Icon(Icons.arrow_drop_down),
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
+}
+
+/// The app language list, pushed from [WelcomePage]. Every language is
+/// listed in its own name, and a choice changes the onboarding at once.
+/// Separate from Website languages, which is what websites see.
+class AppLanguageScreen extends StatelessWidget {
+  const AppLanguageScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return SettingsCustomScrollScaffold(
+      title: l10n.onboarding_appLanguageTitle,
+      slivers: const [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: SetupSection(
+              children: [
+                // Inset like the same control in Settings.
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: AppLanguageRadioGroup(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -100,22 +227,28 @@ class _RestoreOption extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colorScheme = Theme.of(context).colorScheme;
 
-    return ListTile(
-      enabled: enabled,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colorScheme.outlineVariant),
+    // A list tile draws its border on the nearest Material: the page's own is
+    // outside the scroll view, so the border would show over the buttons
+    // below while the page is scrolled.
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        enabled: enabled,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: colorScheme.outlineVariant),
+        ),
+        leading: const Icon(Icons.settings_backup_restore),
+        title: Text(l10n.onboarding_modeRestoreTitle),
+        subtitle: Text(
+          enabled
+              ? l10n.onboarding_modeRestoreSubtitle
+              : l10n.onboarding_restoreRequiresEula,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
-      leading: const Icon(Icons.settings_backup_restore),
-      title: Text(l10n.onboarding_modeRestoreTitle),
-      subtitle: Text(
-        enabled
-            ? l10n.onboarding_modeRestoreSubtitle
-            : l10n.onboarding_restoreRequiresEula,
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
     );
   }
 }
@@ -284,6 +417,8 @@ class _EulaCheckbox extends StatelessWidget {
             _showLegalDocument(context, title: title, assetPath: assetPath),
         child: Text(
           label,
+          // The sentence around it already scales the widgets in it.
+          textScaler: TextScaler.noScaling,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: linkColor,
             decoration: TextDecoration.underline,

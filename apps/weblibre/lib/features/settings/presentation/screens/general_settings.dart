@@ -19,7 +19,6 @@
  */
 import 'dart:convert';
 
-import 'package:country_flags/country_flags.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
@@ -28,16 +27,15 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saf_util/saf_util.dart';
 import 'package:weblibre/core/logger.dart';
-import 'package:weblibre/core/providers/app_localizations.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/entities/remembered_prompt.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
-import 'package:weblibre/domain/repositories/locale_resolver.dart';
-import 'package:weblibre/extensions/locale.dart';
 import 'package:weblibre/features/app_update/domain/providers.dart';
 import 'package:weblibre/features/app_update/presentation/widgets/app_updates_settings_tile.dart';
 import 'package:weblibre/features/settings/domain/providers/preferred_download_manager.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
+import 'package:weblibre/features/settings/presentation/utils/theme_mode_l10n.dart';
+import 'package:weblibre/features/settings/presentation/widgets/appearance_controls.dart';
 import 'package:weblibre/features/settings/presentation/widgets/custom_list_tile.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/features/settings/presentation/widgets/stops_slider_tile.dart';
@@ -89,7 +87,7 @@ List<SettingsSectionDefinition> generalSettingsSections(
           title: l10n.settings_pureBlackTitle,
           subtitle: l10n.settings_pureBlackSubtitle,
           keywords: settingsKeywords(l10n.settings_pureBlackKeywords),
-          child: const _PureBlackTile(),
+          child: const PureBlackTile(),
         ),
         SettingsEntryDefinition(
           title: l10n.settings_uiZoomTitle,
@@ -448,42 +446,6 @@ class _ShowModalBarrierTile extends HookConsumerWidget {
   }
 }
 
-class _PureBlackTile extends HookConsumerWidget {
-  const _PureBlackTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pureBlack = ref.watch(
-      storedGeneralSettingsProvider.select((s) => s.pureBlack),
-    );
-    final themeMode = ref.watch(
-      storedGeneralSettingsProvider.select((s) => s.themeMode),
-    );
-
-    // OLED surfaces only apply to dark mode; disable the toggle when the app
-    // is locked to light mode so the setting can't appear to have no effect.
-    final enabled = themeMode != ThemeMode.light;
-    final l10n = AppLocalizations.of(context);
-
-    return SwitchListTile.adaptive(
-      title: Text(l10n.settings_pureBlackTitle),
-      subtitle: Text(l10n.settings_pureBlackSubtitle),
-      secondary: const Icon(Icons.contrast),
-      value: pureBlack,
-      onChanged: enabled
-          ? (value) async {
-              await ref
-                  .read(saveGeneralSettingsControllerProvider.notifier)
-                  .save(
-                    (currentSettings) =>
-                        currentSettings.copyWith.pureBlack(value),
-                  );
-            }
-          : null,
-    );
-  }
-}
-
 class _ThemeSection extends HookConsumerWidget {
   const _ThemeSection();
 
@@ -508,21 +470,12 @@ class _ThemeSection extends HookConsumerWidget {
           Center(
             child: SegmentedButton<ThemeMode>(
               segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: const Icon(Icons.brightness_auto),
-                  label: Text(l10n.settings_themeModeSystem),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: const Icon(Icons.light_mode),
-                  label: Text(l10n.settings_themeModeLight),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: const Icon(Icons.dark_mode),
-                  label: Text(l10n.settings_themeModeDark),
-                ),
+                for (final mode in ThemeMode.values)
+                  ButtonSegment(
+                    value: mode,
+                    icon: Icon(mode.icon),
+                    label: Text(mode.label(context)),
+                  ),
               ],
               selected: {themeMode},
               onSelectionChanged: (value) async {
@@ -541,25 +494,12 @@ class _ThemeSection extends HookConsumerWidget {
   }
 }
 
-/// Picks the language WebLibre's own UI renders in, distinct from the
-/// "Browser Languages" setting under Privacy & Security (which is the
-/// Accept-Language list exposed to websites, not the app's own interface).
-///
-/// The "System default" option stores [appLocaleSystem]; an unset setting
-/// shows [defaultAppLocale] as selected. The other choices are
-/// [AppLocalizations.supportedLocales], i.e. every locale with an
-/// `app_<locale>.arb`.
-class _AppLanguageSection extends HookConsumerWidget {
+class _AppLanguageSection extends StatelessWidget {
   const _AppLanguageSection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // The resolved override rather than the raw tag: a stored tag that is no
-    // longer supported falls back to the system locale, and the list has to
-    // show that instead of leaving every option unselected.
-    final appLocale = ref.watch(effectiveAppLocaleProvider);
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
@@ -573,101 +513,8 @@ class _AppLanguageSection extends HookConsumerWidget {
             leading: const Icon(Icons.language),
             contentPadding: EdgeInsets.zero,
           ),
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer.withValues(
-                alpha: 0.5,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  color: theme.colorScheme.onSecondaryContainer,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    l10n.settings_appLanguageTranslationsNote,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSecondaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          RadioGroup<String?>(
-            groupValue: appLocale?.toLanguageTag(),
-            onChanged: (value) async {
-              await ref
-                  .read(saveGeneralSettingsControllerProvider.notifier)
-                  .save(
-                    (currentSettings) => currentSettings.copyWith.appLocale(
-                      value ?? appLocaleSystem,
-                    ),
-                  );
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RadioListTile<String?>(
-                  value: null,
-                  title: Text(l10n.settings_appLanguageSystemDefault),
-                  // Says which language "system" lands on, since a device
-                  // language WebLibre does not ship falls back to another.
-                  subtitle: _LanguageName(
-                    systemAppLocale,
-                    builder: (name) =>
-                        Text(l10n.settings_appLanguageCurrentlyLabel(name)),
-                  ),
-                ),
-                for (final locale in AppLocalizations.supportedLocales)
-                  RadioListTile<String?>(
-                    value: locale.toLanguageTag(),
-                    title: _LanguageName(locale, builder: Text.new),
-                    // Icon-sized, so it stays a hint beside the name rather
-                    // than competing with it.
-                    secondary: CountryFlag.fromLanguageCode(
-                      locale.languageCode,
-                      theme: const ImageTheme(
-                        width: 24,
-                        height: 24,
-                        shape: Circle(),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          const AppLanguageRadioGroup(),
         ],
-      ),
-    );
-  }
-}
-
-/// [locale]'s language, named in that language itself, so someone who cannot
-/// read the current UI language can still find theirs.
-class _LanguageName extends ConsumerWidget {
-  const _LanguageName(this.locale, {required this.builder});
-
-  final Locale locale;
-  final Widget Function(String name) builder;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final intlLocale = locale.toIntlLocale();
-    final resolvedAsync = ref.watch(
-      resolveLocaleProvider(intlLocale, intlLocale),
-    );
-
-    return builder(
-      resolvedAsync.maybeWhen(
-        data: (data) => data.languageName,
-        orElse: () => locale.toLanguageTag(),
       ),
     );
   }

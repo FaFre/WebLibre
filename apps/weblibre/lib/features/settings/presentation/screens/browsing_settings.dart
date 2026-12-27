@@ -25,6 +25,7 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/app_colors.dart';
+import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/app_links/domain/entities/app_link_rule.dart';
@@ -1366,6 +1367,7 @@ class _ContainerAppLinkOverridesSubsection extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => showDialog<void>(
                     context: context,
+                    anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
                     builder: (_) => ContainerAppLinkSettingsDialog(
                       contextId: contextId,
                       containerName: container.name,

@@ -30,6 +30,7 @@ import 'package:weblibre/features/settings/presentation/widgets/visibility_reord
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 /// Reorders and toggles the sections of one [ModuleSurface].
 ///
@@ -142,12 +143,9 @@ class _HomeSearchBarRow extends ConsumerWidget {
     return MenuAnchor(
       menuChildren: [
         for (final placement in HomeSearchBarPlacement.values)
-          MenuItemButton(
-            leadingIcon: Icon(
-              placement == stored
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-            ),
+          MenuChoiceItem(
+            selected: placement == stored,
+            leadingIcon: Icon(placement.icon),
             onPressed: () async {
               await ref
                   .read(saveGeneralSettingsControllerProvider.notifier)
@@ -190,12 +188,9 @@ class _SearchFieldRow extends ConsumerWidget {
     return MenuAnchor(
       menuChildren: [
         for (final placement in SearchFieldPlacement.values)
-          MenuItemButton(
-            leadingIcon: Icon(
-              placement == stored
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-            ),
+          MenuChoiceItem(
+            selected: placement == stored,
+            leadingIcon: Icon(placement.icon),
             onPressed: () async {
               await ref
                   .read(saveGeneralSettingsControllerProvider.notifier)

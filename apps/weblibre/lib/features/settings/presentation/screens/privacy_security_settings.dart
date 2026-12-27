@@ -23,7 +23,6 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:material_ui/material_ui.dart';
-import 'package:nullability/nullability.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
@@ -35,8 +34,10 @@ import 'package:weblibre/features/intent_gatekeeper/domain/services/package_labe
 import 'package:weblibre/features/settings/domain/hidden_settings.dart';
 import 'package:weblibre/features/settings/presentation/controllers/save_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/web_engine_hardening_group.dart';
+import 'package:weblibre/features/settings/presentation/utils/auto_clean_interval_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/favicon_lookup_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/upload_metadata_review_mode_l10n.dart';
+import 'package:weblibre/features/settings/presentation/widgets/data_retention_controls.dart';
 import 'package:weblibre/features/settings/presentation/widgets/sections.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/features/user/data/models/engine_settings.dart';
@@ -44,8 +45,8 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/presentation/dialogs/quit_browser_dialog.dart';
 import 'package:weblibre/features/user/domain/repositories/engine_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
-import 'package:weblibre/features/user/presentation/utils/delete_browsing_data_type_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 import 'package:weblibre/utils/exit_app.dart';
 
@@ -283,7 +284,7 @@ List<SettingsSectionDefinition> privacySecuritySettingsSections(
           keywords: settingsKeywords(
             l10n.settings_autoDeleteBrowsingDataKeywords,
           ),
-          child: const _AutoDeleteBrowsingDataSection(),
+          child: const AutoDeleteBrowsingDataSection(),
         ),
         SettingsEntryDefinition(
           title: l10n.settings_confirmBeforeQuitTitle,
@@ -295,7 +296,7 @@ List<SettingsSectionDefinition> privacySecuritySettingsSections(
           title: l10n.settings_autoClearHistoryTitle,
           subtitle: l10n.settings_indexAutoClearHistorySubtitle,
           keywords: settingsKeywords(l10n.settings_autoClearHistoryKeywords),
-          child: const _AutoClearHistorySection(),
+          child: const AutoClearHistorySection(),
         ),
         SettingsEntryDefinition(
           title: l10n.settings_autoClearUnassignedTabsTitle,
@@ -372,116 +373,6 @@ class _TrackingProtectionExceptionsTile extends StatelessWidget {
   }
 }
 
-class _AutoDeleteBrowsingDataSection extends HookConsumerWidget {
-  const _AutoDeleteBrowsingDataSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final autoDeleteBrowsingData = ref
-        .watch(
-          storedGeneralSettingsProvider.select(
-            (s) => EquatableValue(s.autoDeleteBrowsingData),
-          ),
-        )
-        .value;
-    final deleteOnStart = ref.watch(
-      storedGeneralSettingsProvider.select(
-        (s) => s.autoDeleteBrowsingDataOnStart,
-      ),
-    );
-    final l10n = AppLocalizations.of(context);
-
-    return Column(
-      children: [
-        SwitchListTile.adaptive(
-          title: Text(l10n.settings_autoDeleteBrowsingDataTitle),
-          subtitle: Text(
-            deleteOnStart
-                ? l10n.settings_autoDeleteBrowsingDataSubtitle
-                : l10n.settings_autoDeleteBrowsingDataQuitOnlySubtitle,
-          ),
-          secondary: const Icon(MdiIcons.deleteClockOutline),
-          value: autoDeleteBrowsingData != null,
-          onChanged: (value) async {
-            await ref
-                .read(saveGeneralSettingsControllerProvider.notifier)
-                .save(
-                  (currentSettings) => currentSettings.copyWith
-                      .autoDeleteBrowsingData(value ? {} : null),
-                );
-          },
-        ),
-        if (autoDeleteBrowsingData != null) ...[
-          _DeleteBrowsingDataTypes(selectedTypes: autoDeleteBrowsingData),
-          SwitchListTile.adaptive(
-            title: Text(l10n.settings_autoDeleteOnStartTitle),
-            subtitle: Text(l10n.settings_autoDeleteOnStartSubtitle),
-            secondary: const Icon(MdiIcons.restart),
-            value: deleteOnStart,
-            onChanged: (value) async {
-              await ref
-                  .read(saveGeneralSettingsControllerProvider.notifier)
-                  .save(
-                    (currentSettings) => currentSettings.copyWith
-                        .autoDeleteBrowsingDataOnStart(value),
-                  );
-            },
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _DeleteBrowsingDataTypes extends HookConsumerWidget {
-  final Set<DeleteBrowsingDataType> selectedTypes;
-
-  const _DeleteBrowsingDataTypes({required this.selectedTypes});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-      child: Column(
-        children: [
-          for (final type in DeleteBrowsingDataType.values)
-            CheckboxListTile.adaptive(
-              value: selectedTypes.contains(type),
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(type.label(context)),
-              subtitle: type
-                  .description(context)
-                  .mapNotNull((description) => Text(description)),
-              onChanged: (value) async {
-                final notifier = ref.read(
-                  saveGeneralSettingsControllerProvider.notifier,
-                );
-
-                if (value == true) {
-                  await notifier.save(
-                    (currentSettings) =>
-                        currentSettings.copyWith.autoDeleteBrowsingData({
-                          ...currentSettings.autoDeleteBrowsingData!,
-                          type,
-                        }),
-                  );
-                } else {
-                  await notifier.save(
-                    (currentSettings) =>
-                        currentSettings.copyWith.autoDeleteBrowsingData(
-                          {...currentSettings.autoDeleteBrowsingData!}
-                            ..remove(type),
-                        ),
-                  );
-                }
-              },
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ConfirmBeforeQuitTile extends HookConsumerWidget {
   const _ConfirmBeforeQuitTile();
 
@@ -528,84 +419,6 @@ class _DeleteBrowsingDataTile extends StatelessWidget {
   }
 }
 
-class _AutoClearHistorySection extends HookConsumerWidget {
-  const _AutoClearHistorySection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final historyAutoCleanInterval = ref.watch(
-      storedGeneralSettingsProvider.select((s) => s.historyAutoCleanInterval),
-    );
-    final l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ListTile(
-            title: Text(l10n.settings_autoClearHistoryTitle),
-            subtitle: Text(l10n.settings_autoClearHistorySubtitle),
-            leading: const Icon(MdiIcons.deleteClock),
-            contentPadding: EdgeInsets.zero,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 40.0),
-            child: DropdownMenu<Duration>(
-              initialSelection: historyAutoCleanInterval,
-              inputDecorationTheme: InputDecorationTheme(
-                prefixIconConstraints: BoxConstraints.tight(
-                  const Size.square(24),
-                ),
-              ),
-              width: double.infinity,
-              dropdownMenuEntries: [
-                DropdownMenuEntry(
-                  value: Duration.zero,
-                  label: l10n.settings_durationNever,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 1),
-                  label: l10n.settings_duration1Day,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 3),
-                  label: l10n.settings_duration3Days,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 7),
-                  label: l10n.settings_duration1Week,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 14),
-                  label: l10n.settings_duration2Weeks,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 30),
-                  label: l10n.settings_duration1Month,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 90),
-                  label: l10n.settings_duration3Months,
-                ),
-              ],
-              onSelected: (value) async {
-                await ref
-                    .read(saveGeneralSettingsControllerProvider.notifier)
-                    .save(
-                      (currentSettings) => currentSettings.copyWith
-                          .historyAutoCleanInterval(value ?? Duration.zero),
-                    );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AutoClearUnassignedTabsSection extends HookConsumerWidget {
   const _AutoClearUnassignedTabsSection();
 
@@ -632,43 +445,14 @@ class _AutoClearUnassignedTabsSection extends HookConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(left: 40.0),
-            child: DropdownMenu<Duration>(
+            child: AppDropdownMenu<Duration>(
               initialSelection: unassignedTabsAutoCleanInterval,
-              inputDecorationTheme: InputDecorationTheme(
-                prefixIconConstraints: BoxConstraints.tight(
-                  const Size.square(24),
-                ),
-              ),
-              width: double.infinity,
               dropdownMenuEntries: [
-                DropdownMenuEntry(
-                  value: Duration.zero,
-                  label: l10n.settings_durationNever,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 1),
-                  label: l10n.settings_duration1Day,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 3),
-                  label: l10n.settings_duration3Days,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 7),
-                  label: l10n.settings_duration1Week,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 14),
-                  label: l10n.settings_duration2Weeks,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 30),
-                  label: l10n.settings_duration1Month,
-                ),
-                DropdownMenuEntry(
-                  value: const Duration(days: 90),
-                  label: l10n.settings_duration3Months,
-                ),
+                for (final interval in autoCleanIntervals)
+                  DropdownMenuEntry(
+                    value: interval,
+                    label: formatAutoCleanInterval(l10n, interval),
+                  ),
               ],
               onSelected: (value) async {
                 await ref

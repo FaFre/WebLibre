@@ -29,8 +29,12 @@ import 'package:weblibre/extensions/locale.dart';
 import 'package:weblibre/features/onboarding/presentation/widgets/protection_tiles.dart';
 import 'package:weblibre/features/onboarding/presentation/widgets/setup_section.dart';
 import 'package:weblibre/features/settings/presentation/screens/doh_settings.dart';
+import 'package:weblibre/features/settings/presentation/screens/favicon_lookup_settings.dart';
 import 'package:weblibre/features/settings/presentation/screens/locale_settings.dart';
 import 'package:weblibre/features/settings/presentation/utils/doh_settings_mode_l10n.dart';
+import 'package:weblibre/features/settings/presentation/utils/favicon_lookup_l10n.dart';
+import 'package:weblibre/features/settings/presentation/widgets/data_retention_controls.dart';
+import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/features/user/domain/repositories/engine_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
@@ -39,23 +43,18 @@ import 'package:weblibre/presentation/widgets/browser_page.dart';
 /// "Privacy & security": every protection choice of the onboarding. A step
 /// for a preset that shows Advanced privacy (Tinkerer and Expert), which
 /// guards the fine-grained ones anyway; opened from Your setup instead
-/// ([PrivacySecurityScreen]) when Advanced privacy is shown later. The
-/// recommended security settings and uBlock Origin are on Your setup too,
-/// for everyone else.
-class PrivacySecurityStepPage extends ConsumerWidget {
-  const PrivacySecurityStepPage({super.key, this.showTitle = true});
-
-  /// Off where an app bar already names the page.
-  final bool showTitle;
+/// ([PrivacySecurityScreen]) when Advanced privacy is shown later, or while
+/// a choice made here still applies. The recommended security settings and
+/// uBlock Origin are on Your setup too, for everyone else.
+///
+/// Website icons and Browsing data check no feature: Advanced privacy does
+/// not guard them, so they apply, and have to stay editable, without it.
+class PrivacySecurityStepPage extends StatelessWidget {
+  const PrivacySecurityStepPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final general = ref.watch(displayedGeneralSettingsProvider);
-    final engine = ref.watch(displayedEngineSettingsProvider);
-
-    final dohMode = engine.dohSettingsMode;
 
     return BrowserPage(
       child: BrowserPageContent(
@@ -63,61 +62,15 @@ class PrivacySecurityStepPage extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 24),
-            if (showTitle) ...[
-              Center(
-                child: Text(
-                  l10n.onboarding_customizeGroupPrivacy,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineMedium,
-                ),
+            Center(
+              child: Text(
+                l10n.onboarding_customizeGroupPrivacy,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
-              const SizedBox(height: 24),
-            ],
-            if (general.isFeatureShown(FeatureId.privacyBrowserLanguages) &&
-                engine.locales.length > 1)
-              _LanguageFingerprintWarning(locales: engine.locales),
-            SetupSection(
-              children: [
-                const HardeningBaselineTile(),
-                const UBlockInstallTile(),
-                const UBlockFiltersTile(),
-                if (general.isFeatureShown(
-                  FeatureId.privacyLocalNetworkBlockingSwitch,
-                ))
-                  const LocalNetworkBlockingTile(),
-                if (general.isFeatureShown(FeatureId.privacyFpHardenedDefaults))
-                  const FingerprintHardeningTile(),
-                if (general.isFeatureShown(FeatureId.privacyDohProviderControl))
-                  SetupLinkTile(
-                    icon: MdiIcons.dns,
-                    title: l10n.onboarding_dohTitle,
-                    // What is set, not a promise: the default level falls
-                    // back to unencrypted lookups. Off and Default
-                    // Protection use no configured resolver (Default is
-                    // Gecko's native DNS), so none is named.
-                    subtitle: switch (dohMode) {
-                      DohSettingsMode.off ||
-                      DohSettingsMode.geckoDefault => dohMode.label(context),
-                      DohSettingsMode.increased ||
-                      DohSettingsMode.max => l10n.onboarding_dohCurrentSubtitle(
-                        dohMode.label(context),
-                        dohProviderName(engine),
-                      ),
-                    },
-                    // The Settings screen itself, editing the draft.
-                    open: (context) =>
-                        pushSetupScreen(context, const DohSettingsScreen()),
-                  ),
-                if (general.isFeatureShown(FeatureId.privacyBrowserLanguages))
-                  SetupLinkTile(
-                    icon: Icons.translate,
-                    title: l10n.onboarding_privacyBrowserLanguagesTitle,
-                    subtitle: l10n.onboarding_privacyBrowserLanguagesSubtitle,
-                    open: (context) =>
-                        pushSetupScreen(context, const LocaleSettingsScreen()),
-                  ),
-              ],
             ),
+            const SizedBox(height: 24),
+            const _PrivacySecurityChoices(),
           ],
         ),
       ),
@@ -125,9 +78,88 @@ class PrivacySecurityStepPage extends ConsumerWidget {
   }
 }
 
-/// [PrivacySecurityStepPage] pushed from Your setup, for a preset without the
-/// step once Advanced privacy is shown. Back returns to the summary with
-/// every change kept in the draft.
+/// The choices themselves, under the step's title or the screen's app bar.
+class _PrivacySecurityChoices extends ConsumerWidget {
+  const _PrivacySecurityChoices();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final general = ref.watch(displayedGeneralSettingsProvider);
+    final engine = ref.watch(displayedEngineSettingsProvider);
+
+    final dohMode = engine.dohSettingsMode;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (general.isFeatureShown(FeatureId.privacyBrowserLanguages) &&
+            engine.locales.length > 1)
+          _LanguageFingerprintWarning(locales: engine.locales),
+        SetupSection(
+          children: [
+            const HardeningBaselineTile(),
+            const UBlockInstallTile(),
+            const UBlockFiltersTile(),
+            if (general.isFeatureShown(
+              FeatureId.privacyLocalNetworkBlockingSwitch,
+            ))
+              const LocalNetworkBlockingTile(),
+            if (general.isFeatureShown(FeatureId.privacyFpHardenedDefaults))
+              const FingerprintHardeningTile(),
+            if (general.isFeatureShown(FeatureId.privacyDohProviderControl))
+              SetupLinkTile(
+                icon: MdiIcons.dns,
+                title: l10n.onboarding_dohTitle,
+                // What is set, not a promise: the default level falls
+                // back to unencrypted lookups. Off and Default
+                // Protection use no configured resolver (Default is
+                // Gecko's native DNS), so none is named.
+                subtitle: switch (dohMode) {
+                  DohSettingsMode.off ||
+                  DohSettingsMode.geckoDefault => dohMode.label(context),
+                  DohSettingsMode.increased ||
+                  DohSettingsMode.max => l10n.onboarding_dohCurrentSubtitle(
+                    dohMode.label(context),
+                    dohProviderName(engine),
+                  ),
+                },
+                // The Settings screen itself, editing the draft.
+                open: (context) =>
+                    pushSetupScreen(context, const DohSettingsScreen()),
+              ),
+            SetupLinkTile(
+              icon: MdiIcons.imageSearchOutline,
+              title: l10n.onboarding_websiteIconsTitle,
+              subtitle: general.faviconLookup.label(context),
+              open: (context) =>
+                  pushSetupScreen(context, const FaviconLookupSettingsScreen()),
+            ),
+            if (general.isFeatureShown(FeatureId.privacyBrowserLanguages))
+              SetupLinkTile(
+                icon: Icons.translate,
+                title: l10n.onboarding_privacyBrowserLanguagesTitle,
+                subtitle: l10n.onboarding_privacyBrowserLanguagesSubtitle,
+                open: (context) =>
+                    pushSetupScreen(context, const LocaleSettingsScreen()),
+              ),
+          ],
+        ),
+        SetupSection(
+          title: l10n.onboarding_browsingDataTitle,
+          children: const [
+            AutoDeleteBrowsingDataSection(),
+            AutoClearHistorySection(),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// [PrivacySecurityStepPage]'s choices pushed from Your setup, for a preset
+/// without the step. Back returns to the summary with every change kept in
+/// the draft.
 class PrivacySecurityScreen extends StatelessWidget {
   const PrivacySecurityScreen({super.key});
 
@@ -135,9 +167,14 @@ class PrivacySecurityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.onboarding_customizeGroupPrivacy)),
-      body: const SafeArea(child: PrivacySecurityStepPage(showTitle: false)),
+    return SettingsCustomScrollScaffold(
+      title: l10n.onboarding_customizeGroupPrivacy,
+      slivers: const [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SliverToBoxAdapter(child: _PrivacySecurityChoices()),
+        ),
+      ],
     );
   }
 }

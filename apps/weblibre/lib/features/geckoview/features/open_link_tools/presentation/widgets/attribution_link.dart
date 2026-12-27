@@ -40,7 +40,12 @@ class AttributionLink extends StatelessWidget {
       onTap: () {
         unawaited(openInPrivateCustomTab(context, url));
       },
-      child: Text(label, style: style),
+      child: Text(
+        label,
+        // The sentence around it already scales the widgets in it.
+        textScaler: TextScaler.noScaling,
+        style: style,
+      ),
     );
   }
 }

@@ -23,6 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod/experimental/persist.dart';
 import 'package:riverpod_annotation/experimental/persist.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/core/logger.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/settings/domain/hidden_settings.dart';
@@ -290,6 +291,7 @@ Future<bool?> showRevealDialog(
   required List<HiddenSetting> applyingAgain,
 }) => showDialog<bool>(
   context: context,
+  anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
   builder: (context) =>
       _RevealDialog(missing: missing, applyingAgain: applyingAgain),
 );

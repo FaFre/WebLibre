@@ -557,35 +557,23 @@ abstract class _$SideRailDragWidth extends $Notifier<double?> {
   }
 }
 
-/// The app UI locale to pass to `MaterialApp.locale`, resolved from
-/// [GeneralSettings.appLocale], or [defaultAppLocale] when the user has not
-/// picked one.
-///
-/// Null means "let Flutter resolve the system locale" — both when the user
-/// chose [appLocaleSystem], and defensively when a previously-picked tag is
-/// no longer supported (e.g. a translation was dropped).
+/// The app UI locale the profile asks for ([_resolveAppLocale]), for text
+/// made outside the widget tree. The app shell renders in
+/// [displayedAppLocale].
 
 @ProviderFor(effectiveAppLocale)
 final effectiveAppLocaleProvider = EffectiveAppLocaleProvider._();
 
-/// The app UI locale to pass to `MaterialApp.locale`, resolved from
-/// [GeneralSettings.appLocale], or [defaultAppLocale] when the user has not
-/// picked one.
-///
-/// Null means "let Flutter resolve the system locale" — both when the user
-/// chose [appLocaleSystem], and defensively when a previously-picked tag is
-/// no longer supported (e.g. a translation was dropped).
+/// The app UI locale the profile asks for ([_resolveAppLocale]), for text
+/// made outside the widget tree. The app shell renders in
+/// [displayedAppLocale].
 
 final class EffectiveAppLocaleProvider
     extends $FunctionalProvider<Locale?, Locale?, Locale?>
     with $Provider<Locale?> {
-  /// The app UI locale to pass to `MaterialApp.locale`, resolved from
-  /// [GeneralSettings.appLocale], or [defaultAppLocale] when the user has not
-  /// picked one.
-  ///
-  /// Null means "let Flutter resolve the system locale" — both when the user
-  /// chose [appLocaleSystem], and defensively when a previously-picked tag is
-  /// no longer supported (e.g. a translation was dropped).
+  /// The app UI locale the profile asks for ([_resolveAppLocale]), for text
+  /// made outside the widget tree. The app shell renders in
+  /// [displayedAppLocale].
   EffectiveAppLocaleProvider._()
     : super(
         from: null,
@@ -620,7 +608,7 @@ final class EffectiveAppLocaleProvider
 }
 
 String _$effectiveAppLocaleHash() =>
-    r'ab79e794177a3521e25451dd865a6a919dd37778';
+    r'664621483de6dd1e08f7125ec6a2a790c4eea7aa';
 
 /// [GeneralSettings.effectiveSearchFieldPlacement] resolved against the
 /// current window.
@@ -741,8 +729,9 @@ String _$effectiveHomeSearchBarPlacementHash() =>
 /// ([generalSettingsWithDefaults]).
 ///
 /// The displayed layer, for the layout preview, `HiddenFeatureGate`, the
-/// module and menu views and the onboarding's pages. Never for behavior:
-/// services read [generalSettingsWithDefaults].
+/// module and menu views, the onboarding's pages, and the app shell's theme,
+/// pure black and language ([displayedThemeMode], [displayedAppLocale]).
+/// Never for behavior: services read [generalSettingsWithDefaults].
 
 @ProviderFor(displayedGeneralSettings)
 final displayedGeneralSettingsProvider = DisplayedGeneralSettingsProvider._();
@@ -752,8 +741,9 @@ final displayedGeneralSettingsProvider = DisplayedGeneralSettingsProvider._();
 /// ([generalSettingsWithDefaults]).
 ///
 /// The displayed layer, for the layout preview, `HiddenFeatureGate`, the
-/// module and menu views and the onboarding's pages. Never for behavior:
-/// services read [generalSettingsWithDefaults].
+/// module and menu views, the onboarding's pages, and the app shell's theme,
+/// pure black and language ([displayedThemeMode], [displayedAppLocale]).
+/// Never for behavior: services read [generalSettingsWithDefaults].
 
 final class DisplayedGeneralSettingsProvider
     extends
@@ -764,8 +754,9 @@ final class DisplayedGeneralSettingsProvider
   /// ([generalSettingsWithDefaults]).
   ///
   /// The displayed layer, for the layout preview, `HiddenFeatureGate`, the
-  /// module and menu views and the onboarding's pages. Never for behavior:
-  /// services read [generalSettingsWithDefaults].
+  /// module and menu views, the onboarding's pages, and the app shell's theme,
+  /// pure black and language ([displayedThemeMode], [displayedAppLocale]).
+  /// Never for behavior: services read [generalSettingsWithDefaults].
   DisplayedGeneralSettingsProvider._()
     : super(
         from: null,
@@ -801,6 +792,121 @@ final class DisplayedGeneralSettingsProvider
 
 String _$displayedGeneralSettingsHash() =>
     r'75222d1286e1ee9b999b85315f208a3483c7b432';
+
+/// The theme mode for `MaterialApp.themeMode`: the displayed layer's, so the
+/// onboarding shows a choice at once.
+///
+/// [ThemeMode.system] until the settings and the onboarding revision, which
+/// decides whether there is a draft, have both answered, with a value or an
+/// error. The start-up shell follows the system, so a first start goes on as
+/// it began instead of passing through the code default (dark).
+
+@ProviderFor(displayedThemeMode)
+final displayedThemeModeProvider = DisplayedThemeModeProvider._();
+
+/// The theme mode for `MaterialApp.themeMode`: the displayed layer's, so the
+/// onboarding shows a choice at once.
+///
+/// [ThemeMode.system] until the settings and the onboarding revision, which
+/// decides whether there is a draft, have both answered, with a value or an
+/// error. The start-up shell follows the system, so a first start goes on as
+/// it began instead of passing through the code default (dark).
+
+final class DisplayedThemeModeProvider
+    extends $FunctionalProvider<ThemeMode, ThemeMode, ThemeMode>
+    with $Provider<ThemeMode> {
+  /// The theme mode for `MaterialApp.themeMode`: the displayed layer's, so the
+  /// onboarding shows a choice at once.
+  ///
+  /// [ThemeMode.system] until the settings and the onboarding revision, which
+  /// decides whether there is a draft, have both answered, with a value or an
+  /// error. The start-up shell follows the system, so a first start goes on as
+  /// it began instead of passing through the code default (dark).
+  DisplayedThemeModeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'displayedThemeModeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$displayedThemeModeHash();
+
+  @$internal
+  @override
+  $ProviderElement<ThemeMode> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ThemeMode create(Ref ref) {
+    return displayedThemeMode(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ThemeMode value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ThemeMode>(value),
+    );
+  }
+}
+
+String _$displayedThemeModeHash() =>
+    r'92432f60413acf2c624cda4437d178b8bb03623a';
+
+/// [effectiveAppLocale] for the displayed layer: the locale to pass to
+/// `MaterialApp.locale`.
+
+@ProviderFor(displayedAppLocale)
+final displayedAppLocaleProvider = DisplayedAppLocaleProvider._();
+
+/// [effectiveAppLocale] for the displayed layer: the locale to pass to
+/// `MaterialApp.locale`.
+
+final class DisplayedAppLocaleProvider
+    extends $FunctionalProvider<Locale?, Locale?, Locale?>
+    with $Provider<Locale?> {
+  /// [effectiveAppLocale] for the displayed layer: the locale to pass to
+  /// `MaterialApp.locale`.
+  DisplayedAppLocaleProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'displayedAppLocaleProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$displayedAppLocaleHash();
+
+  @$internal
+  @override
+  $ProviderElement<Locale?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Locale? create(Ref ref) {
+    return displayedAppLocale(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Locale? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Locale?>(value),
+    );
+  }
+}
+
+String _$displayedAppLocaleHash() =>
+    r'257b274e82bde45cf10cbce243448588d9cb8a4e';
 
 /// [ShownFeatures] for the displayed layer ([displayedGeneralSettings]).
 

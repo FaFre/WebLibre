@@ -199,6 +199,9 @@ class _FeedEditContent extends HookConsumerWidget {
                 child: Form(
                   key: formKey,
                   child: ListView(
+                    // Room for the first field's label, which sits on its
+                    // outline.
+                    padding: const EdgeInsets.only(top: 8),
                     children: [
                       TextFormField(
                         decoration: InputDecoration(
@@ -214,6 +217,7 @@ class _FeedEditContent extends HookConsumerWidget {
                         ),
                         controller: titleTextController,
                       ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         decoration: InputDecoration(
                           label: Text(l10n.webFeed_fieldDescriptionLabel),
@@ -244,6 +248,7 @@ class _FeedEditContent extends HookConsumerWidget {
                           );
                         },
                       ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         decoration: InputDecoration(
                           label: Text(l10n.webFeed_fieldSiteLinkLabel),

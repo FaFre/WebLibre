@@ -19,6 +19,7 @@
  */
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/features/account/presentation/widgets/sync_document_dialogs.dart';
 import 'package:weblibre/features/settings/domain/entities/settings_export_document.dart';
 import 'package:weblibre/features/settings/domain/services/settings_transfer_service.dart';
@@ -39,6 +40,7 @@ Future<Set<SettingsTransferSection>?> showSettingsImportDialog(
 }) {
   return showDialog<Set<SettingsTransferSection>>(
     context: context,
+    anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     builder: (context) =>
         _SettingsImportDialog(document: document, available: available),
   );

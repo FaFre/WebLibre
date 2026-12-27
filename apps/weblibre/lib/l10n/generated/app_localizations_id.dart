@@ -7106,6 +7106,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get tabs_siteAssignmentsTitle => 'Penetapan Situs';
 
   @override
+  String tabs_containerColorLabel(int number, int count) {
+    return 'Warna $number dari $count';
+  }
+
+  @override
   String get tabs_addSiteLabel => 'Tambah situs';
 
   @override
@@ -7244,9 +7249,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tabs_sectionAssignments => 'Penetapan';
-
-  @override
-  String get tabs_assignedSites => 'Situs yang Ditetapkan';
 
   @override
   String tabs_assignedSitesCount(int count) {
@@ -7895,6 +7897,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Pengaturan Anda tetap seperti semula kecuali Anda mengubahnya di sini.';
 
   @override
+  String get onboarding_appLanguageTitle => 'Bahasa aplikasi';
+
+  @override
   String get onboarding_eulaAcceptance =>
       'Saya telah membaca dan menerima <eula>EULA</eula> dan <privacy>Kebijakan Privasi</privacy>.';
 
@@ -7969,6 +7974,12 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get onboarding_privacyBrowserLanguagesSubtitle =>
       'Bahasa yang sebaiknya digunakan situs web untuk Anda';
+
+  @override
+  String get onboarding_websiteIconsTitle => 'Ikon situs web';
+
+  @override
+  String get onboarding_browsingDataTitle => 'Data penjelajahan';
 
   @override
   String get onboarding_severalLanguagesTitle => 'Beberapa bahasa diatur';
@@ -8131,14 +8142,16 @@ class AppLocalizationsId extends AppLocalizations {
       'Situs web meminta izin sebelum koneksi lokal';
 
   @override
-  String onboarding_yourSetupHistoryRetention(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days hari',
-    );
-    return 'Riwayat disimpan selama $_temp0';
-  }
+  String get onboarding_yourSetupDeleteOnQuit =>
+      'Data penjelajahan yang dipilih dihapus saat Anda keluar';
+
+  @override
+  String get onboarding_yourSetupDeleteOnQuitAndStart =>
+      'Data penjelajahan yang dipilih dihapus saat Anda keluar dan setiap kali WebLibre dimulai';
+
+  @override
+  String get onboarding_yourSetupHistoryNoLimit =>
+      'Riwayat disimpan tanpa batas waktu';
 
   @override
   String get onboarding_yourSetupHiddenForNowTitle =>
@@ -8254,9 +8267,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get onboarding_tabBarPositionTitle => 'Posisi bilah tab';
 
   @override
-  String get onboarding_yourChoicesSuggestionsOff => 'Nonaktif';
-
-  @override
   String get onboarding_yourSetupOnDoneTitle =>
       'Diaktifkan saat Anda mengetuk Selesai';
 
@@ -8266,7 +8276,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get onboarding_privacySecurityRowSubtitle =>
-      'Koneksi lokal, sidik jari, DNS Aman, dan bahasa situs web';
+      'DNS Aman, sidik jari, data penjelajahan, ikon situs web, dan lainnya';
 
   @override
   String get onboarding_addToSetupTitle => 'Tambahkan ke pengaturan Anda';
@@ -9651,6 +9661,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings_errorLogsTitle => 'Log Galat';
 
   @override
+  String get settings_logLevelTrace => 'Jejak';
+
+  @override
+  String get settings_logLevelDebug => 'Debug';
+
+  @override
+  String get settings_logLevelInfo => 'Info';
+
+  @override
+  String get settings_logLevelWarning => 'Peringatan';
+
+  @override
+  String get settings_logLevelError => 'Kesalahan';
+
+  @override
+  String get settings_logLevelFatal => 'Fatal';
+
+  @override
   String get settings_errorLogsKeywords => 'log, galat, logs';
 
   @override
@@ -10408,9 +10436,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get settings_manageExtensionsSubtitle =>
       'Jelajahi ekstensi yang terpasang, nonaktif, tersedia, dan tidak didukung';
-
-  @override
-  String get settings_customCollectionTitle => 'Koleksi Kustom';
 
   @override
   String get settings_customCollectionKeywords => 'pengaya, koleksi, addons';
@@ -11845,9 +11870,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Pelacak yang dikenal tidak dapat terhubung ke aplikasi di perangkat ini atau ke perangkat di jaringan Anda';
 
   @override
-  String get settings_transferTitle => 'Ekspor & Impor';
-
-  @override
   String get settings_transferChangeExportFolder => 'Ubah folder ekspor';
 
   @override
@@ -12503,9 +12525,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get settings_indexOnDeviceAiSubtitle =>
       'Fitur AI lokal termasuk saran topik dan tab';
-
-  @override
-  String get settings_ublockListsTitle => 'Daftar Filter uBlock';
 
   @override
   String get settings_ublockListsSearchHint =>

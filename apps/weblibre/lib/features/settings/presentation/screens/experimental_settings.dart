@@ -71,7 +71,7 @@ class ExperimentalSettingsScreen extends StatelessWidget {
     return HiddenFeatureScope(
       feature: FeatureId.advancedExperimentalProcess,
       child: SettingsDetailScaffold(
-        title: l10n.settings_experimentalTitle,
+        title: l10n.settings_experimentalFeaturesTitle,
         subtitle: l10n.settings_experimentalSubtitle,
         icon: MdiIcons.flaskOutline,
         sections: experimentalSettingsSections(context),

@@ -49,10 +49,12 @@ import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode
 import 'package:weblibre/features/geckoview/features/tabs/data/models/container_data.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
+import 'package:weblibre/features/geckoview/features/tabs/utils/container_icons.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
 import 'package:weblibre/presentation/utils/units_l10n.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
@@ -795,6 +797,7 @@ class HistoryScreen extends HookConsumerWidget {
                   onPressed: () async {
                     final range = await showDateRangePicker(
                       context: context,
+                      anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
                       initialDateRange: historyFilter.dateRange,
                       firstDate: DateTime.now().subtract(
                         const Duration(days: 365),
@@ -881,12 +884,9 @@ class HistoryScreen extends HookConsumerWidget {
                   SubmenuButton(
                     leadingIcon: const Icon(MdiIcons.folderMultipleOutline),
                     menuChildren: [
-                      MenuItemButton(
-                        leadingIcon: Icon(
-                          historyFilter.containerId == null
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                        ),
+                      MenuChoiceItem(
+                        selected: historyFilter.containerId == null,
+                        leadingIcon: const Icon(MdiIcons.folderMultipleOutline),
                         onPressed: () {
                           ref
                               .read(historyVisitsFilterProvider.notifier)
@@ -895,11 +895,10 @@ class HistoryScreen extends HookConsumerWidget {
                         child: Text(l10n.history_allContainers),
                       ),
                       for (final container in containers!)
-                        MenuItemButton(
+                        MenuChoiceItem(
+                          selected: historyFilter.containerId == container.id,
                           leadingIcon: Icon(
-                            historyFilter.containerId == container.id
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_unchecked,
+                            resolveContainerIcon(container.metadata.iconData),
                             color: container.color,
                           ),
                           onPressed: () {

@@ -105,6 +105,7 @@ class _DeleteTimeRangeDialog extends HookWidget {
       final now = DateTime.now();
       final date = await showDatePicker(
         context: context,
+        anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
         initialDate: boundary.value.isAfter(now) ? now : boundary.value,
         firstDate: DateTime(2000),
         lastDate: now,
@@ -113,6 +114,7 @@ class _DeleteTimeRangeDialog extends HookWidget {
 
       final time = await showTimePicker(
         context: context,
+        anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
         initialTime: TimeOfDay.fromDateTime(boundary.value),
       );
       if (time == null) return;

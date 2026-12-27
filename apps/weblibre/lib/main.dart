@@ -23,7 +23,6 @@ import 'dart:developer';
 
 import 'package:background_fetch/background_fetch.dart';
 import 'package:country_codes/country_codes.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -42,11 +41,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 // than in the main barrel; see [_activateService].
 import 'package:hooks_riverpod/misc.dart' show ProviderListenable;
 import 'package:logger/logger.dart';
-import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nullability/nullability.dart';
 import 'package:simple_intent_receiver/simple_intent_receiver.dart' as sir;
 import 'package:weblibre/core/design/app_colors.dart';
+import 'package:weblibre/core/design/component_themes.dart';
 import 'package:weblibre/core/design/window_size_class.dart';
 import 'package:weblibre/core/error_observer.dart';
 import 'package:weblibre/core/filesystem.dart';
@@ -107,33 +106,10 @@ import 'package:weblibre/features/web_feed/utils/fetch_entrypoint.dart';
 import 'package:weblibre/features/web_push/domain/services/web_notification_click.dart';
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/presentation/hooks/on_initialization.dart';
+import 'package:weblibre/presentation/hooks/system_color_schemes.dart';
 import 'package:weblibre/presentation/main_app.dart';
 import 'package:weblibre/presentation/startup_phase_host.dart';
 import 'package:weblibre/presentation/widgets/navigation_bar_protection.dart';
-
-ColorScheme _fixSurfaceContainerColors(
-  ColorScheme scheme,
-  TonalPalette neutralPalette,
-  Brightness brightness,
-) {
-  if (brightness == Brightness.light) {
-    return scheme.copyWith(
-      surfaceContainerLowest: Color(neutralPalette.get(100)),
-      surfaceContainerLow: Color(neutralPalette.get(96)),
-      surfaceContainer: Color(neutralPalette.get(94)),
-      surfaceContainerHigh: Color(neutralPalette.get(92)),
-      surfaceContainerHighest: Color(neutralPalette.get(90)),
-    );
-  } else {
-    return scheme.copyWith(
-      surfaceContainerLowest: Color(neutralPalette.get(4)),
-      surfaceContainerLow: Color(neutralPalette.get(10)),
-      surfaceContainer: Color(neutralPalette.get(12)),
-      surfaceContainerHigh: Color(neutralPalette.get(17)),
-      surfaceContainerHighest: Color(neutralPalette.get(22)),
-    );
-  }
-}
 
 /// Rewrites a dark [ColorScheme] to use pure-black ("OLED"/high-contrast)
 /// surfaces.
@@ -155,14 +131,6 @@ ColorScheme _applyPureBlackSurfaces(ColorScheme scheme) {
     surfaceContainerHigh: const Color(0xFF242424),
     surfaceContainerHighest: const Color(0xFF2E2E2E),
   );
-}
-
-bool _hasBrokenSurfaceContainerColors(ColorScheme scheme) {
-  return scheme.surfaceContainerLowest == scheme.surface &&
-      scheme.surfaceContainerLow == scheme.surface &&
-      scheme.surfaceContainer == scheme.surface &&
-      scheme.surfaceContainerHigh == scheme.surface &&
-      scheme.surfaceContainerHighest == scheme.surface;
 }
 
 class _NoAnimationPageTransitionsBuilder extends PageTransitionsBuilder {
@@ -191,14 +159,6 @@ const _noAnimationPageTransitionsTheme =
       },
     );
 
-/// Menus get the rounded corners dialogs and sheets already have (#651);
-/// Material 3 leaves them at a near-square 4dp.
-const _menuShape = RoundedRectangleBorder(
-  borderRadius: BorderRadius.all(Radius.circular(12)),
-);
-
-const _popupMenuTheme = PopupMenuThemeData(shape: _menuShape);
-
 /// The dim behind dialogs and bottom sheets, the same for every one of them.
 ///
 /// `showDialog` and `showModalBottomSheet` would fall back to material_ui's
@@ -207,10 +167,6 @@ const _popupMenuTheme = PopupMenuThemeData(shape: _menuShape);
 /// keeps all of them at 54%, as before material_ui. The browser's in-stack
 /// sheets read it too.
 const _modalBarrierColor = Colors.black54;
-
-const _menuTheme = MenuThemeData(
-  style: MenuStyle(shape: WidgetStatePropertyAll(_menuShape)),
-);
 
 /// Starts a long-lived service provider **and keeps it reacting**.
 ///
@@ -294,10 +250,11 @@ class _MainWidget extends HookConsumerWidget {
       }
     });
 
-    final themeMode = ref.watch(
-      generalSettingsWithDefaultsProvider.select((value) => value.themeMode),
-    );
-    final appLocale = ref.watch(effectiveAppLocaleProvider);
+    // The displayed layer: the onboarding offers theme, language and pure
+    // black, and its draft shows them before Done. Everything else here is
+    // live.
+    final themeMode = ref.watch(displayedThemeModeProvider);
+    final appLocale = ref.watch(displayedAppLocaleProvider);
     final uiScaleFactor = ref.watch(
       generalSettingsWithDefaultsProvider.select(
         (value) => value.uiScaleFactor,
@@ -314,7 +271,7 @@ class _MainWidget extends HookConsumerWidget {
       ),
     );
     final pureBlack = ref.watch(
-      generalSettingsWithDefaultsProvider.select((value) => value.pureBlack),
+      displayedGeneralSettingsProvider.select((value) => value.pureBlack),
     );
 
     useOnInitialization(() async {
@@ -896,122 +853,85 @@ class _MainWidget extends HookConsumerWidget {
       }
     });
 
-    final corePaletteSnapshot = useFuture(
-      useMemoized(() => DynamicColorPlugin.getCorePalette()),
-    );
-
-    return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) {
-        ColorScheme lightColorScheme;
-        ColorScheme darkColorScheme;
-
-        if (lightDynamic != null && darkDynamic != null) {
-          final corePalette = corePaletteSnapshot.data;
-
-          // On Android S+ devices, use the provided dynamic color scheme.
-          // (Recommended) Harmonize the dynamic color scheme' built-in semantic colors.
-          final harmonizedLight = lightDynamic.harmonized();
-          final harmonizedDark = darkDynamic.harmonized();
-
-          // Workaround for https://github.com/material-foundation/flutter-packages/issues/649
-          // dynamic_color package returns broken surfaceContainer* colors.
-          // Fix them using the neutral tonal palette from CorePalette.
-          if (corePalette != null) {
-            lightColorScheme = _hasBrokenSurfaceContainerColors(harmonizedLight)
-                ? _fixSurfaceContainerColors(
-                    harmonizedLight,
-                    corePalette.neutral,
-                    Brightness.light,
-                  )
-                : harmonizedLight;
-            darkColorScheme = _hasBrokenSurfaceContainerColors(harmonizedDark)
-                ? _fixSurfaceContainerColors(
-                    harmonizedDark,
-                    corePalette.neutral,
-                    Brightness.dark,
-                  )
-                : harmonizedDark;
-          } else {
-            lightColorScheme = harmonizedLight;
-            darkColorScheme = harmonizedDark;
-          }
-        } else {
-          // Otherwise, use fallback schemes.
-          lightColorScheme = ColorScheme.fromSeed(
-            seedColor: ref.read(lightSeedColorFallbackProvider),
-          );
-          darkColorScheme = ColorScheme.fromSeed(
-            seedColor: ref.read(darkSeedColorFallbackProvider),
-            brightness: Brightness.dark,
-          );
-        }
-
-        if (pureBlack) {
-          darkColorScheme = _applyPureBlackSurfaces(darkColorScheme);
-        }
-
-        return MainApp(
-          key: rootKey,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: lightColorScheme,
-            pageTransitionsTheme: disableAnimations
-                ? _noAnimationPageTransitionsTheme
-                : const NavigationBarProtectedPageTransitionsTheme(),
-            dialogTheme: DialogThemeData(
-              barrierColor: showModalBarrier
-                  ? _modalBarrierColor
-                  : Colors.transparent,
-              // Material specifies a maximum dialog width but Flutter does not
-              // apply one, so a dialog with long content stretches to fill a
-              // tablet or desktop window. Unconditional because it cannot bind
-              // on a phone: the dialog's own inset padding already leaves less
-              // than this.
-              constraints: const BoxConstraints(maxWidth: ContentWidth.dialog),
-            ),
-            bottomSheetTheme: BottomSheetThemeData(
-              modalBarrierColor: showModalBarrier
-                  ? _modalBarrierColor
-                  : Colors.transparent,
-            ),
-            popupMenuTheme: _popupMenuTheme,
-            menuTheme: _menuTheme,
-            extensions: const <ThemeExtension<dynamic>>[AppColors.light],
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorScheme: darkColorScheme,
-            pageTransitionsTheme: disableAnimations
-                ? _noAnimationPageTransitionsTheme
-                : const NavigationBarProtectedPageTransitionsTheme(),
-            dialogTheme: DialogThemeData(
-              barrierColor: showModalBarrier
-                  ? _modalBarrierColor
-                  : Colors.transparent,
-              // Material specifies a maximum dialog width but Flutter does not
-              // apply one, so a dialog with long content stretches to fill a
-              // tablet or desktop window. Unconditional because it cannot bind
-              // on a phone: the dialog's own inset padding already leaves less
-              // than this.
-              constraints: const BoxConstraints(maxWidth: ContentWidth.dialog),
-            ),
-            bottomSheetTheme: BottomSheetThemeData(
-              modalBarrierColor: showModalBarrier
-                  ? _modalBarrierColor
-                  : Colors.transparent,
-            ),
-            popupMenuTheme: _popupMenuTheme,
-            menuTheme: _menuTheme,
-            extensions: <ThemeExtension<dynamic>>[
-              if (pureBlack) AppColors.darkOled else AppColors.dark,
-            ],
-          ),
-          themeMode: themeMode,
-          locale: appLocale,
-          uiScaleFactor: uiScaleFactor,
-          disableAnimations: disableAnimations,
+    final systemSchemes = useSystemColorSchemes();
+    final lightColorScheme =
+        systemSchemes?.light ??
+        ColorScheme.fromSeed(
+          seedColor: ref.read(lightSeedColorFallbackProvider),
         );
-      },
+    var darkColorScheme =
+        systemSchemes?.dark ??
+        ColorScheme.fromSeed(
+          seedColor: ref.read(darkSeedColorFallbackProvider),
+          brightness: Brightness.dark,
+        );
+
+    if (pureBlack) {
+      darkColorScheme = _applyPureBlackSurfaces(darkColorScheme);
+    }
+
+    return MainApp(
+      key: rootKey,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: lightColorScheme,
+        pageTransitionsTheme: disableAnimations
+            ? _noAnimationPageTransitionsTheme
+            : const NavigationBarProtectedPageTransitionsTheme(),
+        dialogTheme: DialogThemeData(
+          barrierColor: showModalBarrier
+              ? _modalBarrierColor
+              : Colors.transparent,
+          // Material specifies a maximum dialog width but Flutter does not
+          // apply one, so a dialog with long content stretches to fill a
+          // tablet or desktop window. Unconditional because it cannot bind
+          // on a phone: the dialog's own inset padding already leaves less
+          // than this.
+          constraints: const BoxConstraints(maxWidth: ContentWidth.dialog),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          modalBarrierColor: showModalBarrier
+              ? _modalBarrierColor
+              : Colors.transparent,
+        ),
+        popupMenuTheme: appPopupMenuTheme(lightColorScheme),
+        menuTheme: appMenuTheme(lightColorScheme),
+        inputDecorationTheme: appInputDecorationTheme,
+        extensions: const <ThemeExtension<dynamic>>[AppColors.light],
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: darkColorScheme,
+        pageTransitionsTheme: disableAnimations
+            ? _noAnimationPageTransitionsTheme
+            : const NavigationBarProtectedPageTransitionsTheme(),
+        dialogTheme: DialogThemeData(
+          barrierColor: showModalBarrier
+              ? _modalBarrierColor
+              : Colors.transparent,
+          // Material specifies a maximum dialog width but Flutter does not
+          // apply one, so a dialog with long content stretches to fill a
+          // tablet or desktop window. Unconditional because it cannot bind
+          // on a phone: the dialog's own inset padding already leaves less
+          // than this.
+          constraints: const BoxConstraints(maxWidth: ContentWidth.dialog),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          modalBarrierColor: showModalBarrier
+              ? _modalBarrierColor
+              : Colors.transparent,
+        ),
+        popupMenuTheme: appPopupMenuTheme(darkColorScheme),
+        menuTheme: appMenuTheme(darkColorScheme),
+        inputDecorationTheme: appInputDecorationTheme,
+        extensions: <ThemeExtension<dynamic>>[
+          if (pureBlack) AppColors.darkOled else AppColors.dark,
+        ],
+      ),
+      themeMode: themeMode,
+      locale: appLocale,
+      uiScaleFactor: uiScaleFactor,
+      disableAnimations: disableAnimations,
     );
   }
 }

@@ -121,6 +121,9 @@ enum PolicyToken {
 
   /// The calm new-tab module layout (`calmNewTabLayout`).
   calmNewTab,
+
+  /// The app follows the system's light or dark mode.
+  systemTheme,
   platformDependent,
 
   /// Writes nothing; the code default stays in effect.

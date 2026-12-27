@@ -29,6 +29,7 @@ import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
+import 'package:weblibre/features/settings/presentation/utils/log_level_l10n.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/utils/ui_helper.dart';
@@ -129,7 +130,7 @@ class LogDetailsDialog extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(level.name.toUpperCase()),
+              Text(level.label(context)),
               Text(
                 _formatTime(time),
                 style: Theme.of(context).textTheme.bodySmall,

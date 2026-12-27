@@ -249,7 +249,8 @@ class ProfileEditScreen extends HookConsumerWidget {
         child: Form(
           key: formKey,
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0),
+            // Room for the first field's label, which sits on its outline.
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             children: [
               TextFormField(
                 controller: nameTextController,

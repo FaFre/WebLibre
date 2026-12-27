@@ -21,7 +21,6 @@ package eu.weblibre.gecko
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -31,9 +30,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import eu.weblibre.flutter_mozilla_components.FlutterEngineCoordinator
@@ -180,16 +178,18 @@ class MainActivity : FlutterFragmentActivity(), IntentReceiverHost {
      * the light theme then renders dark-on-black (#651).
      *
      * Runs after `super.onCreate`, which is where Flutter installs that scrim.
+     *
+     * Not `ComponentActivity.enableEdgeToEdge`: it also sets the icons' brightness,
+     * from the system's theme, and since androidx.activity 1.13 again on every
+     * configuration change (a rotation, the system turning dark). Flutter sends its
+     * own only when that changed, so with an app theme other than the system's the
+     * icons stayed invisible until the app was left and opened again.
      */
     private fun enableTransparentSystemBars() {
-        val transparent = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = transparent, navigationBarStyle = transparent)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // `enableEdgeToEdge` leaves contrast enforcement on for an `auto` style,
-            // which lays a translucent scrim over three-button navigation. Flutter
-            // keeps content clear of the buttons itself (`NavigationBarProtection`).
-            window.isNavigationBarContrastEnforced = false
-        }
+        // Turns contrast enforcement off as well, which would lay a translucent scrim
+        // over three-button navigation: Flutter keeps content clear of the buttons
+        // itself (`NavigationBarProtection`).
+        WindowCompat.enableEdgeToEdge(window)
     }
 
     /**

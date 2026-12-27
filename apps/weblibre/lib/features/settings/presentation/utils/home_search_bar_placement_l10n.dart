@@ -17,11 +17,12 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-import 'package:flutter/widgets.dart';
+import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 
-/// Display labels for [HomeSearchBarPlacement].
+/// Display labels and icon for [HomeSearchBarPlacement].
 extension HomeSearchBarPlacementL10n on HomeSearchBarPlacement {
   String label(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -43,4 +44,10 @@ extension HomeSearchBarPlacementL10n on HomeSearchBarPlacement {
         l10n.settings_homeSearchBarTabBarDescription,
     };
   }
+
+  IconData get icon => switch (this) {
+    HomeSearchBarPlacement.auto => Icons.auto_mode,
+    HomeSearchBarPlacement.top => Icons.vertical_align_top,
+    HomeSearchBarPlacement.tabBar => MdiIcons.dockBottom,
+  };
 }

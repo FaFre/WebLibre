@@ -136,6 +136,11 @@
             </intent-filter>
         </receiver>
         
+        <!-- assetsPaths: from Android 12 on the system applies its colors anew
+             with every switch between light and dark, not only with a new
+             wallpaper. Not handled, that relaunches the activity, which drops
+             the Flutter engine and everything not saved yet, the onboarding
+             included. Dart reads the colors again on resume (useSystemColorSchemes). -->
         <activity
             android:name=".MainActivity"
             android:label="${appName}"
@@ -145,7 +150,7 @@
             android:theme="@style/LaunchTheme"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode|assetsPaths"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
             <!-- We do want to ahndle "open with" by ourselfs. Prevents automatically pushing routes. -->

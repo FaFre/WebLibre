@@ -61,6 +61,7 @@ class LayoutStepPage extends ConsumerWidget {
             Center(
               child: Text(
                 l10n.onboarding_layoutStepTitle,
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium,
               ),
             ),

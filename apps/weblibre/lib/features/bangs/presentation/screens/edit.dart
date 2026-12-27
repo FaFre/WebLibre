@@ -200,6 +200,8 @@ class EditBangScreen extends HookConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12.0),
             child: ListView(
+              // Room for the first field's label, which sits on its outline.
+              padding: const EdgeInsets.only(top: 8),
               children: [
                 TextFormField(
                   controller: nameTextController,

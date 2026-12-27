@@ -237,6 +237,18 @@
   "@tabs_siteAssignmentsTitle": {
     "description": "Title of the screen listing websites that always open in this container."
   },
+  "tabs_containerColorLabel": "Color {number} of {count}",
+  "@tabs_containerColorLabel": {
+    "description": "What a screen reader says for one of the color swatches of a container. The swatches show no text.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tabs_addSiteLabel": "Add site",
   "@tabs_addSiteLabel": {
     "description": "Label of the field for adding a website to the container's assigned sites."
@@ -405,10 +417,6 @@
   "tabs_sectionAssignments": "Assignments",
   "@tabs_sectionAssignments": {
     "description": "Section heading in the container editor for rules that send websites into this container."
-  },
-  "tabs_assignedSites": "Assigned Sites",
-  "@tabs_assignedSites": {
-    "description": "Row in the container editor that opens the list of websites always opened in this container."
   },
   "tabs_assignedSitesCount": "{count, plural, =1{1 rule configured} other{{count} rules configured}}",
   "@tabs_assignedSitesCount": {

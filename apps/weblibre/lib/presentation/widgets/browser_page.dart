@@ -19,6 +19,7 @@
  */
 import 'dart:math' as math;
 
+import 'package:fading_scroll/fading_scroll.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -193,6 +194,9 @@ class _AuraBackdropPainter extends CustomPainter {
       oldDelegate.appColors != appColors;
 }
 
+/// An onboarding page's content, centered while it fits and scrolling once it
+/// does not. It then fades out at the edge it goes on behind: a card ending
+/// right there would otherwise look like the end of the page.
 class BrowserPageContent extends StatelessWidget {
   final double bottomViewportInset;
   final Widget child;
@@ -207,20 +211,26 @@ class BrowserPageContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(24, 32, 24, 32 + bottomViewportInset),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: math.max(
-                0,
-                constraints.maxHeight - 64 - bottomViewportInset,
+        return FadingScroll(
+          fadingSize: 25,
+          builder: (context, controller) => SingleChildScrollView(
+            controller: controller,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(24, 32, 24, 32 + bottomViewportInset),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(
+                  0,
+                  constraints.maxHeight - 64 - bottomViewportInset,
+                ),
               ),
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: ContentWidth.form),
-                child: child,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: ContentWidth.form,
+                  ),
+                  child: child,
+                ),
               ),
             ),
           ),

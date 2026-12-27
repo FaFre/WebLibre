@@ -19,6 +19,7 @@
  */
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/features/settings/domain/hidden_settings.dart';
 import 'package:weblibre/features/settings/presentation/utils/hidden_settings_l10n.dart';
 import 'package:weblibre/features/user/domain/presentation/dialogs/quit_browser_dialog.dart';
@@ -40,6 +41,7 @@ Future<bool> confirmHidingChangedSettings(
 
   final confirmed = await showDialog<bool>(
     context: context,
+    anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     builder: (context) => AlertDialog(
       // A long list, landscape or large text can outgrow the window.
       scrollable: true,

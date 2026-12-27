@@ -336,7 +336,7 @@ class SettingsTransferScreen extends HookConsumerWidget {
     }
 
     return SettingsCustomScrollScaffold(
-      title: l10n.settings_transferTitle,
+      title: l10n.settings_settingsTransferTileTitle,
       actions: [
         MenuAnchor(
           menuChildren: [

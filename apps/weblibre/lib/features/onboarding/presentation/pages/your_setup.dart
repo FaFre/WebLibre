@@ -30,14 +30,21 @@ import 'package:weblibre/features/onboarding/presentation/widgets/customize_setu
 import 'package:weblibre/features/onboarding/presentation/widgets/local_ai_tiles.dart';
 import 'package:weblibre/features/onboarding/presentation/widgets/protection_tiles.dart';
 import 'package:weblibre/features/onboarding/presentation/widgets/setup_section.dart';
-import 'package:weblibre/features/search/domain/entities/abstract/i_search_suggestion_provider.dart';
 import 'package:weblibre/features/settings/domain/providers/feature_control_inputs.dart';
 import 'package:weblibre/features/settings/presentation/screens/feature_control_settings.dart';
+import 'package:weblibre/features/settings/presentation/utils/auto_clean_interval_l10n.dart';
+import 'package:weblibre/features/settings/presentation/utils/favicon_lookup_l10n.dart';
 import 'package:weblibre/features/settings/presentation/utils/tab_bar_position_setting_l10n.dart';
+import 'package:weblibre/features/settings/presentation/utils/theme_mode_l10n.dart';
+import 'package:weblibre/features/settings/presentation/widgets/appearance_controls.dart';
+import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
+import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/engine_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
+import 'package:weblibre/features/user/presentation/utils/delete_browsing_data_type_l10n.dart';
 import 'package:weblibre/features/user/presentation/utils/search_suggestion_providers_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/utils/list_format_l10n.dart';
 import 'package:weblibre/presentation/utils/visibility_switch_l10n.dart';
 import 'package:weblibre/presentation/widgets/browser_page.dart';
 
@@ -59,8 +66,9 @@ class YourSetupPage extends ConsumerWidget {
   final OpenOnboardingStep? onOpenStep;
 
   /// Whether Privacy & security is a step of the flow (the preset shows
-  /// Advanced privacy). When it is not and Advanced privacy is shown anyway,
-  /// a row opens the page as a screen of its own.
+  /// Advanced privacy). When it is not, a row opens the page as a screen of
+  /// its own while Advanced privacy is shown anyway, or while a choice made
+  /// there under another preset still applies.
   final bool privacyStepShown;
 
   @override
@@ -93,8 +101,20 @@ class YourSetupPage extends ConsumerWidget {
     final localAiOn =
         general.enableLocalAiFeatures &&
         general.isFeatureShown(FeatureId.aiLocalAi);
-    final historyDays = general.historyAutoCleanInterval.inDays;
-    final suggestions = general.defaultSearchSuggestionsProvider;
+    // Deletion turned on with no type selected deletes nothing.
+    final deletedTypes = [
+      for (final type in DeleteBrowsingDataType.values)
+        if (general.autoDeleteBrowsingData?.contains(type) ?? false) type,
+    ];
+    final historyInterval = general.historyAutoCleanInterval;
+    final historyLimited = historyInterval > Duration.zero;
+    // What Advanced privacy does not guard on the Privacy & security page
+    // applies without it too, so it needs a way back there.
+    final defaults = GeneralSettings.withDefaults();
+    final privacyChoicesApply =
+        deletedTypes.isNotEmpty ||
+        general.historyAutoCleanInterval != defaults.historyAutoCleanInterval ||
+        general.faviconLookup != defaults.faviconLookup;
 
     Widget choice({
       required String title,
@@ -116,6 +136,7 @@ class YourSetupPage extends ConsumerWidget {
             Center(
               child: Text(
                 l10n.onboarding_yourSetupTitle,
+                textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium,
               ),
             ),
@@ -123,6 +144,19 @@ class YourSetupPage extends ConsumerWidget {
             SetupSection(
               title: l10n.onboarding_yourChoicesTitle,
               children: [
+                LanguageName(
+                  Localizations.localeOf(context),
+                  builder: (name) => choice(
+                    title: l10n.onboarding_appLanguageTitle,
+                    value: name,
+                    step: OnboardingStep.welcome,
+                  ),
+                ),
+                choice(
+                  title: l10n.settings_themeTitle,
+                  value: general.themeMode.label(context),
+                  step: OnboardingStep.welcome,
+                ),
                 choice(
                   title: l10n.onboarding_searchDefaultProviderLabel,
                   value: searchEngine,
@@ -130,9 +164,9 @@ class YourSetupPage extends ConsumerWidget {
                 ),
                 choice(
                   title: l10n.onboarding_searchDefaultAutocompleteLabel,
-                  value: suggestions == SearchSuggestionProviders.none
-                      ? l10n.onboarding_yourChoicesSuggestionsOff
-                      : suggestions.label(context),
+                  value: general.defaultSearchSuggestionsProvider.label(
+                    context,
+                  ),
                   step: OnboardingStep.search,
                 ),
                 choice(
@@ -161,17 +195,47 @@ class YourSetupPage extends ConsumerWidget {
                     leading: const Icon(MdiIcons.lanPending),
                     title: Text(l10n.onboarding_yourSetupLocalNetwork),
                   ),
-                if (historyDays > 0)
+                if (general.faviconLookup != FaviconLookup.off)
+                  ListTile(
+                    leading: const Icon(MdiIcons.imageSearchOutline),
+                    title: Text(l10n.onboarding_websiteIconsTitle),
+                    subtitle: Text(general.faviconLookup.label(context)),
+                  ),
+                if (deletedTypes.isNotEmpty)
+                  ListTile(
+                    leading: const Icon(MdiIcons.deleteClockOutline),
+                    title: Text(
+                      general.autoDeleteBrowsingDataOnStart
+                          ? l10n.onboarding_yourSetupDeleteOnQuitAndStart
+                          : l10n.onboarding_yourSetupDeleteOnQuit,
+                    ),
+                    subtitle: Text(
+                      formatList(
+                        l10n,
+                        deletedTypes.map((type) => type.label(context)),
+                      ),
+                    ),
+                  ),
+                // Kept without a limit but deleted as a whole: the line
+                // above already names history.
+                if (historyLimited ||
+                    !deletedTypes.contains(DeleteBrowsingDataType.history))
                   ListTile(
                     leading: const Icon(Icons.history),
                     title: Text(
-                      l10n.onboarding_yourSetupHistoryRetention(historyDays),
+                      historyLimited
+                          ? l10n.settings_autoClearHistoryTitle
+                          : l10n.onboarding_yourSetupHistoryNoLimit,
                     ),
+                    subtitle: historyLimited
+                        ? Text(formatAutoCleanInterval(l10n, historyInterval))
+                        : null,
                   ),
                 if (!privacyStepShown &&
-                    general.isVisibilitySwitchShown(
-                      VisibilitySwitch.privacyAdvanced,
-                    ))
+                    (privacyChoicesApply ||
+                        general.isVisibilitySwitchShown(
+                          VisibilitySwitch.privacyAdvanced,
+                        )))
                   ListTile(
                     leading: const Icon(MdiIcons.shieldSearch),
                     title: Text(l10n.onboarding_customizeGroupPrivacy),
@@ -304,13 +368,13 @@ class CustomizeSetupScreen extends ConsumerWidget {
     // Loaded before anything is tapped ([featureControlInputsProvider]).
     final inputs = ref.watch(featureControlInputsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.onboarding_showHideFeaturesAction)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            CustomizeSetupView(
+    return SettingsCustomScrollScaffold(
+      title: l10n.onboarding_showHideFeaturesAction,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: CustomizeSetupView(
               focus: focus,
               onChange: (context, ref, visibilitySwitch, {required enabled}) =>
                   prepareSwitchChange(
@@ -321,9 +385,9 @@ class CustomizeSetupScreen extends ConsumerWidget {
                     enabled: enabled,
                   ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

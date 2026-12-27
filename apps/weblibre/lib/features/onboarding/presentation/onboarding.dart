@@ -286,58 +286,67 @@ class OnboardingScreen extends HookConsumerWidget {
                   },
                 ),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Visibility(
-                      visible: currentPage > 0,
-                      child: TextButton.icon(
-                        onPressed: committing.value
-                            ? null
-                            : () => goTo(currentPage - 1),
-                        icon: const Icon(Icons.chevron_left),
-                        label: Text(l10n.onboarding_actionPrevious),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: SmoothPageIndicator(
-                        controller: pageController,
-                        count: steps.length,
-                        effect: WormEffect(
-                          activeDotColor: theme.colorScheme.primary,
-                          dotHeight: 10.0,
-                          dotWidth: 10.0,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Visibility(
+                        visible: currentPage > 0,
+                        child: TextButton.icon(
+                          onPressed: committing.value
+                              ? null
+                              : () => goTo(currentPage - 1),
+                          icon: const Icon(Icons.chevron_left),
+                          label: Text(l10n.onboarding_actionPrevious),
                         ),
                       ),
                     ),
-                  ),
-                  if (currentPage < steps.length - 1)
                     Expanded(
-                      child: TextButton.icon(
-                        onPressed: currentPage == 0 && !eulaAccepted
-                            ? null
-                            : () => goTo(currentPage + 1),
-                        iconAlignment: IconAlignment.end,
-                        icon: const Icon(Icons.chevron_right),
-                        label: Text(l10n.onboarding_actionNext),
-                      ),
-                    )
-                  else
-                    // The step that commits everything: the one filled
-                    // button of the flow.
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: committing.value ? null : finish,
-                        iconAlignment: IconAlignment.end,
-                        icon: committing.value
-                            ? const ButtonSpinner()
-                            : const Icon(Icons.done),
-                        label: Text(l10n.common_done),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        // Seven dots are wider than a third of a small phone,
+                        // and would paint under Done.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SmoothPageIndicator(
+                            controller: pageController,
+                            count: steps.length,
+                            effect: WormEffect(
+                              activeDotColor: theme.colorScheme.primary,
+                              dotHeight: 10.0,
+                              dotWidth: 10.0,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                ],
+                    if (currentPage < steps.length - 1)
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: currentPage == 0 && !eulaAccepted
+                              ? null
+                              : () => goTo(currentPage + 1),
+                          iconAlignment: IconAlignment.end,
+                          icon: const Icon(Icons.chevron_right),
+                          label: Text(l10n.onboarding_actionNext),
+                        ),
+                      )
+                    else
+                      // The step that commits everything: the one filled
+                      // button of the flow.
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: committing.value ? null : finish,
+                          iconAlignment: IconAlignment.end,
+                          icon: committing.value
+                              ? const ButtonSpinner()
+                              : const Icon(Icons.done),
+                          label: Text(l10n.common_done),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:search_protocol/search_protocol.dart';
 import 'package:weblibre/features/search_credits/domain/repositories/web_search_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 class SearchModeSelector extends ConsumerWidget {
   const SearchModeSelector({super.key});
@@ -70,7 +71,8 @@ class SearchModeSelector extends ConsumerWidget {
       ),
       menuChildren: [
         for (final mode in SearchMode.values)
-          MenuItemButton(
+          MenuChoiceItem(
+            selected: mode == searchMode,
             onPressed: () {
               ref
                   .read(webSearchSettingsControllerProvider.notifier)
@@ -83,13 +85,6 @@ class SearchModeSelector extends ConsumerWidget {
                   ? colorScheme.primary
                   : colorScheme.onSurfaceVariant,
             ),
-            trailingIcon: mode == searchMode
-                ? Icon(
-                    Icons.check_rounded,
-                    size: 18,
-                    color: colorScheme.primary,
-                  )
-                : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

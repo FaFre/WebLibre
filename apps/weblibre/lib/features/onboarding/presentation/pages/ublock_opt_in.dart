@@ -52,6 +52,7 @@ class UBlockOptInPage extends HookConsumerWidget {
               Center(
                 child: Text(
                   l10n.onboarding_ublockTitle,
+                  textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium,
                 ),
               ),

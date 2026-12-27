@@ -19,6 +19,7 @@
  */
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/design/display_features.dart';
 import 'package:weblibre/domain/feature_policy/feature_policy.dart';
 import 'package:weblibre/features/onboarding/domain/services/preset_bindings.dart';
 import 'package:weblibre/features/onboarding/presentation/utils/setup_preset_l10n.dart';
@@ -325,6 +326,7 @@ Future<void> _applyPreset(
 
   final confirmed = await showDialog<bool>(
     context: context,
+    anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
     builder: (context) => _ApplyPresetDialog(
       preset: preset,
       shown: shown,

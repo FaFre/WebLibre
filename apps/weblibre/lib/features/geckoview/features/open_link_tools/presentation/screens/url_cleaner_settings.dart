@@ -389,8 +389,8 @@ class _UrlCleanerAttributionTile extends StatelessWidget {
     );
 
     return ListTile(
-      title: RichText(
-        text: TextSpan(
+      title: Text.rich(
+        TextSpan(
           style: Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(color: textColor),
