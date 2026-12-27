@@ -21,6 +21,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sliver_tools/sliver_tools.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/cached_future.dart';
@@ -57,5 +58,35 @@ class ClipboardFillLink extends HookConsumerWidget {
         },
       ),
     );
+  }
+}
+
+/// [ClipboardFillLink] as part of a scrolling page: [pinned] to the edge the
+/// page starts from, over whatever scrolls there, or scrolling with the page.
+class SliverClipboardFillLink extends HookWidget {
+  final TextEditingController controller;
+  final bool pinned;
+
+  const SliverClipboardFillLink({
+    super.key,
+    required this.controller,
+    required this.pinned,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Keeps the link's state when [pinned] changes: a new one would read the
+    // clipboard again, which Android tells the user about.
+    final linkKey = useMemoized(GlobalKey.new);
+    final link = ClipboardFillLink(key: linkKey, controller: controller);
+
+    return pinned
+        ? SliverPinnedHeader(
+            child: Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: link,
+            ),
+          )
+        : SliverToBoxAdapter(child: link);
   }
 }

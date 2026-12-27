@@ -99,9 +99,12 @@ class ModuleSurfaceCallbacks {
 /// constructed, so it never subscribes to its providers and never queries the
 /// database. Building the widgets eagerly would make hidden modules cost the
 /// same as visible ones.
+///
+/// [firstModule] is the one the surface starts with.
 Map<SearchModuleType, Widget Function()> buildSurfaceModuleBuilders({
   required ModuleSurface surface,
   required ModuleSurfaceCallbacks callbacks,
+  SearchModuleType? firstModule,
 }) {
   return {
     if (callbacks.searchTextController != null &&
@@ -127,8 +130,10 @@ Map<SearchModuleType, Widget Function()> buildSurfaceModuleBuilders({
     SearchModuleType.containers: () =>
         ContainersSection(onContainerSelected: callbacks.onContainerSelected),
     SearchModuleType.quote: () => const QuoteSection(),
-    SearchModuleType.bookmarkFolder: () =>
-        BookmarkFolderSection(onUriSelected: callbacks.onBookmarkSelected),
+    SearchModuleType.bookmarkFolder: () => BookmarkFolderSection(
+      onUriSelected: callbacks.onBookmarkSelected,
+      isFirst: firstModule == SearchModuleType.bookmarkFolder,
+    ),
     if (callbacks.onActionItemSelected != null)
       SearchModuleType.actions: () => ActionSearch(
         // No query yet: the section lists every action it can offer.
@@ -179,19 +184,22 @@ class ModuleSurfaceSliverList extends ConsumerWidget {
       return SearchModuleReorderView(surface: surface);
     }
 
+    final shown = [
+      for (final entry in order)
+        if (entry.visible &&
+            isSearchModuleFeatureShown(entry.type, shownFeatures) &&
+            (moduleFilter?.call(entry.type) ?? true))
+          entry.type,
+    ];
     final builders = buildSurfaceModuleBuilders(
       surface: surface,
       callbacks: callbacks,
+      firstModule: shown.firstOrNull,
     );
 
     return SliverMainAxisGroup(
       slivers: [
-        for (final entry in order)
-          if (entry.visible &&
-              builders.containsKey(entry.type) &&
-              isSearchModuleFeatureShown(entry.type, shownFeatures) &&
-              (moduleFilter?.call(entry.type) ?? true))
-            builders[entry.type]!(),
+        for (final type in shown) ?builders[type]?.call(),
         CustomizeSectionsButton(surface: surface),
       ],
     );

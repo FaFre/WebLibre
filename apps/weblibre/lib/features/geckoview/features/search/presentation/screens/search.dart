@@ -52,6 +52,7 @@ import 'package:weblibre/features/geckoview/features/search/domain/providers/sea
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_module_order.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_source_policy.dart';
+import 'package:weblibre/features/geckoview/features/search/presentation/hooks/list_start.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/animated_tab_type_switcher.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/bottom_field_layout.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/clipboard_fill.dart';
@@ -934,24 +935,18 @@ class SearchScreen extends HookConsumerWidget {
       return () => scrollController.removeListener(listener);
     }, [scrollController]);
 
-    // Flipping the direction keeps the pixel offset, which then means a
-    // place measured from the other end. Start the new list at its beginning.
-    final previousReverseList = useRef(reverseList);
-    useEffect(() {
-      if (previousReverseList.value == reverseList) return null;
-      previousReverseList.value = reverseList;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (scrollController.hasClients) scrollController.jumpTo(0);
-      });
-      return null;
-    }, [reverseList]);
-
     // The screen is two surfaces in one: before anything is typed it is the
     // new-tab page, afterwards it is the search results page. They are mutually
     // exclusive, so a single scope covers both.
     final activeSurface = showNoInputSections
         ? ModuleSurface.newTab
         : ModuleSurface.search;
+
+    // With the field at the bottom, the new-tab page, the suggestions and the
+    // web results take turns in one scroll view, and an offset in one is no
+    // place in the next: the direction may flip, and the new-tab page may have
+    // landed far from the field.
+    useListStart(scrollController, reverseList ? activeSurface : null);
 
     final reorderActive = ref.watch(searchReorderModeProvider(activeSurface));
     final shortcutsReorderActive = ref.watch(
@@ -1259,10 +1254,6 @@ class SearchScreen extends HookConsumerWidget {
       showSuggestions: true,
     );
 
-    final clipboardFillLink = ClipboardFillLink(
-      controller: searchTextController,
-    );
-
     final scrollView = CustomScrollView(
       controller: scrollController,
       reverse: reverseList,
@@ -1290,9 +1281,13 @@ class SearchScreen extends HookConsumerWidget {
             ),
           ),
         // In a reversed list the first sliver sits right above the field, so
-        // the prompt stays beside it there too. It scrolls rather than joining
-        // the bottom bar: a short window would not fit it next to the field.
-        SliverToBoxAdapter(child: clipboardFillLink),
+        // the prompt stays beside it there too. It is pinned there because the
+        // page may open away from the field, and part of the list rather than
+        // of the bottom bar because a short window would not fit it.
+        SliverClipboardFillLink(
+          controller: searchTextController,
+          pinned: reverseList,
+        ),
         // Next to the clipboard prompt, so a reversed list keeps it close to
         // the field as well.
         if (isWebSearchBang(activeBang))
