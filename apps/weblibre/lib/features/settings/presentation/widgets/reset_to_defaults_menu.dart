@@ -19,6 +19,7 @@
  */
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 /// The overflow menu of an arrangement editor (toolbar buttons, the browser
 /// menu): "Reset to Defaults" behind ⋮, where an app bar keeps it, rather
@@ -40,7 +41,7 @@ class ResetToDefaultsMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       menuChildren: [
         if (onOpenFullScreen case final open?)
           MenuItemButton(

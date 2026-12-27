@@ -62,6 +62,7 @@ import 'package:weblibre/features/geckoview/features/tabs/utils/background_tab_o
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 /// Context menu for a container, mirroring [TabMenu] for tabs.
@@ -222,7 +223,7 @@ class ContainerMenu extends HookConsumerWidget {
         clearDataContextId != null ||
         enableEdit && container != null;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       consumeOutsideTap: true,
       builder: builder,

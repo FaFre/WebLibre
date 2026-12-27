@@ -162,7 +162,7 @@ class _SourceKindChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () => controller.isOpen ? controller.close() : controller.open(),

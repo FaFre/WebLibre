@@ -24,6 +24,7 @@ import 'package:weblibre/core/design/app_colors.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 class TabCreationMenu extends HookConsumerWidget {
   final Widget child;
@@ -49,7 +50,7 @@ class TabCreationMenu extends HookConsumerWidget {
       ),
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       builder: (context, controller, child) {
         return child!;

@@ -27,7 +27,7 @@ import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/domain/entities/bookmark_item.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 
@@ -63,8 +63,6 @@ class BookmarkEntryTile extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final controller = useMenuController();
-    final menuCallbacks = useBackClosesMenu(controller);
 
     if (selectionMode) {
       return ListTile(
@@ -98,10 +96,7 @@ class BookmarkEntryTile extends HookConsumerWidget {
       // as in folder rows (4 + the button's own 12).
       contentPadding: const EdgeInsetsDirectional.only(end: 4),
       leading: UrlIcon([bookmark.url], iconSize: 34.0, allowSiteLookup: true),
-      trailing: MenuAnchor(
-        controller: controller,
-        onOpen: menuCallbacks.onOpen,
-        onClose: menuCallbacks.onClose,
+      trailing: AppMenuAnchor(
         builder: (context, controller, child) => IconButton(
           tooltip: l10n.bookmarks_tooltipEntryActions,
           onPressed: !enabled

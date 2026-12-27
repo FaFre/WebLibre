@@ -22,6 +22,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/back_ends_mode.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_grid_view.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_list_view.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/tab_view/tab_tray_gestures.dart';
@@ -41,6 +42,7 @@ class TabViewScreen extends HookConsumerWidget {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final tabsViewMode = ref.watch(effectiveTabsViewModeProvider);
     final tabsReorderable = ref.watch(tabsReorderableControllerProvider);
+    final searching = ref.watch(tabViewSearchModeControllerProvider);
 
     final isSyncedScope = ref.watch(
       effectiveTabsTrayScopeProvider.select(
@@ -70,77 +72,86 @@ class TabViewScreen extends HookConsumerWidget {
     // navigation bar over this, where it is behind it.
     return BrowserSystemBarsRegion(
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: Dialog.fullscreen(
-        child: Scaffold(
-          body: SafeArea(
-            // The header and the action bar run behind the system bars, as in
-            // the tray's sheet.
-            top: false,
-            bottom: false,
-            child: TabTrayGestures(
-              child: switch (effectiveTabsViewMode) {
-                TabsViewMode.list => ViewTabListWidget(
-                  key: ValueKey(tabsReorderable),
-                  scrollController: scrollController,
-                  tabsReorderable: tabsReorderable,
-                  showNewTabFab: false,
-                  onClose: () {
-                    const BrowserRoute().go(context);
-                  },
-                ),
-                TabsViewMode.grid => ViewTabGridWidget(
-                  key: ValueKey(tabsReorderable),
-                  scrollController: scrollController,
-                  tabsReorderable: tabsReorderable,
-                  showNewTabFab: false,
-                  onClose: () {
-                    const BrowserRoute().go(context);
-                  },
-                ),
-                TabsViewMode.tree => ViewTabTreesWidget(
-                  scrollController: scrollController,
-                  showNewTabFab: false,
-                  onClose: () {
-                    const BrowserRoute().go(context);
-                  },
-                ),
-              },
+      // Back closes the search before the tray, as in the tray's sheet.
+      child: PopScope(
+        canPop: !searching,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) endTabTraySearch(ref.read);
+        },
+        child: Dialog.fullscreen(
+          child: Scaffold(
+            body: SafeArea(
+              // The header and the action bar run behind the system bars, as in
+              // the tray's sheet.
+              top: false,
+              bottom: false,
+              child: TabTrayGestures(
+                child: switch (effectiveTabsViewMode) {
+                  TabsViewMode.list => ViewTabListWidget(
+                    key: ValueKey(tabsReorderable),
+                    scrollController: scrollController,
+                    tabsReorderable: tabsReorderable,
+                    showNewTabFab: false,
+                    onClose: () {
+                      const BrowserRoute().go(context);
+                    },
+                  ),
+                  TabsViewMode.grid => ViewTabGridWidget(
+                    key: ValueKey(tabsReorderable),
+                    scrollController: scrollController,
+                    tabsReorderable: tabsReorderable,
+                    showNewTabFab: false,
+                    onClose: () {
+                      const BrowserRoute().go(context);
+                    },
+                  ),
+                  TabsViewMode.tree => ViewTabTreesWidget(
+                    scrollController: scrollController,
+                    showNewTabFab: false,
+                    onClose: () {
+                      const BrowserRoute().go(context);
+                    },
+                  ),
+                },
+              ),
             ),
-          ),
-          floatingActionButton: isSyncedScope
-              ? null
-              : AnimatedSlide(
-                  duration: disableAnimations
-                      ? Duration.zero
-                      : const Duration(milliseconds: 200),
-                  offset: isFabVisible.value ? Offset.zero : const Offset(0, 2),
-                  curve: Curves.easeInOut,
-                  child: AnimatedOpacity(
+            floatingActionButton: isSyncedScope
+                ? null
+                : AnimatedSlide(
                     duration: disableAnimations
                         ? Duration.zero
                         : const Duration(milliseconds: 200),
-                    opacity: isFabVisible.value ? 1.0 : 0.0,
-                    // Above the tray's own action bar when that sits at the
-                    // bottom, which the Scaffold does not know about.
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: actionsAtBottom ? TabViewActionBar.height : 0,
-                      ),
-                      child: FloatingActionButton(
-                        onPressed: () async {
-                          await SearchRoute(
-                            tabType: trayNewTabType(ref),
-                          ).push(context);
+                    offset: isFabVisible.value
+                        ? Offset.zero
+                        : const Offset(0, 2),
+                    curve: Curves.easeInOut,
+                    child: AnimatedOpacity(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      opacity: isFabVisible.value ? 1.0 : 0.0,
+                      // Above the tray's own action bar when that sits at the
+                      // bottom, which the Scaffold does not know about.
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          bottom: actionsAtBottom ? TabViewActionBar.height : 0,
+                        ),
+                        child: FloatingActionButton(
+                          onPressed: () async {
+                            await SearchRoute(
+                              tabType: trayNewTabType(ref),
+                            ).push(context);
 
-                          if (context.mounted) {
-                            const BrowserRoute().go(context);
-                          }
-                        },
-                        child: const Icon(Icons.add),
+                            if (context.mounted) {
+                              const BrowserRoute().go(context);
+                            }
+                          },
+                          child: const Icon(Icons.add),
+                        ),
                       ),
                     ),
                   ),
-                ),
+          ),
         ),
       ),
     );

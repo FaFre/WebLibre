@@ -29,6 +29,7 @@ import 'package:weblibre/features/account/domain/services/sync_document_service.
 import 'package:weblibre/features/account/presentation/widgets/sync_document_dialogs.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_content_card.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
 class SyncDocumentListSection extends HookWidget {
@@ -337,7 +338,7 @@ class _DocumentTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: MenuAnchor(
+      trailing: AppMenuAnchor(
         builder: (context, controller, _) => IconButton(
           icon: const Icon(Icons.more_vert),
           onPressed: busy

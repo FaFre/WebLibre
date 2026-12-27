@@ -23,6 +23,7 @@ import 'package:weblibre/features/geckoview/features/browser/features/menu/domai
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/utils/menu_layout_l10n.dart';
 import 'package:weblibre/features/geckoview/features/browser/features/menu/presentation/widgets/menu_layout_slivers.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 /// Replaces the menu's scrolling content while the user is arranging it.
 ///
@@ -160,7 +161,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               if (onReset case final onReset?)
-                MenuAnchor(
+                AppMenuAnchor(
                   menuChildren: [
                     MenuItemButton(
                       leadingIcon: const Icon(Icons.restore),

@@ -28,6 +28,7 @@ import 'package:weblibre/features/geckoview/features/history/domain/repositories
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
@@ -233,7 +234,7 @@ class RecentlyClosedTabTile extends HookConsumerWidget {
             ),
         ],
       ),
-      trailing: MenuAnchor(
+      trailing: AppMenuAnchor(
         controller: menuController,
         menuChildren: [
           MenuItemButton(

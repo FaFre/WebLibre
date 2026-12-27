@@ -38,6 +38,7 @@ import 'package:weblibre/features/geckoview/features/top_sites/domain/providers.
 import 'package:weblibre/features/geckoview/features/top_sites/domain/repositories/top_site_repository.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/keyed_state.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
@@ -126,7 +127,8 @@ class TopSitesSection extends HookConsumerWidget {
       ).select((value) => value.value ?? const []),
     );
 
-    final reorderMode = useState(false);
+    final surface = ModuleSurfaceScope.surfaceOf(context);
+    final reorderMode = ref.watch(topSitesReorderModeProvider(surface));
     final reorderBusy = useState(false);
 
     final persistedItems = topSites.where((s) => s.isPersisted).toList();
@@ -140,7 +142,7 @@ class TopSitesSection extends HookConsumerWidget {
     //
     // The other surfaces sit above a search field where the grid is one module
     // among many, and keep the short fixed preview.
-    final isHome = ModuleSurfaceScope.surfaceOf(context) == ModuleSurface.home;
+    final isHome = surface == ModuleSurface.home;
     final previewLimit = isHome
         ? persistedItems.length.clamp(0, searchEmptyTopSitesLimit)
         : _topSitesPreviewLimit;
@@ -154,16 +156,17 @@ class TopSitesSection extends HookConsumerWidget {
           ? IconButton.filledTonal(
               icon: const Icon(Icons.swap_vert),
               visualDensity: VisualDensity.compact,
-              isSelected: reorderMode.value,
+              isSelected: reorderMode,
               iconSize: 18,
               padding: EdgeInsets.zero,
-              tooltip: reorderMode.value
+              tooltip: reorderMode
                   ? l10n.search_disableReorderingMode
                   : l10n.search_enableReorderingMode,
               onPressed: () {
-                final wasEnabled = reorderMode.value;
-                reorderMode.value = !wasEnabled;
-                if (!wasEnabled && context.mounted) {
+                ref
+                    .read(topSitesReorderModeProvider(surface).notifier)
+                    .toggle();
+                if (!reorderMode) {
                   ui_helper.showInfoMessage(
                     context,
                     l10n.search_dragDropShortcutsHint,
@@ -181,7 +184,7 @@ class TopSitesSection extends HookConsumerWidget {
 
             return [
               if (!isCollapsed)
-                if (reorderMode.value)
+                if (reorderMode)
                   _ReorderableTopSitesGrid(
                     persistedItems: persistedItems,
                     historyItems: showSuggestions
@@ -592,7 +595,7 @@ class _TopSiteGridTileState extends State<_TopSiteGridTile> {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: _menuController,
       menuChildren: [
         if (widget.onPin != null)

@@ -64,7 +64,7 @@ class ModuleSurfaceSettingsScreen extends HookConsumerWidget {
     return SettingsCustomScrollScaffold(
       title: title,
       actions: [
-        MenuAnchor(
+        AppMenuAnchor(
           menuChildren: [
             MenuItemButton(
               onPressed: notifier.resetToDefaults,
@@ -140,7 +140,7 @@ class _HomeSearchBarRow extends ConsumerWidget {
     final stored = settings.homeSearchBarPlacement;
     final resolved = ref.watch(displayedHomeSearchBarPlacementProvider);
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       menuChildren: [
         for (final placement in HomeSearchBarPlacement.values)
           MenuChoiceItem(
@@ -185,7 +185,7 @@ class _SearchFieldRow extends ConsumerWidget {
     );
     final resolved = ref.watch(displayedSearchFieldPlacementProvider);
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       menuChildren: [
         for (final placement in SearchFieldPlacement.values)
           MenuChoiceItem(

@@ -31,6 +31,7 @@ import 'package:weblibre/features/geckoview/features/search/presentation/dialogs
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/reorderable_hold_drag.dart';
 
 /// Whether resetting [bang]'s usage frequency is offered.
@@ -80,7 +81,7 @@ class BangChipMenu extends HookConsumerWidget {
 
     final isUserBang = bang.group == BangGroup.user;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       menuChildren: [
         MenuItemButton(

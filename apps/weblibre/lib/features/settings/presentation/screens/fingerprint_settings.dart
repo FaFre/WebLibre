@@ -31,6 +31,7 @@ import 'package:weblibre/features/user/domain/providers.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/user/domain/services/fingerprinting.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 
@@ -113,7 +114,7 @@ class FingerprintSettingsScreen extends HookConsumerWidget {
         searchHintText: l10n.settings_fingerprintSearchHint,
         actions: [
           HiddenFeatureGate(
-            child: MenuAnchor(
+            child: AppMenuAnchor(
               builder: (context, controller, child) {
                 return IconButton(
                   onPressed: () {

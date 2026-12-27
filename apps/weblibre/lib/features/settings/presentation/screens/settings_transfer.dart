@@ -39,6 +39,7 @@ import 'package:weblibre/features/settings/presentation/utils/settings_export_do
 import 'package:weblibre/features/settings/presentation/utils/settings_transfer_service_l10n.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/utils/saf_tree_uri.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
@@ -338,7 +339,7 @@ class SettingsTransferScreen extends HookConsumerWidget {
     return SettingsCustomScrollScaffold(
       title: l10n.settings_settingsTransferTileTitle,
       actions: [
-        MenuAnchor(
+        AppMenuAnchor(
           menuChildren: [
             MenuItemButton(
               onPressed: busy.value ? null : chooseExportFolder,

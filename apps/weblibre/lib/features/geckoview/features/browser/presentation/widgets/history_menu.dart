@@ -24,6 +24,7 @@ import 'package:weblibre/features/geckoview/domain/entities/states/history.dart'
 import 'package:weblibre/features/geckoview/domain/providers/tab_detail_state.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/history_menu_item.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 enum HistoryMenuDirection { back, forward }
 
@@ -50,7 +51,7 @@ class HistoryMenu extends HookConsumerWidget {
       historyState,
     ]);
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       consumeOutsideTap: true,
       menuChildren: menuItems,

@@ -34,6 +34,7 @@ import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/con
 import 'package:weblibre/features/geckoview/features/tabs/utils/background_tab_open.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 class OpenInNewTab extends HookConsumerWidget {
   final HitResult hitResult;
@@ -108,7 +109,7 @@ class OpenInNewTab extends HookConsumerWidget {
       title: Text(l10n.contextmenu_openInNewTab),
       trailing: alternativeTypes.isEmpty
           ? null
-          : MenuAnchor(
+          : AppMenuAnchor(
               menuChildren: [
                 for (final type in alternativeTypes)
                   MenuItemButton(

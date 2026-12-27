@@ -292,3 +292,15 @@ class SearchReorderMode extends _$SearchReorderMode {
   @override
   bool build(ModuleSurface surface) => false;
 }
+
+/// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+/// for the same reason as [SearchReorderMode], and a provider for the same
+/// use: Back ends it before it leaves the page.
+@Riverpod()
+class TopSitesReorderMode extends _$TopSitesReorderMode {
+  void toggle() => state = !state;
+  void deactivate() => state = false;
+
+  @override
+  bool build(ModuleSurface surface) => false;
+}

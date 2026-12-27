@@ -130,7 +130,7 @@ class ErrorLogsScreen extends HookConsumerWidget {
       searchController: search.controller,
       searchHintText: l10n.settings_errorLogsSearchHint,
       actions: [
-        MenuAnchor(
+        AppMenuAnchor(
           builder: (context, controller, childAnchor) {
             return TextButton.icon(
               onPressed: controller.open,

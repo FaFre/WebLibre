@@ -31,6 +31,7 @@ import 'package:weblibre/features/settings/presentation/screens/web_engine_harde
 import 'package:weblibre/features/settings/presentation/widgets/hardening_group_icon.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 import 'package:weblibre/presentation/widgets/hidden_feature_gate.dart';
 
@@ -65,7 +66,7 @@ class WebEngineHardeningScreen extends HookConsumerWidget {
         searchHintText: l10n.settings_webEngineHardeningSearchHint,
         actions: [
           HiddenFeatureGate(
-            child: MenuAnchor(
+            child: AppMenuAnchor(
               menuChildren: [
                 MenuItemButton(
                   leadingIcon: const Icon(Icons.restore),

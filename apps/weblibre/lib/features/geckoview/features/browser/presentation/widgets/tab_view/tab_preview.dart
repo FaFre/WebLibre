@@ -43,6 +43,7 @@ import 'package:weblibre/features/user/domain/repositories/general_settings.dart
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/safe_raw_image.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
@@ -236,7 +237,7 @@ class GridTabPreview extends HookConsumerWidget {
                       Positioned(
                         top: 0.0,
                         right: 0.0,
-                        child: MenuAnchor(
+                        child: AppMenuAnchor(
                           controller: extendedDeleteMenuController,
                           builder: (context, controller, child) {
                             return child!;
@@ -634,7 +635,7 @@ class ListTabPreview extends HookConsumerWidget {
                   ),
                   ?groupToggle,
                   if (hasCloseButton)
-                    MenuAnchor(
+                    AppMenuAnchor(
                       controller: extendedDeleteMenuController,
                       builder: (context, controller, child) {
                         return child!;

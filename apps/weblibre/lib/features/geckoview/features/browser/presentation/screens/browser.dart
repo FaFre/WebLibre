@@ -60,6 +60,7 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/hooks/
 import 'package:weblibre/features/geckoview/features/browser/presentation/hooks/use_container_freeze_notices.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/layout/browser_chrome_layout.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/providers/browser_viewport_toolbar_insets.dart';
+import 'package:weblibre/features/geckoview/features/browser/presentation/utils/back_ends_mode.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/browser_reveal_actions.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/close_tab_helper.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/utils/container_freeze_actions.dart';
@@ -83,7 +84,6 @@ import 'package:weblibre/features/geckoview/features/find_in_page/presentation/c
 import 'package:weblibre/features/geckoview/features/find_in_page/presentation/widgets/find_in_page.dart';
 import 'package:weblibre/features/geckoview/features/readerview/presentation/controllers/readerable.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_autofocus.dart';
-import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/providers/split_view.dart';
 import 'package:weblibre/features/geckoview/features/split_view/presentation/widgets/split_view_controls_sheet.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
@@ -108,6 +108,7 @@ import 'package:weblibre/features/user/domain/repositories/general_settings.dart
 import 'package:weblibre/presentation/hooks/keyed_state.dart';
 import 'package:weblibre/presentation/widgets/browser_sheet_surface.dart';
 import 'package:weblibre/presentation/widgets/pointer_scrollable_sheet.dart';
+import 'package:weblibre/presentation/widgets/steady_back_button_listener.dart';
 import 'package:weblibre/utils/move_to_background.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
@@ -2240,7 +2241,7 @@ class _Browser extends HookConsumerWidget {
             // instead of force-unwrapping a null builder.
             return overlayBuilder?.call(context) ?? const SizedBox.shrink();
           },
-          child: BackButtonListener(
+          child: SteadyBackButtonListener(
             onBackButtonPressed: () async {
               final tabState = ref.read(selectedTabStateProvider);
               final onBackBehavior = ref
@@ -2267,9 +2268,11 @@ class _Browser extends HookConsumerWidget {
               }
 
               if (ref.read(bottomSheetControllerProvider) != null) {
-                ref
-                    .read(bottomSheetControllerProvider.notifier)
-                    .requestDismiss();
+                if (!endTabTraySearch(ref.read)) {
+                  ref
+                      .read(bottomSheetControllerProvider.notifier)
+                      .requestDismiss();
+                }
                 return true;
               }
 
@@ -2278,25 +2281,12 @@ class _Browser extends HookConsumerWidget {
                 return true;
               }
 
-              // Arranging the home page's sections is a mode on top of the
-              // home page, not a route, so back has to leave it here — the
-              // browser's own back would otherwise navigate the tab (or
-              // close it) out from under a user who was only reordering.
-              // The search screen's surfaces answer back themselves; this
-              // listener never runs while that screen is on top.
-              if (ref.read(searchReorderModeProvider(ModuleSurface.home))) {
-                ref
-                    .read(
-                      searchReorderModeProvider(ModuleSurface.home).notifier,
-                    )
-                    .deactivate();
-                return true;
-              }
-
               if (tabState?.isFullScreen == true) {
                 await ref.read(selectedTabSessionProvider).exitFullscreen();
                 return true;
               }
+
+              if (endBrowserPageMode(ref.read)) return true;
 
               //Make sure app bar is visible
               final tabId = ref.read(selectedTabProvider);

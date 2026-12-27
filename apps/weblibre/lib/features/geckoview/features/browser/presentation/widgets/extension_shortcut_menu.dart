@@ -28,6 +28,7 @@ import 'package:weblibre/features/geckoview/domain/providers.dart';
 import 'package:weblibre/features/geckoview/domain/providers/web_extensions_state.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/widgets/extension_badge_icon.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 class ExtensionShortcutMenu extends HookConsumerWidget {
   final Widget child;
@@ -57,7 +58,7 @@ class ExtensionShortcutMenu extends HookConsumerWidget {
         )
         .toList();
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       builder: (context, controller, child) {
         return child!;

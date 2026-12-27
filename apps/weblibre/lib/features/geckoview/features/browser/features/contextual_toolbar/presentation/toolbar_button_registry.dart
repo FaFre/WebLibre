@@ -70,6 +70,7 @@ import 'package:weblibre/features/user/domain/repositories/engine_settings.dart'
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/qr_scanner_button.dart';
 import 'package:weblibre/presentation/widgets/speech_to_text_button.dart';
 import 'package:weblibre/utils/move_to_background.dart';
@@ -762,7 +763,7 @@ class _ReloadToolbarButton extends HookConsumerWidget {
     final menuController = useMemoized(MenuController.new);
     final isLoading = scope.tabState?.isLoading ?? false;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: menuController,
       builder: (context, controller, child) => child!,
       menuChildren: [
@@ -831,7 +832,7 @@ class _CloseTabToolbarButton extends HookConsumerWidget {
       isTabLockedProvider(scope.isPreview ? null : scope.selectedTabId),
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: menuController,
       builder: (context, controller, child) => child!,
       menuChildren: [
@@ -920,7 +921,7 @@ class _BookmarkToolbarButton extends HookConsumerWidget {
     final canToggleBookmark =
         pageUrl != null && bookmarked != null && scope.tabState != null;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: menuController,
       builder: (context, controller, child) => child!,
       menuChildren: [

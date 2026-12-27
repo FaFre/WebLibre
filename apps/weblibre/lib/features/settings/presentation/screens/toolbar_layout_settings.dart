@@ -971,7 +971,7 @@ class _MenuChip<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       menuChildren: [
         for (final value in values)
           _menuItem(theme, value, disabledReason?.call(value)),

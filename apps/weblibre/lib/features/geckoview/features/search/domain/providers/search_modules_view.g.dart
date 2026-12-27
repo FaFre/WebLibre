@@ -261,3 +261,123 @@ abstract class _$SearchReorderMode extends $Notifier<bool> {
     return element.handleCreate(ref, () => build(_$args));
   }
 }
+
+/// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+/// for the same reason as [SearchReorderMode], and a provider for the same
+/// use: Back ends it before it leaves the page.
+
+@ProviderFor(TopSitesReorderMode)
+final topSitesReorderModeProvider = TopSitesReorderModeFamily._();
+
+/// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+/// for the same reason as [SearchReorderMode], and a provider for the same
+/// use: Back ends it before it leaves the page.
+final class TopSitesReorderModeProvider
+    extends $NotifierProvider<TopSitesReorderMode, bool> {
+  /// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+  /// for the same reason as [SearchReorderMode], and a provider for the same
+  /// use: Back ends it before it leaves the page.
+  TopSitesReorderModeProvider._({
+    required TopSitesReorderModeFamily super.from,
+    required ModuleSurface super.argument,
+  }) : super(
+         retry: null,
+         name: r'topSitesReorderModeProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$topSitesReorderModeHash();
+
+  @override
+  String toString() {
+    return r'topSitesReorderModeProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  TopSitesReorderMode create() => TopSitesReorderMode();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TopSitesReorderModeProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$topSitesReorderModeHash() =>
+    r'beeff1c2901ded022e3fd679044c701888e57f8a';
+
+/// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+/// for the same reason as [SearchReorderMode], and a provider for the same
+/// use: Back ends it before it leaves the page.
+
+final class TopSitesReorderModeFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          TopSitesReorderMode,
+          bool,
+          bool,
+          bool,
+          ModuleSurface
+        > {
+  TopSitesReorderModeFamily._()
+    : super(
+        retry: null,
+        name: r'topSitesReorderModeProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+  /// for the same reason as [SearchReorderMode], and a provider for the same
+  /// use: Back ends it before it leaves the page.
+
+  TopSitesReorderModeProvider call(ModuleSurface surface) =>
+      TopSitesReorderModeProvider._(argument: surface, from: this);
+
+  @override
+  String toString() => r'topSitesReorderModeProvider';
+}
+
+/// Whether the shortcuts of [surface] are being reordered. Keyed by surface
+/// for the same reason as [SearchReorderMode], and a provider for the same
+/// use: Back ends it before it leaves the page.
+
+abstract class _$TopSitesReorderMode extends $Notifier<bool> {
+  late final _$args = ref.$arg as ModuleSurface;
+  ModuleSurface get surface => _$args;
+
+  bool build(ModuleSurface surface);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}

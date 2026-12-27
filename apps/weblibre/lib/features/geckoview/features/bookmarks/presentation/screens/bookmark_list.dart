@@ -44,7 +44,6 @@ import 'package:weblibre/features/geckoview/features/bookmarks/presentation/widg
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/widgets/bookmark_folder_tile.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/utils/bookmark_import_isolate.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/presentation/hooks/menu_controller.dart';
 import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/failure_widget.dart';
 
@@ -216,27 +215,21 @@ class BookmarkListScreen extends HookConsumerWidget {
 
     final selectionMode = selected != null;
 
-    final menu = useMenuController();
-    final menuCallbacks = useBackClosesMenu(menu);
-    // The selection's menu closes here rather than through
-    // [useBackClosesMenu]: this scope is told about the same Back, and would
-    // end selecting with it.
-    final selectionMenu = useMenuController();
-
     return PopScope(
-      canPop: !selectionMode,
+      // Back ends selecting, then the search, and only then leaves the folder.
+      canPop: !selectionMode && !textFilterEnabled.value,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || !selectionMode) return;
-        if (selectionMenu.isOpen) {
-          selectionMenu.close();
-        } else {
+        if (didPop) return;
+        if (selectionMode) {
           selection.value = null;
+        } else {
+          textFilterController.clear();
+          textFilterEnabled.value = false;
         }
       },
       child: Scaffold(
         appBar: selectionMode
             ? _SelectionAppBar(
-                menu: selectionMenu,
                 selected: selected,
                 onSelectionChanged: (next) => selection.value = next,
                 rows: rows,
@@ -259,8 +252,6 @@ class BookmarkListScreen extends HookConsumerWidget {
                 textFilterEnabled: textFilterEnabled,
                 textFilterController: textFilterController,
                 textFilterFocus: textFilterFocus,
-                menu: menu,
-                menuCallbacks: menuCallbacks,
               ),
         floatingActionButton: selectionMode || isSearching
             ? null
@@ -507,8 +498,6 @@ class BookmarkListScreen extends HookConsumerWidget {
     required ValueNotifier<bool> textFilterEnabled,
     required TextEditingController textFilterController,
     required FocusNode textFilterFocus,
-    required MenuController menu,
-    required MenuOpenCallbacks menuCallbacks,
   }) {
     final l10n = AppLocalizations.of(context);
     final uiStateNotifier = ref.read(bookmarkListUiStateProvider.notifier);
@@ -578,10 +567,7 @@ class BookmarkListScreen extends HookConsumerWidget {
           },
           icon: Icon(textFilterEnabled.value ? Icons.clear : Icons.search),
         ),
-        MenuAnchor(
-          controller: menu,
-          onOpen: menuCallbacks.onOpen,
-          onClose: menuCallbacks.onClose,
+        AppMenuAnchor(
           menuChildren: [
             SubmenuButton(
               leadingIcon: const Icon(MdiIcons.eye),
@@ -851,8 +837,6 @@ class _LiftedRow extends StatelessWidget {
 
 /// The app bar while selecting: the count, the bulk actions, and Select all.
 class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  /// The ⋮ menu's controller: the screen closes it on Back.
-  final MenuController menu;
   final Set<String> selected;
 
   /// Replaces the selection; null ends selecting.
@@ -860,7 +844,6 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final List<BookmarkRow> rows;
 
   const _SelectionAppBar({
-    required this.menu,
     required this.selected,
     required this.onSelectionChanged,
     required this.rows,
@@ -955,8 +938,7 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 }
               : null,
         ),
-        MenuAnchor(
-          controller: menu,
+        AppMenuAnchor(
           menuChildren: [
             MenuItemButton(
               leadingIcon: const Icon(Icons.edit),
@@ -1038,7 +1020,7 @@ List<BookmarkItem> _normalizedItems(
 
 /// Adds a bookmark or a folder to the folder shown. The top level takes no
 /// items of its own, so there it adds to Mobile and says so.
-class _AddBookmarkButton extends HookWidget {
+class _AddBookmarkButton extends StatelessWidget {
   final String entryGuid;
 
   const _AddBookmarkButton({required this.entryGuid});
@@ -1048,13 +1030,8 @@ class _AddBookmarkButton extends HookWidget {
     final l10n = AppLocalizations.of(context);
     final isRoot = entryGuid == BookmarkRoot.root.id;
     final targetGuid = isRoot ? BookmarkRoot.mobile.id : entryGuid;
-    final menu = useMenuController();
-    final menuCallbacks = useBackClosesMenu(menu);
 
-    return MenuAnchor(
-      controller: menu,
-      onOpen: menuCallbacks.onOpen,
-      onClose: menuCallbacks.onClose,
+    return AppMenuAnchor(
       menuChildren: [
         if (isRoot)
           Padding(

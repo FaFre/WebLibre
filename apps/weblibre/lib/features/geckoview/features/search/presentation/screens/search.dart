@@ -954,6 +954,9 @@ class SearchScreen extends HookConsumerWidget {
         : ModuleSurface.search;
 
     final reorderActive = ref.watch(searchReorderModeProvider(activeSurface));
+    final shortcutsReorderActive = ref.watch(
+      topSitesReorderModeProvider(activeSurface),
+    );
 
     /// Shows an open tab picked here: beside the source in picker mode,
     /// otherwise on its own.
@@ -1373,13 +1376,16 @@ class SearchScreen extends HookConsumerWidget {
           child: scrollView,
         );
 
-    // Arranging this surface's sections is a mode on top of the screen, not a
-    // route, so back leaves the arrangement before it leaves the screen — the
-    // same ladder the "Done" button offers.
+    // Arranging this surface's sections or shortcuts is a mode on top of the
+    // screen, not a route, so back leaves the arrangement before it leaves the
+    // screen — the same ladder the "Done" button offers.
     return PopScope(
-      canPop: !reorderActive,
+      canPop: !reorderActive && !shortcutsReorderActive,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        ref
+            .read(topSitesReorderModeProvider(activeSurface).notifier)
+            .deactivate();
         ref
             .read(searchReorderModeProvider(activeSurface).notifier)
             .deactivate();

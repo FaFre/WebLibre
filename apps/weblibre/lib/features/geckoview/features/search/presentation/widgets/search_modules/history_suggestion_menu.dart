@@ -26,6 +26,7 @@ import 'package:weblibre/features/geckoview/features/search/domain/providers/hid
 import 'package:weblibre/features/geckoview/features/top_sites/domain/entities/top_site_host.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
 /// Wraps a history suggestion row: a long press (or the screen reader's
@@ -50,7 +51,7 @@ class HistorySuggestionMenu extends HookConsumerWidget {
 
     Future<void> delete() => deleteHistorySuggestion(context, ref, url);
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       menuChildren: [
         MenuItemButton(

@@ -700,7 +700,7 @@ class _TabViewActionRow extends HookConsumerWidget {
                   .tabTypeFilter(TabTypeFilter.all)
                   .hasActiveFilter;
 
-              return MenuAnchor(
+              return AppMenuAnchor(
                 controller: filterMenuController,
                 consumeOutsideTap: true,
                 menuChildren: [
@@ -874,7 +874,7 @@ class _TabViewActionRow extends HookConsumerWidget {
             },
           ),
         const Spacer(),
-        MenuAnchor(
+        AppMenuAnchor(
           controller: viewModeMenuController,
           menuChildren: offeredTabsViewModes(treeShown: treeViewModeShown)
               .map(

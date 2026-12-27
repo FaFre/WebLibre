@@ -187,7 +187,7 @@ class LanguageSelector extends ConsumerWidget {
         if (l.code != defaultOption?.code) l,
     ]..sort((a, b) => a.name.compareTo(b.name));
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => _FilterPill(
         icon: Icons.translate_rounded,
         label: label,
@@ -265,7 +265,7 @@ class CountrySelector extends ConsumerWidget {
         if (c.code != defaultOption?.code) c,
     ]..sort((a, b) => a.name.compareTo(b.name));
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => _FilterPill(
         icon: Icons.public_rounded,
         label: label,
@@ -340,7 +340,7 @@ class SafeSearchSelector extends ConsumerWidget {
 
     final isHighlighted = selected != null;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => _FilterPill(
         icon: Icons.shield_moon_outlined,
         label: _label(l10n, selected),
@@ -424,7 +424,7 @@ class FreshnessSelector extends ConsumerWidget {
 
     final isHighlighted = selected != null;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => _FilterPill(
         icon: Icons.schedule_rounded,
         label: _label(l10n, selected),

@@ -33,6 +33,7 @@ import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart'
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 /// The fixed row pinned below the menu's scrolling content: back,
 /// forward, close and reload for the tab in front.
@@ -130,7 +131,7 @@ class MenuNavigationRow extends HookConsumerWidget {
                   },
           ),
         ),
-        MenuAnchor(
+        AppMenuAnchor(
           controller: closeMenuController,
           builder: (context, controller, child) => child!,
           menuChildren: [
@@ -204,7 +205,7 @@ class MenuNavigationRow extends HookConsumerWidget {
             },
           ),
         ),
-        MenuAnchor(
+        AppMenuAnchor(
           controller: reloadMenuController,
           builder: (context, controller, child) => child!,
           menuChildren: [

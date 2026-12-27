@@ -72,6 +72,17 @@ class FindInPageWidget extends HookConsumerWidget {
     // Create debouncer with automatic disposal
     final debouncer = useDebouncer(const Duration(milliseconds: 300));
 
+    // The text outlives the bar, which Back closes as well as its button. Drop
+    // it, and a search still waiting, which would open the bar again.
+    ref.listen(findInPageControllerProvider(tabId).select((s) => s.visible), (
+      _,
+      visible,
+    ) {
+      if (visible) return;
+      debouncer.dispose();
+      textController.clear();
+    });
+
     // Search function that handles debouncing
     Future<void> onSearchTextChanged(String value) async {
       if (value.isEmpty) {

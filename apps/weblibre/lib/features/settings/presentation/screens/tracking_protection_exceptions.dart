@@ -27,6 +27,7 @@ import 'package:weblibre/features/geckoview/features/browser/domain/repositories
 import 'package:weblibre/features/settings/presentation/dialogs/delete_all_exceptions_dialog.dart';
 import 'package:weblibre/features/settings/presentation/widgets/settings_detail.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 import 'package:weblibre/utils/ui_helper.dart';
@@ -51,7 +52,7 @@ class TrackingProtectionExceptionsScreen extends HookConsumerWidget {
       actions: [
         exceptionsAsync.maybeWhen(
           data: (exceptions) => exceptions.isNotEmpty
-              ? MenuAnchor(
+              ? AppMenuAnchor(
                   builder: (context, controller, child) => IconButton(
                     icon: const Icon(Icons.more_vert),
                     onPressed: () {

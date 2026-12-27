@@ -41,6 +41,7 @@ import 'package:weblibre/features/geckoview/features/tabs/utils/background_tab_o
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 class ShareMenuButton extends StatelessWidget {
   final String? selectedTabId;
@@ -228,7 +229,7 @@ class CloneTabMenu extends HookConsumerWidget {
       ),
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       builder: (context, controller, child) {
         return child!;

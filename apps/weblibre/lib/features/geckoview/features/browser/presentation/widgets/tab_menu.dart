@@ -68,6 +68,7 @@ import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/website_feed_menu_button.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
@@ -132,7 +133,7 @@ class TabMenu extends HookConsumerWidget {
     final tabHasContainer = containerWayOut.inContainer;
     final tabSiteAssigned = containerWayOut.siteAssigned;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       onClose: () {
         showFeeds.value = false;

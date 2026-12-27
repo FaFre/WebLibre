@@ -157,7 +157,7 @@ class _ThemeModeRow extends ConsumerWidget {
       displayedGeneralSettingsProvider.select((value) => value.themeMode),
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       menuChildren: [
         for (final mode in ThemeMode.values)
           MenuChoiceItem(

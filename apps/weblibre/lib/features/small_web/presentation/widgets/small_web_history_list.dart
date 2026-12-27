@@ -29,6 +29,7 @@ import 'package:weblibre/features/small_web/domain/providers.dart';
 import 'package:weblibre/features/small_web/presentation/controllers/small_web_session_controller.dart';
 import 'package:weblibre/features/small_web/presentation/utils/kagi_small_web_mode_l10n.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/presentation/widgets/uri_breadcrumb.dart';
 import 'package:weblibre/presentation/widgets/url_icon.dart';
 
@@ -56,7 +57,7 @@ class SmallWebHistoryHeader extends ConsumerWidget {
           style: theme.textTheme.titleSmall,
         ),
         const Spacer(),
-        MenuAnchor(
+        AppMenuAnchor(
           builder: (context, controller, _) => IconButton(
             icon: Icon(
               Icons.more_vert,

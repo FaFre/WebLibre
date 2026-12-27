@@ -28,6 +28,7 @@ import 'package:weblibre/features/addons/presentation/screens/addon_browse.dart'
 import 'package:weblibre/features/addons/presentation/widgets/addon_ui.dart';
 import 'package:weblibre/features/geckoview/features/browser/presentation/dialogs/install_local_addon_dialog.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 import 'package:weblibre/utils/ui_helper.dart';
 
 class AddonManagerScreen extends ConsumerWidget {
@@ -100,7 +101,7 @@ class _AddonManagerOverflowMenu extends ConsumerWidget {
       bulkAddonUpdateProvider.select((value) => value.isLoading),
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => IconButton(
         icon: updatesBusy
             ? const SizedBox(

@@ -37,7 +37,7 @@ class SearchModeSelector extends ConsumerWidget {
       webSearchSettingsControllerProvider.select((s) => s.searchMode),
     );
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       builder: (context, controller, _) => InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => controller.isOpen ? controller.close() : controller.open(),

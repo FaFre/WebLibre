@@ -29,7 +29,7 @@ import 'package:weblibre/features/geckoview/features/bookmarks/domain/utils/book
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_item_l10n.dart';
 import 'package:weblibre/features/geckoview/features/bookmarks/presentation/utils/bookmark_list_actions.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/presentation/hooks/menu_controller.dart';
+import 'package:weblibre/presentation/widgets/app_menu.dart';
 
 /// One folder in the bookmark list. Tapping the row opens it; the chevron
 /// shows its contents inline instead; ⋮ holds the rest. Built-in folders can
@@ -67,8 +67,6 @@ class BookmarkFolderTile extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final controller = useMenuController();
-    final menuCallbacks = useBackClosesMenu(controller);
     final isRoot = bookmarkRootIds.contains(folder.guid);
     final icon = Icon(isExpanded ? MdiIcons.folderOpen : MdiIcons.folder);
 
@@ -120,10 +118,7 @@ class BookmarkFolderTile extends HookConsumerWidget {
               onPressed: onToggleExpanded,
               icon: Icon(isExpanded ? Icons.expand_less : Icons.expand_more),
             ),
-            MenuAnchor(
-              controller: controller,
-              onOpen: menuCallbacks.onOpen,
-              onClose: menuCallbacks.onClose,
+            AppMenuAnchor(
               builder: (context, controller, child) => IconButton(
                 tooltip: l10n.bookmarks_tooltipEntryActions,
                 onPressed: () {

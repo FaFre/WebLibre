@@ -353,7 +353,7 @@ class _HistoryEntryMenu extends HookConsumerWidget {
     final controller = useMenuController();
     final isDownload = item.visitType == VisitType.download;
 
-    return MenuAnchor(
+    return AppMenuAnchor(
       controller: controller,
       builder: (context, controller, child) => IconButton(
         tooltip: l10n.history_tooltipEntryActions,
@@ -646,479 +646,506 @@ class HistoryScreen extends HookConsumerWidget {
       }
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: textFilterEnabled.value
-            ? TextField(
-                controller: textFilterController,
-                autofocus: true,
-                textAlignVertical: TextAlignVertical.center,
-                decoration: InputDecoration(
-                  // Collapsed so the box is exactly the text: any asymmetric
-                  // content padding would offset the text from the centre the
-                  // app bar aligns the action icons to.
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  hintText: isDownloadsMode
-                      ? l10n.history_filterHintDownloads
-                      : l10n.history_filterHintHistory,
-                ),
-              )
-            : selectedRows.isEmpty
-            ? Text(
-                isDownloadsMode
-                    ? l10n.history_titleDownloads
-                    : l10n.history_titleHistory,
-              )
-            : Text(l10n.history_selectionCount(selectedRows.length)),
-        actions: [
-          if (selectedRows.isEmpty)
-            IconButton(
-              tooltip: textFilterEnabled.value
-                  ? l10n.history_tooltipClearSearch
-                  : isDownloadsMode
-                  ? l10n.history_tooltipSearchDownloads
-                  : l10n.history_tooltipSearchHistory,
-              onPressed: () {
-                if (!textFilterEnabled.value) {
-                  textFilterEnabled.value = true;
-                } else if (textFilterController.text.isNotEmpty) {
-                  textFilterController.clear();
-                } else {
-                  textFilterEnabled.value = false;
-                }
-              },
-              icon: Icon(textFilterEnabled.value ? Icons.clear : Icons.search),
-            ),
-          if (selectedRows.isNotEmpty)
-            IconButton(
-              onPressed: () async {
-                final rows = selectedRows;
-                selectedIds.value = {};
-                await deleteRows(rows);
-              },
-              icon: const Icon(Icons.delete),
-            )
-          else if (filterContainer != null || isDownloadsMode)
-            IconButton(
-              // Mirror what the list currently shows: with a container filter
-              // active, clear only that container's history; on the downloads
-              // screen, open the delete-browsing-data sheet for downloads. The
-              // unfiltered history screen gets the menu below instead.
-              tooltip: filterContainer != null
-                  ? l10n.history_tooltipClearContainerHistory(
-                      filterContainer.name ?? l10n.history_unnamedContainer,
-                    )
-                  : null,
-              onPressed: () async {
-                if (filterContainer != null) {
-                  await clearContainerHistory(filterContainer);
-                  return;
-                }
-
-                await showDeleteDataDialog(
-                  context,
-                  initialSettings: {DeleteBrowsingDataType.downloads},
-                );
-
-                await refreshHistoryEntries();
-              },
-              icon: const Icon(Icons.delete),
-            )
-          else
-            MenuAnchor(
-              controller: deleteMenuController,
-              menuChildren: [
-                MenuItemButton(
-                  leadingIcon: const Icon(MdiIcons.clockRemoveOutline),
-                  child: Text(l10n.history_deleteMenuTimeRange),
-                  onPressed: () async {
-                    final range = await showDeleteTimeRangeDialog(
-                      context,
-                      initialRange: historyFilter.dateRange,
-                    );
-                    if (range == null) return;
-
-                    await ref
-                        .read(containerHistoryRepositoryProvider.notifier)
-                        .deleteVisitsBetween(range.start, range.end);
-
-                    await refreshHistoryEntries();
-                  },
-                ),
-                MenuItemButton(
-                  leadingIcon: const Icon(MdiIcons.deleteSweepOutline),
-                  child: Text(l10n.history_deleteMenuBrowsingData),
-                  onPressed: () async {
-                    await showDeleteDataDialog(
-                      context,
-                      initialSettings: {DeleteBrowsingDataType.history},
-                    );
-
-                    await refreshHistoryEntries();
-                  },
-                ),
-              ],
-              child: IconButton(
-                tooltip: l10n.history_tooltipDeleteHistory,
+    // Back ends selecting, then the search, and only then leaves the screen.
+    return PopScope(
+      canPop: selectedRows.isEmpty && !textFilterEnabled.value,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (selectedRows.isNotEmpty) {
+          selectedIds.value = {};
+        } else {
+          textFilterController.clear();
+          textFilterEnabled.value = false;
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: textFilterEnabled.value
+              ? TextField(
+                  controller: textFilterController,
+                  autofocus: true,
+                  textAlignVertical: TextAlignVertical.center,
+                  decoration: InputDecoration(
+                    // Collapsed so the box is exactly the text: any asymmetric
+                    // content padding would offset the text from the centre the
+                    // app bar aligns the action icons to.
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    hintText: isDownloadsMode
+                        ? l10n.history_filterHintDownloads
+                        : l10n.history_filterHintHistory,
+                  ),
+                )
+              : selectedRows.isEmpty
+              ? Text(
+                  isDownloadsMode
+                      ? l10n.history_titleDownloads
+                      : l10n.history_titleHistory,
+                )
+              : Text(l10n.history_selectionCount(selectedRows.length)),
+          actions: [
+            if (selectedRows.isEmpty)
+              IconButton(
+                tooltip: textFilterEnabled.value
+                    ? l10n.history_tooltipClearSearch
+                    : isDownloadsMode
+                    ? l10n.history_tooltipSearchDownloads
+                    : l10n.history_tooltipSearchHistory,
                 onPressed: () {
-                  if (deleteMenuController.isOpen) {
-                    deleteMenuController.close();
+                  if (!textFilterEnabled.value) {
+                    textFilterEnabled.value = true;
+                  } else if (textFilterController.text.isNotEmpty) {
+                    textFilterController.clear();
                   } else {
-                    deleteMenuController.open();
+                    textFilterEnabled.value = false;
                   }
                 },
-                icon: const Icon(Icons.delete),
+                icon: Icon(
+                  textFilterEnabled.value ? Icons.clear : Icons.search,
+                ),
               ),
-            ),
-          if (selectedRows.isEmpty)
-            MenuAnchor(
-              controller: menuController,
-              consumeOutsideTap: true,
-              menuChildren: [
-                MenuItemButton(
-                  closeOnActivate: false,
-                  leadingIcon: const Icon(MdiIcons.calendarRange),
-                  trailingIcon: historyFilter.dateRange.mapNotNull(
-                    (_) => IconButton(
-                      onPressed: () {
-                        setDateRange(null);
-                      },
-                      icon: const Icon(Icons.clear),
-                    ),
-                  ),
-                  child:
-                      historyFilter.dateRange.mapNotNull(
-                        (range) => Text(
-                          '${DateFormat.yMd().format(range.start)} - ${DateFormat.yMd().format(range.end)}',
-                        ),
-                      ) ??
-                      Text(l10n.history_filterDate),
-                  onPressed: () async {
-                    final range = await showDateRangePicker(
-                      context: context,
-                      anchorPoint: preferredAnchorPoint(MediaQuery.of(context)),
-                      initialDateRange: historyFilter.dateRange,
-                      firstDate: DateTime.now().subtract(
-                        const Duration(days: 365),
-                      ),
-                      lastDate: DateTime.now(),
-                    );
+            if (selectedRows.isNotEmpty)
+              IconButton(
+                onPressed: () async {
+                  final rows = selectedRows;
+                  selectedIds.value = {};
+                  await deleteRows(rows);
+                },
+                icon: const Icon(Icons.delete),
+              )
+            else if (filterContainer != null || isDownloadsMode)
+              IconButton(
+                // Mirror what the list currently shows: with a container filter
+                // active, clear only that container's history; on the downloads
+                // screen, open the delete-browsing-data sheet for downloads. The
+                // unfiltered history screen gets the menu below instead.
+                tooltip: filterContainer != null
+                    ? l10n.history_tooltipClearContainerHistory(
+                        filterContainer.name ?? l10n.history_unnamedContainer,
+                      )
+                    : null,
+                onPressed: () async {
+                  if (filterContainer != null) {
+                    await clearContainerHistory(filterContainer);
+                    return;
+                  }
 
-                    setDateRange(
-                      range.mapNotNull(
-                        (range) => DateTimeRange(
-                          start: range.start,
-                          // Make sure to include last day fully.
-                          end: range.end.add(
-                            const Duration(days: 1) -
-                                const Duration(milliseconds: 1),
+                  await showDeleteDataDialog(
+                    context,
+                    initialSettings: {DeleteBrowsingDataType.downloads},
+                  );
+
+                  await refreshHistoryEntries();
+                },
+                icon: const Icon(Icons.delete),
+              )
+            else
+              AppMenuAnchor(
+                controller: deleteMenuController,
+                menuChildren: [
+                  MenuItemButton(
+                    leadingIcon: const Icon(MdiIcons.clockRemoveOutline),
+                    child: Text(l10n.history_deleteMenuTimeRange),
+                    onPressed: () async {
+                      final range = await showDeleteTimeRangeDialog(
+                        context,
+                        initialRange: historyFilter.dateRange,
+                      );
+                      if (range == null) return;
+
+                      await ref
+                          .read(containerHistoryRepositoryProvider.notifier)
+                          .deleteVisitsBetween(range.start, range.end);
+
+                      await refreshHistoryEntries();
+                    },
+                  ),
+                  MenuItemButton(
+                    leadingIcon: const Icon(MdiIcons.deleteSweepOutline),
+                    child: Text(l10n.history_deleteMenuBrowsingData),
+                    onPressed: () async {
+                      await showDeleteDataDialog(
+                        context,
+                        initialSettings: {DeleteBrowsingDataType.history},
+                      );
+
+                      await refreshHistoryEntries();
+                    },
+                  ),
+                ],
+                child: IconButton(
+                  tooltip: l10n.history_tooltipDeleteHistory,
+                  onPressed: () {
+                    if (deleteMenuController.isOpen) {
+                      deleteMenuController.close();
+                    } else {
+                      deleteMenuController.open();
+                    }
+                  },
+                  icon: const Icon(Icons.delete),
+                ),
+              ),
+            if (selectedRows.isEmpty)
+              AppMenuAnchor(
+                controller: menuController,
+                consumeOutsideTap: true,
+                menuChildren: [
+                  MenuItemButton(
+                    closeOnActivate: false,
+                    leadingIcon: const Icon(MdiIcons.calendarRange),
+                    trailingIcon: historyFilter.dateRange.mapNotNull(
+                      (_) => IconButton(
+                        onPressed: () {
+                          setDateRange(null);
+                        },
+                        icon: const Icon(Icons.clear),
+                      ),
+                    ),
+                    child:
+                        historyFilter.dateRange.mapNotNull(
+                          (range) => Text(
+                            '${DateFormat.yMd().format(range.start)} - ${DateFormat.yMd().format(range.end)}',
+                          ),
+                        ) ??
+                        Text(l10n.history_filterDate),
+                    onPressed: () async {
+                      final range = await showDateRangePicker(
+                        context: context,
+                        anchorPoint: preferredAnchorPoint(
+                          MediaQuery.of(context),
+                        ),
+                        initialDateRange: historyFilter.dateRange,
+                        firstDate: DateTime.now().subtract(
+                          const Duration(days: 365),
+                        ),
+                        lastDate: DateTime.now(),
+                      );
+
+                      setDateRange(
+                        range.mapNotNull(
+                          (range) => DateTimeRange(
+                            start: range.start,
+                            // Make sure to include last day fully.
+                            end: range.end.add(
+                              const Duration(days: 1) -
+                                  const Duration(milliseconds: 1),
+                            ),
                           ),
                         ),
+                      );
+                    },
+                  ),
+                  if (!isDownloadsMode) const Divider(),
+                  if (!isDownloadsMode)
+                    ...{
+                      VisitType.link,
+                      VisitType.reload,
+                      VisitType.download,
+                    }.map(
+                      (type) => CheckboxMenuButton(
+                        closeOnActivate: false,
+                        value: historyFilter.visitTypes.contains(type),
+                        onChanged: (value) {
+                          if (value != null) {
+                            ref
+                                .read(historyVisitsFilterProvider.notifier)
+                                .updateVisitType(type, value);
+                          }
+                        },
+                        child: switch (type) {
+                          VisitType.link => Text(
+                            l10n.history_filterTypeFollowedLinks,
+                          ),
+                          VisitType.typed => Text(
+                            l10n.history_filterTypeTypedAddresses,
+                          ),
+                          VisitType.embed => Text(
+                            l10n.history_filterTypeEmbeddedPageElements,
+                          ),
+                          VisitType.redirectPermanent => Text(
+                            l10n.history_filterTypePermanentRedirects,
+                          ),
+                          VisitType.redirectTemporary => Text(
+                            l10n.history_filterTypeTemporaryRedirects,
+                          ),
+                          VisitType.download => Text(
+                            l10n.history_filterTypeDownloads,
+                          ),
+                          VisitType.framedLink => Text(
+                            l10n.history_filterTypeFrames,
+                          ),
+                          VisitType.reload => Text(
+                            l10n.history_filterTypePageReloads,
+                          ),
+                          VisitType.bookmark => Text(
+                            l10n.history_filterTypeBookmarks,
+                          ),
+                        },
                       ),
-                    );
-                  },
-                ),
-                if (!isDownloadsMode) const Divider(),
-                if (!isDownloadsMode)
-                  ...{VisitType.link, VisitType.reload, VisitType.download}.map(
-                    (type) => CheckboxMenuButton(
+                    ),
+                  // A view option, not a visit type: its own group so it doesn't
+                  // read as a fourth type.
+                  if (!isDownloadsMode) const Divider(),
+                  if (!isDownloadsMode)
+                    CheckboxMenuButton(
                       closeOnActivate: false,
-                      value: historyFilter.visitTypes.contains(type),
+                      value: historyFilter.distinctUrls,
                       onChanged: (value) {
                         if (value != null) {
                           ref
                               .read(historyVisitsFilterProvider.notifier)
-                              .updateVisitType(type, value);
+                              .setDistinctUrls(value);
                         }
                       },
-                      child: switch (type) {
-                        VisitType.link => Text(
-                          l10n.history_filterTypeFollowedLinks,
-                        ),
-                        VisitType.typed => Text(
-                          l10n.history_filterTypeTypedAddresses,
-                        ),
-                        VisitType.embed => Text(
-                          l10n.history_filterTypeEmbeddedPageElements,
-                        ),
-                        VisitType.redirectPermanent => Text(
-                          l10n.history_filterTypePermanentRedirects,
-                        ),
-                        VisitType.redirectTemporary => Text(
-                          l10n.history_filterTypeTemporaryRedirects,
-                        ),
-                        VisitType.download => Text(
-                          l10n.history_filterTypeDownloads,
-                        ),
-                        VisitType.framedLink => Text(
-                          l10n.history_filterTypeFrames,
-                        ),
-                        VisitType.reload => Text(
-                          l10n.history_filterTypePageReloads,
-                        ),
-                        VisitType.bookmark => Text(
-                          l10n.history_filterTypeBookmarks,
-                        ),
-                      },
+                      child: Text(l10n.history_filterDistinctUrls),
                     ),
-                  ),
-                // A view option, not a visit type: its own group so it doesn't
-                // read as a fourth type.
-                if (!isDownloadsMode) const Divider(),
-                if (!isDownloadsMode)
-                  CheckboxMenuButton(
-                    closeOnActivate: false,
-                    value: historyFilter.distinctUrls,
-                    onChanged: (value) {
-                      if (value != null) {
-                        ref
-                            .read(historyVisitsFilterProvider.notifier)
-                            .setDistinctUrls(value);
-                      }
-                    },
-                    child: Text(l10n.history_filterDistinctUrls),
-                  ),
-                if (!isDownloadsMode && (containers?.isNotEmpty ?? false)) ...[
-                  const Divider(),
-                  SubmenuButton(
-                    leadingIcon: const Icon(MdiIcons.folderMultipleOutline),
-                    menuChildren: [
-                      MenuChoiceItem(
-                        selected: historyFilter.containerId == null,
-                        leadingIcon: const Icon(MdiIcons.folderMultipleOutline),
-                        onPressed: () {
-                          ref
-                              .read(historyVisitsFilterProvider.notifier)
-                              .setContainer(null);
-                        },
-                        child: Text(l10n.history_allContainers),
-                      ),
-                      for (final container in containers!)
+                  if (!isDownloadsMode &&
+                      (containers?.isNotEmpty ?? false)) ...[
+                    const Divider(),
+                    SubmenuButton(
+                      leadingIcon: const Icon(MdiIcons.folderMultipleOutline),
+                      menuChildren: [
                         MenuChoiceItem(
-                          selected: historyFilter.containerId == container.id,
-                          leadingIcon: Icon(
-                            resolveContainerIcon(container.metadata.iconData),
-                            color: container.color,
+                          selected: historyFilter.containerId == null,
+                          leadingIcon: const Icon(
+                            MdiIcons.folderMultipleOutline,
                           ),
                           onPressed: () {
                             ref
                                 .read(historyVisitsFilterProvider.notifier)
-                                .setContainer(container.id);
+                                .setContainer(null);
                           },
-                          child: Text(
-                            container.name ?? l10n.history_unnamedContainer,
-                          ),
+                          child: Text(l10n.history_allContainers),
                         ),
-                    ],
-                    child: Text(
-                      filterContainer != null
-                          ? l10n.history_containerFilterLabel(
-                              filterContainer.name ??
-                                  l10n.history_unnamedContainer,
-                            )
-                          : l10n.history_filterContainer,
+                        for (final container in containers!)
+                          MenuChoiceItem(
+                            selected: historyFilter.containerId == container.id,
+                            leadingIcon: Icon(
+                              resolveContainerIcon(container.metadata.iconData),
+                              color: container.color,
+                            ),
+                            onPressed: () {
+                              ref
+                                  .read(historyVisitsFilterProvider.notifier)
+                                  .setContainer(container.id);
+                            },
+                            child: Text(
+                              container.name ?? l10n.history_unnamedContainer,
+                            ),
+                          ),
+                      ],
+                      child: Text(
+                        filterContainer != null
+                            ? l10n.history_containerFilterLabel(
+                                filterContainer.name ??
+                                    l10n.history_unnamedContainer,
+                              )
+                            : l10n.history_filterContainer,
+                      ),
                     ),
+                  ],
+                  const Divider(),
+                  MenuItemButton(
+                    leadingIcon: const Icon(MdiIcons.restore),
+                    child: Text(l10n.history_resetFilter),
+                    onPressed: () {
+                      textFilterController.clear();
+                      textFilterEnabled.value = false;
+                      if (isDownloadsMode) {
+                        ref
+                            .read(historyDownloadsFilterProvider.notifier)
+                            .reset();
+                      } else {
+                        ref.read(historyVisitsFilterProvider.notifier).reset();
+                      }
+                    },
                   ),
                 ],
-                const Divider(),
-                MenuItemButton(
-                  leadingIcon: const Icon(MdiIcons.restore),
-                  child: Text(l10n.history_resetFilter),
+                child: IconButton(
                   onPressed: () {
-                    textFilterController.clear();
-                    textFilterEnabled.value = false;
-                    if (isDownloadsMode) {
-                      ref.read(historyDownloadsFilterProvider.notifier).reset();
+                    if (menuController.isOpen) {
+                      menuController.close();
                     } else {
-                      ref.read(historyVisitsFilterProvider.notifier).reset();
+                      menuController.open();
                     }
                   },
-                ),
-              ],
-              child: IconButton(
-                onPressed: () {
-                  if (menuController.isOpen) {
-                    menuController.close();
-                  } else {
-                    menuController.open();
-                  }
-                },
-                icon: Badge(
-                  isLabelVisible: hasActiveFilter,
-                  child: const Icon(MdiIcons.filter),
+                  icon: Badge(
+                    isLabelVisible: hasActiveFilter,
+                    child: const Icon(MdiIcons.filter),
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: historyEntries.when(
-          skipLoadingOnReload: true,
-          data: (data) {
-            return RefreshIndicator(
-              onRefresh: () async {
-                await refreshHistoryEntries();
-              },
-              child: HookBuilder(
-                builder: (context) {
-                  final textFilter = useListenableSelector(
-                    textFilterController,
-                    () => textFilterController.text.toLowerCase(),
-                  );
-                  final query =
-                      useDebounced(
-                        textFilter,
-                        const Duration(milliseconds: 150),
-                      ) ??
-                      '';
+          ],
+        ),
+        body: SafeArea(
+          child: historyEntries.when(
+            skipLoadingOnReload: true,
+            data: (data) {
+              return RefreshIndicator(
+                onRefresh: () async {
+                  await refreshHistoryEntries();
+                },
+                child: HookBuilder(
+                  builder: (context) {
+                    final textFilter = useListenableSelector(
+                      textFilterController,
+                      () => textFilterController.text.toLowerCase(),
+                    );
+                    final query =
+                        useDebounced(
+                          textFilter,
+                          const Duration(milliseconds: 150),
+                        ) ??
+                        '';
 
-                  // Grouped once per load rather than on every keystroke.
-                  // Keyed on the list itself, as comparing it by value walked
-                  // every entry on each rebuild.
-                  final allGroups = useMemoized(
-                    () => data.groupListsBy(
-                      (entry) => historyDayOf(entry.visitTime),
-                    ),
-                    [data],
-                  );
+                    // Grouped once per load rather than on every keystroke.
+                    // Keyed on the list itself, as comparing it by value walked
+                    // every entry on each rebuild.
+                    final allGroups = useMemoized(
+                      () => data.groupListsBy(
+                        (entry) => historyDayOf(entry.visitTime),
+                      ),
+                      [data],
+                    );
 
-                  final groups = useMemoized(() {
-                    if (query.isEmpty) {
-                      return allGroups;
+                    final groups = useMemoized(() {
+                      if (query.isEmpty) {
+                        return allGroups;
+                      }
+
+                      return {
+                        for (final MapEntry(:key, :value) in allGroups.entries)
+                          if (value
+                                  .where((entry) => entry.matchesText(query))
+                                  .toList()
+                              case final matches when matches.isNotEmpty)
+                            key: matches,
+                      };
+                    }, [allGroups, query]);
+
+                    void toggleSelected(HistoryEntry item) {
+                      if (selectedIds.value.contains(item.id)) {
+                        selectedIds.value = {...selectedIds.value}
+                          ..remove(item.id);
+                      } else {
+                        selectedIds.value = {...selectedIds.value, item.id};
+                      }
                     }
 
-                    return {
-                      for (final MapEntry(:key, :value) in allGroups.entries)
-                        if (value
-                                .where((entry) => entry.matchesText(query))
-                                .toList()
-                            case final matches when matches.isNotEmpty)
-                          key: matches,
-                    };
-                  }, [allGroups, query]);
+                    final now = DateTime.now();
 
-                  void toggleSelected(HistoryEntry item) {
-                    if (selectedIds.value.contains(item.id)) {
-                      selectedIds.value = {...selectedIds.value}
-                        ..remove(item.id);
-                    } else {
-                      selectedIds.value = {...selectedIds.value, item.id};
-                    }
-                  }
-
-                  final now = DateTime.now();
-
-                  return FadingScroll(
-                    startFadingSize: 0.0,
-                    builder: (context, controller) {
-                      return CustomScrollView(
-                        controller: controller,
-                        slivers: [
-                          // Where Fenix has it, above the visits.
-                          if (recentlyClosedCount > 0 &&
-                              query.isEmpty &&
-                              selectedRows.isEmpty)
-                            SliverToBoxAdapter(
-                              child: ListTile(
-                                leading: const Icon(Icons.restore_page),
-                                title: Text(l10n.history_recentlyClosedTitle),
-                                subtitle: Text(
-                                  l10n.history_recentlyClosedCount(
-                                    recentlyClosedCount,
+                    return FadingScroll(
+                      startFadingSize: 0.0,
+                      builder: (context, controller) {
+                        return CustomScrollView(
+                          controller: controller,
+                          slivers: [
+                            // Where Fenix has it, above the visits.
+                            if (recentlyClosedCount > 0 &&
+                                query.isEmpty &&
+                                selectedRows.isEmpty)
+                              SliverToBoxAdapter(
+                                child: ListTile(
+                                  leading: const Icon(Icons.restore_page),
+                                  title: Text(l10n.history_recentlyClosedTitle),
+                                  subtitle: Text(
+                                    l10n.history_recentlyClosedCount(
+                                      recentlyClosedCount,
+                                    ),
                                   ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () =>
+                                      const HistoryRecentlyClosedRoute()
+                                          .push<void>(context),
                                 ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => const HistoryRecentlyClosedRoute()
-                                    .push<void>(context),
                               ),
-                            ),
-                          for (final MapEntry(:key, :value) in groups.entries)
-                            Section(
-                              context: context,
-                              title: historyDayLabel(l10n, key, now: now),
-                              items: value,
-                              selectedIds: selectedIds.value,
-                              containersById: containersById,
-                              onLongPress: toggleSelected,
-                              onDelete: (item) => deleteRows([item]),
-                              onDownloadControl: isDownloadsMode
-                                  ? controlDownload
-                                  : null,
-                              onTap: (item) async {
-                                if (selectedRows.isNotEmpty) {
-                                  toggleSelected(item);
-                                } else if (isDownloadsMode) {
-                                  // Its menu has what can be done with it.
-                                  if (item.isUnfinishedDownload) return;
+                            for (final MapEntry(:key, :value) in groups.entries)
+                              Section(
+                                context: context,
+                                title: historyDayLabel(l10n, key, now: now),
+                                items: value,
+                                selectedIds: selectedIds.value,
+                                containersById: containersById,
+                                onLongPress: toggleSelected,
+                                onDelete: (item) => deleteRows([item]),
+                                onDownloadControl: isDownloadsMode
+                                    ? controlDownload
+                                    : null,
+                                onTap: (item) async {
+                                  if (selectedRows.isNotEmpty) {
+                                    toggleSelected(item);
+                                  } else if (isDownloadsMode) {
+                                    // Its menu has what can be done with it.
+                                    if (item.isUnfinishedDownload) return;
 
-                                  final filePath = item.title;
-                                  final file = filePath.mapNotNull(File.new);
+                                    final filePath = item.title;
+                                    final file = filePath.mapNotNull(File.new);
 
-                                  if (file == null ||
-                                      await file.exists() != true) {
-                                    if (context.mounted) {
+                                    if (file == null ||
+                                        await file.exists() != true) {
+                                      if (context.mounted) {
+                                        ui_helper.showErrorMessage(
+                                          context,
+                                          l10n.history_downloadedFileNotFound,
+                                        );
+                                      }
+                                      return;
+                                    }
+
+                                    final opened = await GeckoDownloadsService()
+                                        .openDownloadedFile(
+                                          fileName: p.basename(file.path),
+                                          directoryPath: file.parent.path,
+                                          contentType: item.previewImageUrl,
+                                        );
+
+                                    if (!opened && context.mounted) {
                                       ui_helper.showErrorMessage(
                                         context,
-                                        l10n.history_downloadedFileNotFound,
+                                        l10n.history_couldNotOpenDownloadedFile,
                                       );
                                     }
-                                    return;
-                                  }
-
-                                  final opened = await GeckoDownloadsService()
-                                      .openDownloadedFile(
-                                        fileName: p.basename(file.path),
-                                        directoryPath: file.parent.path,
-                                        contentType: item.previewImageUrl,
-                                      );
-
-                                  if (!opened && context.mounted) {
-                                    ui_helper.showErrorMessage(
-                                      context,
-                                      l10n.history_couldNotOpenDownloadedFile,
+                                  } else {
+                                    final tabs = ref.read(
+                                      tabRepositoryProvider.notifier,
                                     );
-                                  }
-                                } else {
-                                  final tabs = ref.read(
-                                    tabRepositoryProvider.notifier,
-                                  );
-                                  final tabId =
-                                      await openUnlessContainerRefuses(
-                                        context,
-                                        ref.read,
-                                        () => tabs.addTab(
-                                          url: Uri.parse(item.url),
-                                          tabMode: TabMode.regular,
-                                          selectTab: true,
-                                        ),
-                                      );
+                                    final tabId =
+                                        await openUnlessContainerRefuses(
+                                          context,
+                                          ref.read,
+                                          () => tabs.addTab(
+                                            url: Uri.parse(item.url),
+                                            tabMode: TabMode.regular,
+                                            selectTab: true,
+                                          ),
+                                        );
 
-                                  // Refused, the screen stays: nothing opened
-                                  // to go back to.
-                                  if (tabId != null && context.mounted) {
-                                    context.pop();
+                                    // Refused, the screen stays: nothing opened
+                                    // to go back to.
+                                    if (tabId != null && context.mounted) {
+                                      context.pop();
+                                    }
                                   }
-                                }
-                              },
-                            ),
-                        ],
-                      );
-                    },
-                  );
-                },
+                                },
+                              ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+            error: (error, stackTrace) => Center(
+              child: FailureWidget(
+                title: isDownloadsMode
+                    ? l10n.history_loadDownloadsFailedTitle
+                    : l10n.history_loadHistoryFailedTitle,
+                exception: error,
               ),
-            );
-          },
-          error: (error, stackTrace) => Center(
-            child: FailureWidget(
-              title: isDownloadsMode
-                  ? l10n.history_loadDownloadsFailedTitle
-                  : l10n.history_loadHistoryFailedTitle,
-              exception: error,
             ),
+            loading: () => const Center(child: CircularProgressIndicator()),
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
         ),
       ),
     );
