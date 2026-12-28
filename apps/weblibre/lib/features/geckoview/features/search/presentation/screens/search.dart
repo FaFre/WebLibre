@@ -282,9 +282,19 @@ class SearchScreen extends HookConsumerWidget {
       searchSourcePolicyProvider(privateMode: privateTabMode),
     );
 
+    // A private web search shows only on a screen opened for private tabs, or
+    // the one it was made on: its query and results outlive both. Switching
+    // the tab type here keeps what is on screen, to open a result in the other
+    // kind of tab.
+    final showsPrivateWebSearch = useRef(privateTabMode);
+    bool showsWebSearch(MetaSearchState state) =>
+        !state.isPrivate || showsPrivateWebSearch.value;
+
     final previousWebSearchQuery = ref.watch(
       metaSearchControllerProvider.select((s) {
-        if (s.status != WebSearchStatus.idle && s.query.isNotEmpty) {
+        if (s.status != WebSearchStatus.idle &&
+            s.query.isNotEmpty &&
+            showsWebSearch(s)) {
           return s.query;
         }
         return null;
@@ -348,7 +358,9 @@ class SearchScreen extends HookConsumerWidget {
 
         final metaState = ref.read(metaSearchControllerProvider);
 
-        if (text.isEmpty && metaState.status != WebSearchStatus.idle) {
+        if (text.isEmpty &&
+            metaState.status != WebSearchStatus.idle &&
+            showsWebSearch(metaState)) {
           ref.read(metaSearchControllerProvider.notifier).reset();
         }
 
@@ -546,12 +558,37 @@ class SearchScreen extends HookConsumerWidget {
     // more recent statement of where this one search should go.
     final inlineBang = ref.watch(inlineBangProvider(searchScreen));
 
-    final activeBang = inlineBang?.bang ?? selectedBang ?? defaultSearchBang;
+    // Opened for no text of its own, back from a result say, the screen goes
+    // on with the last web search. That one is WebLibre search's whichever
+    // provider is the default, for as long as the field holds it: another
+    // query goes to the default again.
+    final restoredWebSearch = useMemoized(
+      () => initialSearchText == null ? previousWebSearchQuery : null,
+    );
+    final holdsRestoredWebSearch = useListenableSelector(
+      searchTextController,
+      () =>
+          restoredWebSearch != null &&
+          restoredWebSearch == previousWebSearchQuery &&
+          restoredWebSearch == searchTextController.text.trim(),
+    );
+    final webSearchBang = ref.watch(
+      bangDataProvider(webSearchBangKey).select((value) => value.value),
+    );
+    final restoredBang =
+        holdsRestoredWebSearch &&
+            settings.defaultSearchProvider != webSearchBangKey
+        ? webSearchBang
+        : null;
+
+    final activeBang =
+        inlineBang?.bang ?? selectedBang ?? restoredBang ?? defaultSearchBang;
 
     // The user named a provider for this search instead of falling back to the
     // default. That drives the field's provider icon, and it also settles what
     // enter means: search with that provider, not open the completed URL.
-    final showBangIcon = inlineBang != null || selectedBang != null;
+    final showBangIcon =
+        inlineBang != null || selectedBang != null || restoredBang != null;
 
     // A picked provider belongs to this visit to the search screen, results
     // included. Kept past it, the chip silently routes every later search.
@@ -792,10 +829,12 @@ class SearchScreen extends HookConsumerWidget {
 
       if (isWebSearchBang(bang)) {
         final settings = ref.read(webSearchSettingsControllerProvider);
+        if (privateTabMode) showsPrivateWebSearch.value = true;
         await ref
             .read(metaSearchControllerProvider.notifier)
             .submit(
               query,
+              isPrivate: privateTabMode,
               mode: settings.searchMode,
               language: settings.language,
               region: settings.region,
@@ -901,27 +940,29 @@ class SearchScreen extends HookConsumerWidget {
     // The query the web search results at hand are for, null without any.
     final webSearchQuery = ref.watch(
       metaSearchControllerProvider.select(
-        (s) => s.status != WebSearchStatus.idle || s.query.isNotEmpty
+        (s) =>
+            (s.status != WebSearchStatus.idle || s.query.isNotEmpty) &&
+                showsWebSearch(s)
             ? s.query
             : null,
       ),
     );
-    final webSearchSubmitting = ref.watch(
-      metaSearchControllerProvider.select((s) => s.isSubmitting),
-    );
     // They outlive the search and this screen, so they are shown only while
     // the field still asks for them: not for another query being typed, or
-    // passed in, which gets the suggestions until it is submitted. Until a
-    // search has started, though, no other can be: its progress stays, rather
-    // than suggestions that would do nothing when tapped.
+    // passed in, which gets the suggestions until it is submitted.
     final resultsMatchField = useListenableSelector(searchTextController, () {
       final text = searchTextController.text;
       final query = inlineBang == null ? text : parseBangInput(text).query;
       return query.trim() == webSearchQuery;
     });
+    // Restored ones need not wait for a provider to load, which would show,
+    // and send, their query as one being typed.
     final showWebSearchResults =
-        isWebSearchBang(activeBang) &&
-        (resultsMatchField || webSearchSubmitting);
+        (isWebSearchBang(activeBang) ||
+            (holdsRestoredWebSearch &&
+                inlineBang == null &&
+                selectedBang == null)) &&
+        resultsMatchField;
 
     // By default the field follows the tab bar, so the input opens where the
     // user just tapped (see [SearchFieldPlacement]). At the bottom, the list
@@ -1282,6 +1323,7 @@ class SearchScreen extends HookConsumerWidget {
                 inline?.bang ??
                 siteBang ??
                 globalBang ??
+                restoredBang ??
                 await ref.read(defaultSearchBangProvider.future);
 
             if (bang == null) return;

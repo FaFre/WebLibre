@@ -48,6 +48,10 @@ enum WebSearchStatus { idle, needsCredits, submitting, ready, error }
 class MetaSearchState {
   final WebSearchStatus status;
   final String query;
+
+  /// Whether the search was made in private mode. It outlives the screen it
+  /// was made on, and must not turn up on one opened for regular tabs.
+  final bool isPrivate;
   final List<CompactInfobox> infos;
   final List<CompactSearchResult> results;
   final Map<String, Uint8List> imagesByUrl;
@@ -73,6 +77,7 @@ class MetaSearchState {
   const MetaSearchState({
     this.status = WebSearchStatus.idle,
     this.query = '',
+    this.isPrivate = false,
     this.infos = const [],
     this.results = const [],
     this.imagesByUrl = const {},
@@ -248,6 +253,10 @@ class MetaSearchController extends _$MetaSearchController {
   // ref.mounted after every await.
   bool _disposed = false;
 
+  /// Counts searches made and cleared, so that one still starting can tell
+  /// that it was cleared or replaced meanwhile ([submit]).
+  int _submission = 0;
+
   @override
   MetaSearchState build() {
     ref.onDispose(() {
@@ -261,8 +270,12 @@ class MetaSearchController extends _$MetaSearchController {
 
   bool isFetching(Uri url) => state.isFetching(url);
 
+  /// Searches for [query], in place of any other search, also of one still
+  /// starting: that can take long, and may have been made where this one does
+  /// not show.
   Future<void> submit(
     String query, {
+    bool isPrivate = false,
     SearchMode mode = SearchMode.general,
     String? language,
     String? region,
@@ -270,18 +283,33 @@ class MetaSearchController extends _$MetaSearchController {
     TimeRange? timeRange,
   }) async {
     final normalizedQuery = query.trim();
-    if (normalizedQuery.isEmpty || state.isSubmitting) {
+    if (normalizedQuery.isEmpty) return;
+    // The same one again, from a second Enter say: under way already.
+    if (state.isSubmitting &&
+        state.query == normalizedQuery &&
+        state.isPrivate == isPrivate) {
       return;
     }
 
-    await _closeActiveSession();
+    // Starting can take long, for Tor say. Cleared or replaced by then, the
+    // search is not sent, and says nothing more: the state is another's, and
+    // so is its private mode.
+    final submission = ++_submission;
+    bool wasDropped() => _disposed || submission != _submission;
+
+    // Not waited for: closing a connection still being made takes until it is
+    // made, and never ends when that fails.
+    unawaited(_closeActiveSession());
     ref.read(webSearchScrollOffsetProvider.notifier).reset();
     state = MetaSearchState(
       status: WebSearchStatus.submitting,
       query: normalizedQuery,
+      isPrivate: isPrivate,
     );
 
-    if (!await _ensureTorReadyIfRequested()) {
+    final torReady = await _ensureTorReadyIfRequested();
+    if (wasDropped()) return;
+    if (!torReady) {
       state = state.copyWith(
         status: WebSearchStatus.error,
         errorMessage: ref
@@ -296,6 +324,7 @@ class MetaSearchController extends _$MetaSearchController {
     try {
       availability = await ref.read(metaSearchEnsureTokenAvailableProvider)();
     } catch (error, stackTrace) {
+      if (wasDropped()) return;
       ref
           .read(searchClientLoggerProvider)
           .e(
@@ -312,6 +341,7 @@ class MetaSearchController extends _$MetaSearchController {
       );
       return;
     }
+    if (wasDropped()) return;
     switch (availability) {
       case TokenAvailabilityOutcome.available:
         break;
@@ -334,6 +364,10 @@ class MetaSearchController extends _$MetaSearchController {
 
     final sessionFactory = ref.read(metaSearchSessionFactoryProvider);
     final session = await sessionFactory();
+    if (wasDropped()) {
+      await session?.close();
+      return;
+    }
 
     if (session == null) {
       state = state.copyWith(
@@ -638,6 +672,7 @@ class MetaSearchController extends _$MetaSearchController {
   }
 
   void reset() {
+    _submission++;
     unawaited(_closeActiveSession());
     ref.read(webSearchScrollOffsetProvider.notifier).reset();
     state = const MetaSearchState();

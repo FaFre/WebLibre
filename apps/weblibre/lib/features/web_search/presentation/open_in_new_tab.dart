@@ -1,5 +1,6 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_session.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
@@ -8,6 +9,7 @@ import 'package:weblibre/features/geckoview/features/split_view/presentation/uti
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/web_search/domain/controllers/sandbox_capture_controller.dart';
+import 'package:weblibre/features/web_search/domain/controllers/search_controller.dart';
 import 'package:weblibre/features/web_search/domain/services/capture_server.dart';
 
 /// Parameters describing where a web-search-opened tab should land.
@@ -72,6 +74,16 @@ final webSearchTabOpenerProvider = Provider<WebSearchTabOpener>(
 final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
   const _DefaultWebSearchTabOpener();
 
+  /// Back leads to the search the result is from, on a screen for the kind of
+  /// tab it opened in. A private search has one for private tabs whatever its
+  /// result opened in: it shows on no other.
+  TabBackBehavior _backToSearch(WidgetRef ref, WebSearchOpenTarget target) =>
+      ReturnToSearchTabBackBehavior(
+        tabType: ref.read(metaSearchControllerProvider).isPrivate
+            ? TabType.private
+            : target.tabMode.toTabType(),
+      );
+
   @override
   Future<void> open(
     BuildContext context,
@@ -83,6 +95,7 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     // await (see [revealOpenedTab]).
     final screenRoute = ModalRoute.of(context);
     final split = _splitDestination(context, ref, target);
+    final backBehavior = _backToSearch(ref, target);
     // Read now: opened again after "Resume and open".
     final tabs = ref.read(tabRepositoryProvider.notifier);
     final tabId = await openUnlessContainerRefuses(
@@ -92,9 +105,7 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
         url: uri,
         tabMode: target.tabMode,
         parentId: target.parentId,
-        onBackBehavior: ReturnToSearchTabBackBehavior(
-          tabType: target.tabMode.toTabType(),
-        ),
+        onBackBehavior: backBehavior,
         selectTab: split == null,
         containerSelection:
             split?.containerSelection ?? target.containerSelection!,
@@ -131,6 +142,7 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
     // loading the live site. Load the loopback capture URL directly.
     final screenRoute = ModalRoute.of(context);
     final split = _splitDestination(context, ref, target);
+    final backBehavior = _backToSearch(ref, target);
     final server = ref.read(captureServerProvider);
     // Another tab may show this capture already; only an entry published here
     // is revoked again when no tab comes of it.
@@ -155,9 +167,7 @@ final class _DefaultWebSearchTabOpener implements WebSearchTabOpener {
         parentId: target.parentId,
         containerSelection:
             split?.containerSelection ?? target.containerSelection!,
-        onBackBehavior: ReturnToSearchTabBackBehavior(
-          tabType: target.tabMode.toTabType(),
-        ),
+        onBackBehavior: backBehavior,
         selectTab: split == null,
         startLoading: false,
       ),

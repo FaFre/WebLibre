@@ -11,6 +11,8 @@ abstract class _$MetaSearchStateCWProxy {
 
   MetaSearchState query(String query);
 
+  MetaSearchState isPrivate(bool isPrivate);
+
   MetaSearchState infos(List<CompactInfobox> infos);
 
   MetaSearchState results(List<CompactSearchResult> results);
@@ -52,6 +54,7 @@ abstract class _$MetaSearchStateCWProxy {
   MetaSearchState call({
     WebSearchStatus status,
     String query,
+    bool isPrivate,
     List<CompactInfobox> infos,
     List<CompactSearchResult> results,
     Map<String, Uint8List> imagesByUrl,
@@ -80,6 +83,9 @@ class _$MetaSearchStateCWProxyImpl implements _$MetaSearchStateCWProxy {
 
   @override
   MetaSearchState query(String query) => call(query: query);
+
+  @override
+  MetaSearchState isPrivate(bool isPrivate) => call(isPrivate: isPrivate);
 
   @override
   MetaSearchState infos(List<CompactInfobox> infos) => call(infos: infos);
@@ -145,6 +151,7 @@ class _$MetaSearchStateCWProxyImpl implements _$MetaSearchStateCWProxy {
   MetaSearchState call({
     Object? status = const $CopyWithPlaceholder(),
     Object? query = const $CopyWithPlaceholder(),
+    Object? isPrivate = const $CopyWithPlaceholder(),
     Object? infos = const $CopyWithPlaceholder(),
     Object? results = const $CopyWithPlaceholder(),
     Object? imagesByUrl = const $CopyWithPlaceholder(),
@@ -168,6 +175,10 @@ class _$MetaSearchStateCWProxyImpl implements _$MetaSearchStateCWProxy {
           ? _value.query
           // ignore: cast_nullable_to_non_nullable
           : query as String,
+      isPrivate: isPrivate == const $CopyWithPlaceholder() || isPrivate == null
+          ? _value.isPrivate
+          // ignore: cast_nullable_to_non_nullable
+          : isPrivate as bool,
       infos: infos == const $CopyWithPlaceholder() || infos == null
           ? _value.infos
           // ignore: cast_nullable_to_non_nullable
@@ -286,7 +297,7 @@ final class MetaSearchControllerProvider
 }
 
 String _$metaSearchControllerHash() =>
-    r'82b6564c0815960c24640deba5102cc7e2acde64';
+    r'ad8a55bb27073c4fec17e41e1ad2939f544be290';
 
 abstract class _$MetaSearchController extends $Notifier<MetaSearchState> {
   MetaSearchState build();
