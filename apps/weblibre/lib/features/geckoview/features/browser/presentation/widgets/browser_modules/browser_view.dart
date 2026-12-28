@@ -32,7 +32,6 @@ import 'package:weblibre/core/providers/device_info.dart';
 import 'package:weblibre/core/providers/router.dart';
 import 'package:weblibre/core/routing/routes.dart';
 import 'package:weblibre/features/bangs/data/models/web_search_bang.dart';
-import 'package:weblibre/features/bangs/domain/providers/bangs.dart';
 import 'package:weblibre/features/geckoview/domain/controllers/bottom_sheet.dart';
 import 'package:weblibre/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:weblibre/features/geckoview/domain/providers.dart';
@@ -43,7 +42,6 @@ import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/providers/text_selection.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/controllers/home_target_controller.dart';
-import 'package:weblibre/features/geckoview/features/browser/domain/providers.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/intent.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/providers/lifecycle.dart';
 import 'package:weblibre/features/geckoview/features/browser/domain/services/startup_browsing_data_cleanup.dart';
@@ -53,6 +51,7 @@ import 'package:weblibre/features/geckoview/features/browser/presentation/widget
 import 'package:weblibre/features/geckoview/features/history/domain/repositories/history.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/pwa/domain/providers.dart';
+import 'package:weblibre/features/geckoview/features/search/domain/services/text_search.dart';
 import 'package:weblibre/features/geckoview/features/split_view/presentation/widgets/split_view_host.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
@@ -691,9 +690,11 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                     launchCover.launchTabOpened(tabId);
                     openedTab = true;
                   case SharedText():
-                    final bang =
-                        ref.read(selectedBangDataProvider()) ??
-                        await ref.read(defaultSearchBangProvider.future);
+                    final (:bang, :query) = await resolveTextSearch(
+                      ref.read,
+                      sharedContent.text,
+                    );
+                    if (!mounted) break;
 
                     if (bang != null && isWebSearchBang(bang)) {
                       final router = await ref.read(routerProvider.future);
@@ -710,7 +711,6 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                       break;
                     }
 
-                    if (!mounted) break;
                     final tabs = ref.read(tabRepositoryProvider.notifier);
                     // A search site assigned to a container being deleted
                     // refuses the tab.
@@ -718,7 +718,7 @@ class _BrowserViewState extends ConsumerState<BrowserView>
                       context,
                       ref.read,
                       () => tabs.addTab(
-                        url: bang?.getTemplateUrl(sharedContent.text),
+                        url: bang?.getTemplateUrl(query),
                         tabMode: tabMode,
                         launchedFromIntent: true,
                         selectTab: true,

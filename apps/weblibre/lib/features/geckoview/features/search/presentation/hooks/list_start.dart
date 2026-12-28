@@ -20,21 +20,26 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 
-/// Starts the scroll view of [controller] at its beginning whenever it goes on
-/// to show another [list]. The first one starts where [controller] says.
+/// Starts the scroll view of [controller] at [start], its beginning by
+/// default, whenever it goes on to show another [list]. The first one starts
+/// where [controller] says.
 ///
 /// This happens in the build that switches, so the new list is laid out from
-/// its beginning at once and may land elsewhere by itself (`SliverLandOnTop`).
+/// there at once and may land elsewhere by itself (`SliverLandOnTop`).
 /// A `jumpTo` after the frame would show the old offset first and then, being a
 /// scroll, undo that landing.
-void useListStart(ScrollController controller, Object? list) {
+void useListStart(
+  ScrollController controller,
+  Object? list, {
+  double start = 0,
+}) {
   useEffect(() {
     // Nothing is attached yet when the first list is built.
     if (controller.hasClients) {
       controller.position
         // Ends a fling, whose momentum would carry on in the new list.
         ..hold(() {}).cancel()
-        ..correctPixels(0);
+        ..correctPixels(start);
     }
     return null;
   }, [list]);

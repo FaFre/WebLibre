@@ -310,7 +310,6 @@ class SearchScreen extends HookConsumerWidget {
     });
     final hasUserModifiedInput = useState(false);
     final isUrlInput = useState(false);
-    final isEditingAfterSearch = useState(false);
 
     // Holds the original URL when reverse bang-matching has swapped the
     // address-bar text for an extracted query. First tap of the clear button
@@ -328,9 +327,7 @@ class SearchScreen extends HookConsumerWidget {
     // flight here can never decide where a search goes.
     //
     // Not on opening for the query of restored web search results: its bang
-    // was lifted out already, and a `!word` left in it is a search term. Nor
-    // for text submitted at once: found before the default provider has
-    // loaded, its bang would keep that submit from starting.
+    // was lifted out already, and a `!word` left in it is a search term.
     useOnListenableChangeSelector(
       searchTextController,
       () => searchTextController.text,
@@ -339,7 +336,7 @@ class SearchScreen extends HookConsumerWidget {
             .read(inlineBangProvider(searchScreen).notifier)
             .resolve(searchTextController.text),
       ),
-      fireImmediately: initialSearchText != null && !autoSubmitSearch,
+      fireImmediately: initialSearchText != null,
     );
 
     useOnListenableChangeSelector(
@@ -353,8 +350,6 @@ class SearchScreen extends HookConsumerWidget {
 
         if (text.isEmpty && metaState.status != WebSearchStatus.idle) {
           ref.read(metaSearchControllerProvider.notifier).reset();
-        } else if (metaState.status != WebSearchStatus.idle) {
-          isEditingAfterSearch.value = text != metaState.query;
         }
 
         if (startedWithUrl) {
@@ -365,16 +360,6 @@ class SearchScreen extends HookConsumerWidget {
             classifyAddressBarInput(text) is NavigateInputClassification;
       },
     );
-
-    // Keep isEditingAfterSearch in sync when meta search state changes
-    // (e.g. after submit/ready transitions), not just on text changes.
-    ref.listen(metaSearchControllerProvider, (_, next) {
-      if (next.status == WebSearchStatus.idle) {
-        isEditingAfterSearch.value = false;
-      } else {
-        isEditingAfterSearch.value = searchTextController.text != next.query;
-      }
-    });
 
     final showNoInputSections =
         (startedWithUrl && !hasUserModifiedInput.value) ||
@@ -900,8 +885,8 @@ class SearchScreen extends HookConsumerWidget {
           autoSubmittedInitialSearch.value ||
           initialSearchText == null ||
           initialSearchText!.trim().isEmpty ||
-          activeBang == null ||
-          !isWebSearchBang(activeBang)) {
+          // The provider for text without a bang has yet to load.
+          activeBang == null) {
         return null;
       }
 
@@ -913,13 +898,30 @@ class SearchScreen extends HookConsumerWidget {
       return null;
     }, [autoSubmitSearch, initialSearchText, activeBang]);
 
-    final metaSearchActive = ref.watch(
+    // The query the web search results at hand are for, null without any.
+    final webSearchQuery = ref.watch(
       metaSearchControllerProvider.select(
-        (s) => s.status != WebSearchStatus.idle || s.query.isNotEmpty,
+        (s) => s.status != WebSearchStatus.idle || s.query.isNotEmpty
+            ? s.query
+            : null,
       ),
     );
+    final webSearchSubmitting = ref.watch(
+      metaSearchControllerProvider.select((s) => s.isSubmitting),
+    );
+    // They outlive the search and this screen, so they are shown only while
+    // the field still asks for them: not for another query being typed, or
+    // passed in, which gets the suggestions until it is submitted. Until a
+    // search has started, though, no other can be: its progress stays, rather
+    // than suggestions that would do nothing when tapped.
+    final resultsMatchField = useListenableSelector(searchTextController, () {
+      final text = searchTextController.text;
+      final query = inlineBang == null ? text : parseBangInput(text).query;
+      return query.trim() == webSearchQuery;
+    });
     final showWebSearchResults =
-        isWebSearchBang(activeBang) && metaSearchActive;
+        isWebSearchBang(activeBang) &&
+        (resultsMatchField || webSearchSubmitting);
 
     // By default the field follows the tab bar, so the input opens where the
     // user just tapped (see [SearchFieldPlacement]). At the bottom, the list
@@ -937,15 +939,17 @@ class SearchScreen extends HookConsumerWidget {
     // instead of jumping back to the top. The offset provider is reset on
     // every fresh submit/reset of the web search controller.
     final scrollController = useScrollController(
-      initialScrollOffset: ref.read(webSearchScrollOffsetProvider),
+      initialScrollOffset: showWebSearchResults
+          ? ref.read(webSearchScrollOffsetProvider)
+          : 0,
     );
-    final reverseListRef = useRef(reverseList);
-    reverseListRef.value = reverseList;
+    final showWebSearchResultsRef = useRef(showWebSearchResults);
+    showWebSearchResultsRef.value = showWebSearchResults;
     useEffect(() {
       void listener() {
-        // A reversed offset counts from the bottom; it is not a place in the
-        // results and must not be restored as one.
-        if (scrollController.hasClients && !reverseListRef.value) {
+        // An offset in the suggestions or the new-tab page is not a place in
+        // the results and must not be restored as one.
+        if (scrollController.hasClients && showWebSearchResultsRef.value) {
           ref
               .read(webSearchScrollOffsetProvider.notifier)
               .update(scrollController.offset);
@@ -966,8 +970,14 @@ class SearchScreen extends HookConsumerWidget {
     // With the field at the bottom, the new-tab page, the suggestions and the
     // web results take turns in one scroll view, and an offset in one is no
     // place in the next: the direction may flip, and the new-tab page may have
-    // landed far from the field.
-    useListStart(scrollController, reverseList ? activeSurface : null);
+    // landed far from the field. With it at the top, the results and what is
+    // shown while they are edited still do. The results go on where they were
+    // left.
+    useListStart(
+      scrollController,
+      reverseList ? activeSurface : showWebSearchResults,
+      start: showWebSearchResults ? ref.read(webSearchScrollOffsetProvider) : 0,
+    );
 
     final reorderActive = ref.watch(searchReorderModeProvider(activeSurface));
     final shortcutsReorderActive = ref.watch(
@@ -987,6 +997,16 @@ class SearchScreen extends HookConsumerWidget {
       }
       await ref.read(tabRepositoryProvider.notifier).selectTab(tabId);
     }
+
+    // Text submitted by itself is not being searched for by typing: nobody
+    // picks from suggestions, so the suggestion provider is not told it. Once
+    // edited, the text is the user's as any other.
+    final submittedByItself = useListenableSelector(
+      searchTextController,
+      () => autoSubmitSearch && searchTextController.text == initialSearchText,
+    );
+    final fetchRemoteSuggestions =
+        sourcePolicy.remoteSuggestions && !submittedByItself;
 
     final moduleCallbacks = ModuleSurfaceCallbacks(
       onUriSelected: openUriInTab,
@@ -1020,11 +1040,11 @@ class SearchScreen extends HookConsumerWidget {
       SearchModuleType.searchSuggestions: SearchTermSuggestionsSection(
         // Remounted when the policy flips, so switching to a private tab
         // cannot leave the regular section's provider subscription behind.
-        key: ValueKey(sourcePolicy.remoteSuggestions),
+        key: ValueKey(fetchRemoteSuggestions),
         searchScreen: searchScreen,
         searchTextController: searchTextController,
         submitSearch: submitSearch,
-        fetchRemoteSuggestions: sourcePolicy.remoteSuggestions,
+        fetchRemoteSuggestions: fetchRemoteSuggestions,
       ),
       SearchModuleType.tabs: TabSearch(
         searchTextListenable: sampledQueryText,
@@ -1235,6 +1255,15 @@ class SearchScreen extends HookConsumerWidget {
           case NavigateInputClassification(:final uri):
             await openUriInTab(uri);
           case SearchInputClassification(:final query):
+            // A completion taken with enter is submitted without having been
+            // put into the field, which the results are matched to.
+            if (searchTextController.text != value) {
+              searchTextController.value = TextEditingValue(
+                text: value,
+                selection: TextSelection.collapsed(offset: value.length),
+              );
+            }
+
             // Resolved from the submitted text rather than the
             // provider's state so a lookup still in flight for
             // the last keystroke cannot misroute the search.
@@ -1260,11 +1289,8 @@ class SearchScreen extends HookConsumerWidget {
             // `!g` on its own carries no query, which every
             // bang already reads as "open the site itself".
             final uri = await resolveSearchUri(bang, inline?.query ?? query);
-            if (uri == null) {
-              // Web search dispatched in-app; reset edit state.
-              isEditingAfterSearch.value = false;
-              return;
-            }
+            // Null: a web search, dispatched in-app.
+            if (uri == null) return;
             await openUriInTab(uri);
           case InvalidInputClassification():
             if (context.mounted) {

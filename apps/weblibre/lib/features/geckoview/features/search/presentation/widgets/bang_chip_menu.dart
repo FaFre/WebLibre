@@ -131,7 +131,14 @@ class BangChipMenu extends HookConsumerWidget {
       builder: (context, controller, _) => HoldMenuListener(
         controller: controller,
         borderRadius: BorderRadius.circular(8.0),
-        child: child,
+        // The chip's tooltip, its trigger, would take the long press for
+        // itself. It still shows under a mouse, and TalkBack reads it.
+        child: TooltipTheme(
+          data: TooltipTheme.of(
+            context,
+          ).copyWith(triggerMode: TooltipTriggerMode.manual),
+          child: child,
+        ),
       ),
     );
   }
