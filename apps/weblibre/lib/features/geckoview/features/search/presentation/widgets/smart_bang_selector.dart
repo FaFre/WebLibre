@@ -239,7 +239,9 @@ class _TabbedBangSelector extends HookConsumerWidget {
 
 /// Displays the default search provider as a chip.
 class _DefaultSearchProviderChip extends ConsumerWidget {
-  const _DefaultSearchProviderChip();
+  final VoidCallback onPressed;
+
+  const _DefaultSearchProviderChip({required this.onPressed});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -254,10 +256,7 @@ class _DefaultSearchProviderChip extends ConsumerWidget {
         return ActionChip(
           avatar: UrlIcon([bang.getDefaultUrl()], iconSize: 20),
           label: BangLabel(bang),
-          onPressed: () async {
-            // Open bang search when tapped
-            await const BangSearchRoute().push(context);
-          },
+          onPressed: onPressed,
         );
       },
       loading: () => const SizedBox.shrink(),
@@ -300,10 +299,22 @@ class _BangChipsList extends HookConsumerWidget {
       // has its own prefix chip rather than a place in this list.
       clearableBang: selectedBang,
       prefixItems: displayMenu
-          ? const [_DefaultSearchProviderChip()]
+          ? [
+              _DefaultSearchProviderChip(
+                // Without the typed text: this chip only shows while no
+                // provider matches it.
+                onPressed: () => _openBangSearch(context, ref),
+              ),
+            ]
           : const [],
       showTrailingMenu: displayMenu,
-      onMenuPressed: displayMenu ? () => _openBangSearch(context, ref) : null,
+      onMenuPressed: displayMenu
+          ? () => _openBangSearch(
+              context,
+              ref,
+              searchText: searchTextController.text.trim(),
+            )
+          : null,
       onSelected: (bang) => _handleSelection(context, ref, bang),
       onDeleted: (_) => _handleDeletion(ref),
     );
@@ -372,9 +383,11 @@ class _BangChipsList extends HookConsumerWidget {
     }
   }
 
-  Future<void> _openBangSearch(BuildContext context, WidgetRef ref) async {
-    final searchText = searchTextController.text.trim();
-
+  Future<void> _openBangSearch(
+    BuildContext context,
+    WidgetRef ref, {
+    String searchText = '',
+  }) async {
     final trigger = await BangSearchRoute(
       searchText: searchText.isEmpty
           ? BangSearchRoute.emptySearchText

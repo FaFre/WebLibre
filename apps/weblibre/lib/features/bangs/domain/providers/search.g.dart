@@ -12,33 +12,52 @@ part of 'search.dart';
 ///
 /// Kept as a notifier rather than a `.family` on the text so that a keystroke
 /// updates one provider instead of creating and disposing one per input value.
+///
+/// One per search screen, told apart by an object each creates for itself
+/// ([build]'s `searchScreen`): text shared into the app opens a second screen
+/// over the first, and the bang in one must not route the other's searches.
 
 @ProviderFor(InlineBang)
-final inlineBangProvider = InlineBangProvider._();
+final inlineBangProvider = InlineBangFamily._();
 
 /// Tracks the bang written into the address bar as the user types.
 ///
 /// Kept as a notifier rather than a `.family` on the text so that a keystroke
 /// updates one provider instead of creating and disposing one per input value.
+///
+/// One per search screen, told apart by an object each creates for itself
+/// ([build]'s `searchScreen`): text shared into the app opens a second screen
+/// over the first, and the bang in one must not route the other's searches.
 final class InlineBangProvider
     extends $NotifierProvider<InlineBang, InlineBangMatch?> {
   /// Tracks the bang written into the address bar as the user types.
   ///
   /// Kept as a notifier rather than a `.family` on the text so that a keystroke
   /// updates one provider instead of creating and disposing one per input value.
-  InlineBangProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'inlineBangProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ///
+  /// One per search screen, told apart by an object each creates for itself
+  /// ([build]'s `searchScreen`): text shared into the app opens a second screen
+  /// over the first, and the bang in one must not route the other's searches.
+  InlineBangProvider._({
+    required InlineBangFamily super.from,
+    required Object super.argument,
+  }) : super(
+         retry: null,
+         name: r'inlineBangProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$inlineBangHash();
+
+  @override
+  String toString() {
+    return r'inlineBangProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -51,17 +70,77 @@ final class InlineBangProvider
       providerOverride: $SyncValueProvider<InlineBangMatch?>(value),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return other is InlineBangProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
 }
 
-String _$inlineBangHash() => r'ae16a7860c45d54ed9f23f13c3c51f21175b6ef0';
+String _$inlineBangHash() => r'a5e894eeff18d9cbac2ddeb9211a822233451cf0';
 
 /// Tracks the bang written into the address bar as the user types.
 ///
 /// Kept as a notifier rather than a `.family` on the text so that a keystroke
 /// updates one provider instead of creating and disposing one per input value.
+///
+/// One per search screen, told apart by an object each creates for itself
+/// ([build]'s `searchScreen`): text shared into the app opens a second screen
+/// over the first, and the bang in one must not route the other's searches.
+
+final class InlineBangFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          InlineBang,
+          InlineBangMatch?,
+          InlineBangMatch?,
+          InlineBangMatch?,
+          Object
+        > {
+  InlineBangFamily._()
+    : super(
+        retry: null,
+        name: r'inlineBangProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Tracks the bang written into the address bar as the user types.
+  ///
+  /// Kept as a notifier rather than a `.family` on the text so that a keystroke
+  /// updates one provider instead of creating and disposing one per input value.
+  ///
+  /// One per search screen, told apart by an object each creates for itself
+  /// ([build]'s `searchScreen`): text shared into the app opens a second screen
+  /// over the first, and the bang in one must not route the other's searches.
+
+  InlineBangProvider call(Object searchScreen) =>
+      InlineBangProvider._(argument: searchScreen, from: this);
+
+  @override
+  String toString() => r'inlineBangProvider';
+}
+
+/// Tracks the bang written into the address bar as the user types.
+///
+/// Kept as a notifier rather than a `.family` on the text so that a keystroke
+/// updates one provider instead of creating and disposing one per input value.
+///
+/// One per search screen, told apart by an object each creates for itself
+/// ([build]'s `searchScreen`): text shared into the app opens a second screen
+/// over the first, and the bang in one must not route the other's searches.
 
 abstract class _$InlineBang extends $Notifier<InlineBangMatch?> {
-  InlineBangMatch? build();
+  late final _$args = ref.$arg as Object;
+  Object get searchScreen => _$args;
+
+  InlineBangMatch? build(Object searchScreen);
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -74,7 +153,7 @@ abstract class _$InlineBang extends $Notifier<InlineBangMatch?> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, build);
+    return element.handleCreate(ref, () => build(_$args));
   }
 }
 

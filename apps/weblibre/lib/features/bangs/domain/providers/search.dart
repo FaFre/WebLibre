@@ -42,13 +42,17 @@ class InlineBangMatch {
 ///
 /// Kept as a notifier rather than a `.family` on the text so that a keystroke
 /// updates one provider instead of creating and disposing one per input value.
+///
+/// One per search screen, told apart by an object each creates for itself
+/// ([build]'s `searchScreen`): text shared into the app opens a second screen
+/// over the first, and the bang in one must not route the other's searches.
 @Riverpod()
 class InlineBang extends _$InlineBang {
   /// Guards against a slow lookup for stale text overwriting a newer one.
   String? _pendingInput;
 
   @override
-  InlineBangMatch? build() => null;
+  InlineBangMatch? build(Object searchScreen) => null;
 
   /// Resolves the bang in [input], publishes it as this provider's state and
   /// returns it. Submit paths use the return value directly so they never race

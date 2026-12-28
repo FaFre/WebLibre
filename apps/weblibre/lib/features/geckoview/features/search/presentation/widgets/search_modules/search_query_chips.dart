@@ -28,6 +28,10 @@ class SearchQueryChips extends StatelessWidget {
   final Future<void> Function(String query) submitSearch;
   final Future<void> Function(String query)? onDeleteHistory;
 
+  /// What a chip writes into the field and submits for its query, when that
+  /// is more than the query it shows, such as the bang it runs with.
+  final String Function(String query)? inputFor;
+
   const SearchQueryChips({
     required this.queries,
     required this.showHistory,
@@ -35,6 +39,7 @@ class SearchQueryChips extends StatelessWidget {
     required this.searchTextController,
     required this.submitSearch,
     this.onDeleteHistory,
+    this.inputFor,
     super.key,
   });
 
@@ -57,6 +62,7 @@ class SearchQueryChips extends StatelessWidget {
             for (final query in visibleQueries)
               _SearchQueryChip(
                 query: query,
+                input: inputFor?.call(query) ?? query,
                 showHistory: showHistory,
                 searchTextController: searchTextController,
                 submitSearch: submitSearch,
@@ -81,6 +87,9 @@ class SearchQueryChips extends StatelessWidget {
               separatorBuilder: (context, index) => const SizedBox(width: 8),
               itemBuilder: (context, index) => _SearchQueryChip(
                 query: visibleQueries[index],
+                input:
+                    inputFor?.call(visibleQueries[index]) ??
+                    visibleQueries[index],
                 showHistory: showHistory,
                 searchTextController: searchTextController,
                 submitSearch: submitSearch,
@@ -96,6 +105,7 @@ class SearchQueryChips extends StatelessWidget {
 
 class _SearchQueryChip extends StatelessWidget {
   final String query;
+  final String input;
   final bool showHistory;
   final TextEditingController searchTextController;
   final Future<void> Function(String query) submitSearch;
@@ -103,6 +113,7 @@ class _SearchQueryChip extends StatelessWidget {
 
   const _SearchQueryChip({
     required this.query,
+    required this.input,
     required this.showHistory,
     required this.searchTextController,
     required this.submitSearch,
@@ -115,8 +126,8 @@ class _SearchQueryChip extends StatelessWidget {
     // to offset 0, which feels broken when the user immediately tries to
     // continue typing.
     searchTextController.value = TextEditingValue(
-      text: query,
-      selection: TextSelection.collapsed(offset: query.length),
+      text: input,
+      selection: TextSelection.collapsed(offset: input.length),
     );
   }
 
@@ -135,7 +146,7 @@ class _SearchQueryChip extends StatelessWidget {
         label: Text(query),
         onPressed: () async {
           _fillField();
-          await submitSearch(query);
+          await submitSearch(input);
         },
         onDeleted: showHistory && onDeleteHistory != null
             ? () => onDeleteHistory!(query)

@@ -20,14 +20,18 @@
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weblibre/features/bangs/domain/providers/search.dart';
+import 'package:weblibre/features/bangs/domain/services/bang_query.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_modules_view.dart';
 import 'package:weblibre/features/geckoview/features/search/domain/providers/search_suggestions.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/search_modules/search_module_section.dart';
 import 'package:weblibre/features/geckoview/features/search/presentation/widgets/search_modules/search_query_chips.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
-import 'package:weblibre/presentation/hooks/on_listenable_change_selector.dart';
 
 class SearchTermSuggestionsSection extends HookConsumerWidget {
+  /// The search screen this belongs to, whose bang it reads ([InlineBang]).
+  final Object searchScreen;
+
   final TextEditingController searchTextController;
   final Future<void> Function(String query) submitSearch;
 
@@ -40,6 +44,7 @@ class SearchTermSuggestionsSection extends HookConsumerWidget {
   final bool fetchRemoteSuggestions;
 
   const SearchTermSuggestionsSection({
+    required this.searchScreen,
     required this.searchTextController,
     required this.submitSearch,
     required this.fetchRemoteSuggestions,
@@ -56,25 +61,28 @@ class SearchTermSuggestionsSection extends HookConsumerWidget {
     final searchSuggestions = ref.watch(
       remoteSearchSuggestionsProvider(enabled: fetchRemoteSuggestions),
     );
-
-    // Seeded on mount too — this section appears with the first keystroke
-    // already in the field, which therefore never arrives as a change event.
-    useOnListenableChangeSelector(
-      searchTextController,
-      () => searchTextController.text,
-      () {
-        if (!fetchRemoteSuggestions) return;
-
-        ref
-            .read(searchSuggestionsProvider().notifier)
-            .addQuery(searchTextController.text);
-      },
-      fireImmediately: true,
+    final hasInlineBang = ref.watch(
+      inlineBangProvider(searchScreen).select((match) => match != null),
     );
 
+    // A resolved bang says where to search, not what for: it is neither shown
+    // nor sent to the provider, but the chips keep it in what they submit and
+    // write into the field. An unresolved `!foo` is a word like any other.
+    final bangInput = hasInlineBang ? parseBangInput(searchText) : null;
+    final query = bangInput?.query ?? searchText;
+
+    // Keyed by the query rather than the field's changes: a bang resolves
+    // after the change that wrote it, and the query changes with it.
+    useEffect(() {
+      if (fetchRemoteSuggestions) {
+        ref.read(searchSuggestionsProvider().notifier).addQuery(query);
+      }
+      return null;
+    }, [query, fetchRemoteSuggestions]);
+
     final queries = [
-      if (searchText.isNotEmpty) searchText,
-      ...searchSuggestions.where((suggestion) => suggestion != searchText),
+      if (query.isNotEmpty) query,
+      ...searchSuggestions.where((suggestion) => suggestion != query),
     ];
 
     return SearchModuleSection(
@@ -90,6 +98,7 @@ class SearchTermSuggestionsSection extends HookConsumerWidget {
                 visibleCount: visibleCount,
                 searchTextController: searchTextController,
                 submitSearch: submitSearch,
+                inputFor: bangInput?.inputFor,
               ),
             ),
           ],

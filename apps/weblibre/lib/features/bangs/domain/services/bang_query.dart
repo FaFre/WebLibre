@@ -122,6 +122,13 @@ class ParsedBangInput {
     required this.query,
     required this.rawInput,
   });
+
+  /// [query] as input for the same bang, or unchanged when there is none.
+  ///
+  /// The bang goes first wherever it was typed, since the first one counts
+  /// ([parseBangInput]): a `!word` inside [query] must not replace it.
+  String inputFor(String query) =>
+      hasBang ? '$bangPrefixCharacter$trigger $query' : query;
 }
 
 /// Lifts an explicitly written bang out of [input].

@@ -318,17 +318,36 @@ class SearchScreen extends HookConsumerWidget {
     final revertUrl = useState<String?>(null);
     final reverseMatchedQuery = useState<String?>(null);
 
+    // This screen's own bang state (see [InlineBang]).
+    final searchScreen = useMemoized(Object.new);
+
+    // Keeps the address bar's provider icon, and what the modules search for,
+    // in step with the bang in the field. Also for text the screen opens with
+    // (shared, selected on a page, scanned), which arrives as no change event.
+    // Submitting resolves again from the submitted text, so a lookup still in
+    // flight here can never decide where a search goes.
+    //
+    // Not on opening for the query of restored web search results: its bang
+    // was lifted out already, and a `!word` left in it is a search term. Nor
+    // for text submitted at once: found before the default provider has
+    // loaded, its bang would keep that submit from starting.
+    useOnListenableChangeSelector(
+      searchTextController,
+      () => searchTextController.text,
+      () => unawaited(
+        ref
+            .read(inlineBangProvider(searchScreen).notifier)
+            .resolve(searchTextController.text),
+      ),
+      fireImmediately: initialSearchText != null && !autoSubmitSearch,
+    );
+
     useOnListenableChangeSelector(
       searchTextController,
       () => searchTextController.text,
       () {
         final text = searchTextController.text;
         hasUserProvidedInput.value = text.isNotEmpty;
-
-        // Keeps the address bar's provider icon in step with a bang the user
-        // is typing. Submitting resolves again from the submitted text, so a
-        // lookup still in flight here can never decide where a search goes.
-        unawaited(ref.read(inlineBangProvider.notifier).resolve(text));
 
         final metaState = ref.read(metaSearchControllerProvider);
 
@@ -540,7 +559,7 @@ class SearchScreen extends HookConsumerWidget {
 
     // A bang written into the field beats a chip: it is the more explicit and
     // more recent statement of where this one search should go.
-    final inlineBang = ref.watch(inlineBangProvider);
+    final inlineBang = ref.watch(inlineBangProvider(searchScreen));
 
     final activeBang = inlineBang?.bang ?? selectedBang ?? defaultSearchBang;
 
@@ -810,7 +829,9 @@ class SearchScreen extends HookConsumerWidget {
       }
 
       // Suggestion rows carry the typed text forward verbatim, bang and all.
-      final inline = await ref.read(inlineBangProvider.notifier).resolve(query);
+      final inline = await ref
+          .read(inlineBangProvider(searchScreen).notifier)
+          .resolve(query);
       final bang = inline?.bang ?? activeBang;
 
       if (bang == null) {
@@ -1000,6 +1021,7 @@ class SearchScreen extends HookConsumerWidget {
         // Remounted when the policy flips, so switching to a private tab
         // cannot leave the regular section's provider subscription behind.
         key: ValueKey(sourcePolicy.remoteSuggestions),
+        searchScreen: searchScreen,
         searchTextController: searchTextController,
         submitSearch: submitSearch,
         fetchRemoteSuggestions: sourcePolicy.remoteSuggestions,
@@ -1217,7 +1239,7 @@ class SearchScreen extends HookConsumerWidget {
             // provider's state so a lookup still in flight for
             // the last keystroke cannot misroute the search.
             final inline = await ref
-                .read(inlineBangProvider.notifier)
+                .read(inlineBangProvider(searchScreen).notifier)
                 .resolve(query);
 
             // Read from both providers - use site if set, otherwise global
