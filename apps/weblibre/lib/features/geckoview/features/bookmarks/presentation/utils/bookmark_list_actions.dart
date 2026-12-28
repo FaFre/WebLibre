@@ -52,6 +52,7 @@ import 'package:weblibre/features/geckoview/features/history/domain/services/his
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/entities/container_freeze.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
@@ -120,12 +121,19 @@ Future<String?> Function() _routeSource(
 /// whichever is selected by the time they open. A site assigned to another
 /// still goes to that one, as with the selected container.
 ///
+/// Throws [ContainerBeingDeletedException] when it is gone, for
+/// [openUnlessContainerRefuses] to say so: in none, the tabs would open past
+/// its proxy and its history exclusion.
+///
 /// Noted together with [_routeSource], which goes by the same container.
 Future<TabContainerSelection> _destination(
   ContainerRepository containers,
   String? containerId,
 ) async => TabContainerSelection.preferred(
-  containerId == null ? null : await containers.getContainerData(containerId),
+  containerId == null
+      ? null
+      : await containers.getContainerData(containerId) ??
+            (throw ContainerBeingDeletedException(containerId)),
 );
 
 /// The tab a bookmark opens in under [setting], when it opens in a tab of
@@ -357,10 +365,7 @@ Future<void> _openInBackground(
   required Future<String?> Function() routeOf,
   required String? containerId,
 }) async {
-  final containerSelection = await _destination(
-    read(containerRepositoryProvider.notifier),
-    containerId,
-  );
+  final containers = read(containerRepositoryProvider.notifier);
 
   final hostContext = await host();
   if (hostContext == null || !hostContext.mounted) return;
@@ -380,8 +385,8 @@ Future<void> _openInBackground(
         startLoading: false,
         // Unrelated bookmarks, each in a group of its own when isolated.
         tabMode: _ownGroup(tabMode),
+        containerSelection: await _destination(containers, containerId),
         routeOf: await routeOf(),
-        containerSelection: containerSelection,
         parentIsReferrer: false,
       ),
     );
