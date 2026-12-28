@@ -52,9 +52,13 @@ import 'package:weblibre/features/geckoview/features/history/domain/services/his
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/opened_tab_back.dart';
 import 'package:weblibre/features/geckoview/features/open_link_tools/domain/entities/shared_content_opened.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/providers/selected_container.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/container.dart';
+import 'package:weblibre/features/geckoview/features/tabs/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/tabs/presentation/utils/container_actions.dart';
 import 'package:weblibre/features/user/data/models/general_settings.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
+import 'package:weblibre/features/user/domain/repositories/proxy_routing_settings.dart';
 import 'package:weblibre/l10n/generated/app_localizations.dart';
 import 'package:weblibre/utils/ui_helper.dart' as ui_helper;
 
@@ -79,6 +83,50 @@ TabMode _currentTabMode(ProviderRead read) => _ownGroup(
 /// [mode], with a new isolation group when it is isolated.
 TabMode _ownGroup(TabMode mode) =>
     mode is IsolatedTabMode ? TabMode.newIsolated() : mode;
+
+/// Whose proxy the isolated tabs opened from the list take, as the isolation
+/// context for `TabRepository.addTab`'s `routeOf`: the current tab's, when
+/// the user set one for it. In a group of its own ([_ownGroup]), a new tab
+/// would otherwise go by the container's route, or direct in none.
+///
+/// Null, for the container's route, when the new tabs go into another
+/// container than the current tab's: that one has a route of its own. Also
+/// when the current tab is set to connect directly: that was allowed for its
+/// page, and would take a bookmark past the container's proxy.
+///
+/// The current tab and the selected container are those of the call. Whether
+/// the tab's route goes along is asked right before each tab opens, of the
+/// database: a large folder takes long enough to open for it to change, and
+/// no provider is sure to hold the tab's container while Home is shown.
+Future<String?> Function() _routeSource(
+  ProviderRead read, {
+  bool private = false,
+}) {
+  final tab = private ? null : read(selectedTabStateProvider);
+  final contextId = tab?.tabMode.isolationContextId;
+  if (tab == null || contextId == null) return () async => null;
+
+  final containerId = read(selectedContainerProvider);
+  final tabData = read(tabDataRepositoryProvider.notifier);
+  final routing = read(proxyRoutingSettingsRepositoryProvider.notifier);
+  return () async {
+    if (await tabData.getTabContainerId(tab.id) != containerId) return null;
+    final routes = (await routing.fetchSettings()).isolationContextRoutes;
+    return routes[contextId] == null ? null : contextId;
+  };
+}
+
+/// The container [containerId], or none when null, for tabs that go there
+/// whichever is selected by the time they open. A site assigned to another
+/// still goes to that one, as with the selected container.
+///
+/// Noted together with [_routeSource], which goes by the same container.
+Future<TabContainerSelection> _destination(
+  ContainerRepository containers,
+  String? containerId,
+) async => TabContainerSelection.preferred(
+  containerId == null ? null : await containers.getContainerData(containerId),
+);
 
 /// The tab a bookmark opens in under [setting], when it opens in a tab of
 /// this browser at all: null for [BookmarkOpenSetting.ask], which asks
@@ -211,15 +259,21 @@ Future<void> openBookmarkInNewTab(
   final tabRepository = read(tabRepositoryProvider.notifier);
   final currentTab = private ? null : read(selectedTabStateProvider);
   final tabMode = private ? TabMode.private : _currentTabMode(read);
+  final routeOf = _routeSource(read, private: private);
+  // Opened again after "Resume and open", by when another may be selected.
+  final containerId = read(selectedContainerProvider);
+  final containers = read(containerRepositoryProvider.notifier);
 
   final tabId = await openUnlessContainerRefuses(
     context,
     read,
-    () => tabRepository.addTab(
+    () async => await tabRepository.addTab(
       url: url,
       parentId: currentTab?.id,
       selectTab: selectTab,
       tabMode: tabMode,
+      containerSelection: await _destination(containers, containerId),
+      routeOf: await routeOf(),
       // A bookmark, not a link from the current page.
       parentIsReferrer: false,
     ),
@@ -267,6 +321,8 @@ Future<void> openBookmarksInBackground(
   final host = rootNavigatorHost(context);
   final tabRepository = read(tabRepositoryProvider.notifier);
   final tabMode = private ? TabMode.private : _currentTabMode(read);
+  final routeOf = _routeSource(read, private: private);
+  final containerId = read(selectedContainerProvider);
 
   if (entries.length > _openAllConfirmThreshold) {
     final confirmed = await showOpenAllBookmarksDialog(
@@ -280,16 +336,32 @@ Future<void> openBookmarksInBackground(
   }
   onConfirmed?.call();
 
-  await _openInBackground(host, read, tabRepository, tabMode, entries);
+  await _openInBackground(
+    host,
+    read,
+    tabRepository,
+    tabMode,
+    entries,
+    routeOf: routeOf,
+    containerId: containerId,
+  );
 }
 
+/// Opens [entries] in the container [containerId] ([_destination]).
 Future<void> _openInBackground(
   BookmarkHostResolver host,
   ProviderRead read,
   TabRepository tabRepository,
   TabMode tabMode,
-  List<BookmarkEntry> entries,
-) async {
+  List<BookmarkEntry> entries, {
+  required Future<String?> Function() routeOf,
+  required String? containerId,
+}) async {
+  final containerSelection = await _destination(
+    read(containerRepositoryProvider.notifier),
+    containerId,
+  );
+
   final hostContext = await host();
   if (hostContext == null || !hostContext.mounted) return;
 
@@ -299,7 +371,7 @@ Future<void> _openInBackground(
     final tabId = await openUnlessContainerRefuses(
       hostContext,
       read,
-      () => tabRepository.addTab(
+      () async => await tabRepository.addTab(
         url: entry.url,
         selectTab: false,
         // Each loads when it is first shown, as a restored tab does. Loaded
@@ -308,6 +380,8 @@ Future<void> _openInBackground(
         startLoading: false,
         // Unrelated bookmarks, each in a group of its own when isolated.
         tabMode: _ownGroup(tabMode),
+        routeOf: await routeOf(),
+        containerSelection: containerSelection,
         parentIsReferrer: false,
       ),
     );
@@ -343,6 +417,8 @@ Future<void> openAllInFolder(
   final repository = read(bookmarksRepositoryProvider.notifier);
   final tabRepository = read(tabRepositoryProvider.notifier);
   final tabMode = _currentTabMode(read);
+  final routeOf = _routeSource(read);
+  final containerId = read(selectedContainerProvider);
   final host = rootNavigatorHost(context);
 
   Future<void> sayLoadFailed(Object e, StackTrace s) async {
@@ -420,7 +496,15 @@ Future<void> openAllInFolder(
     if (!confirmed) return;
   }
 
-  await _openInBackground(host, read, tabRepository, tabMode, entries);
+  await _openInBackground(
+    host,
+    read,
+    tabRepository,
+    tabMode,
+    entries,
+    routeOf: routeOf,
+    containerId: containerId,
+  );
 }
 
 /// Copies [urls] to the clipboard, one per line.
