@@ -107,17 +107,20 @@ class ProxyRoutingSettingsRepository extends _$ProxyRoutingSettingsRepository {
         .then(_deserializeSettings);
   }
 
+  /// Reads and writes in one transaction. The routes are stored as one map:
+  /// read before it, a route another update adds meanwhile (a tab opening with
+  /// a copied one) would be missing from the map written here.
   Future<void> updateSettings(
     UpdateProxyRoutingSettingsFunc updateWithCurrent,
   ) async {
     final db = ref.read(userDatabaseProvider);
 
-    final current = await fetchSettings();
-
-    final oldJson = current.toJson();
-    final newJson = updateWithCurrent(current).toJson();
-
     return await db.transaction(() async {
+      final current = await fetchSettings();
+
+      final oldJson = current.toJson();
+      final newJson = updateWithCurrent(current).toJson();
+
       for (final MapEntry(:key, :value) in newJson.entries) {
         if (oldJson[key] != value) {
           await db.settingDao.updateSetting(key, _partitionKey, value);

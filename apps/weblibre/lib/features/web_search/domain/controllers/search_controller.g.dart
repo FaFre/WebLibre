@@ -297,7 +297,7 @@ final class MetaSearchControllerProvider
 }
 
 String _$metaSearchControllerHash() =>
-    r'ad8a55bb27073c4fec17e41e1ad2939f544be290';
+    r'71ed4358a8d0304531e7508a1f28d6f12dffbb78';
 
 abstract class _$MetaSearchController extends $Notifier<MetaSearchState> {
   MetaSearchState build();

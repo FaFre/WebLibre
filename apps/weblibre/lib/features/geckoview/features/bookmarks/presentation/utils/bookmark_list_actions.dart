@@ -199,14 +199,22 @@ Future<void> openBookmark(
   // exclusion. A frozen container refuses the new isolation context such a
   // tab brings, and says so, as it does from Home and the search screen.
   final tabRepository = read(tabRepositoryProvider.notifier);
+  // Opened from an isolated tab, an Isolated Tab takes that one's proxy, as
+  // [openBookmarkInNewTab] does.
+  final routeOf = tabMode is IsolatedTabMode ? _routeSource(read) : null;
+  final containerId = read(selectedContainerProvider);
+  final containers = read(containerRepositoryProvider.notifier);
   final tabId = await openUnlessContainerRefuses(
     context,
     read,
-    () => tabRepository.addTab(
+    () async => await tabRepository.addTab(
       url: url,
       tabMode: tabMode,
       selectTab: true,
-      containerSelection: const TabContainerSelection.useSelected(),
+      containerSelection: routeOf == null
+          ? const TabContainerSelection.useSelected()
+          : await _destination(containers, containerId),
+      routeOf: await routeOf?.call(),
     ),
   );
 

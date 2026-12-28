@@ -39,7 +39,7 @@ final class ProxyRoutingSettingsRepositoryProvider
 }
 
 String _$proxyRoutingSettingsRepositoryHash() =>
-    r'8e5fdd7a0ea1a6940a2e12b11adf3b0c2290a685';
+    r'a01af7c004c725c9477113e5770e7c31b57a4368';
 
 abstract class _$ProxyRoutingSettingsRepository
     extends $StreamNotifier<ProxyRoutingSettings> {

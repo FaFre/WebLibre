@@ -32,7 +32,7 @@ import 'package:weblibre/features/geckoview/domain/entities/tab_container_select
 import 'package:weblibre/features/geckoview/domain/providers/selected_tab.dart';
 import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
-import 'package:weblibre/features/geckoview/features/find_in_page/domain/repositories/find_in_page.dart';
+import 'package:weblibre/features/geckoview/features/find_in_page/presentation/controllers/find_in_page.dart';
 import 'package:weblibre/features/geckoview/features/tabs/data/entities/tab_mode.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
 
@@ -141,9 +141,11 @@ GeckoSelectionActionService selectionActionService(Ref ref) {
         if (ref.mounted) {
           final tabId = ref.read(selectedTabProvider);
           if (tabId != null) {
+            // Through the controller, which marks the bar open: Back asks it
+            // whether there is a bar to close.
             await ref
-                .read(findInPageRepositoryProvider(tabId).notifier)
-                .findAll(text);
+                .read(findInPageControllerProvider(tabId).notifier)
+                .findAll(text: text);
           }
         }
       }),
