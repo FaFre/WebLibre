@@ -835,7 +835,8 @@ class _LiftedRow extends StatelessWidget {
   }
 }
 
-/// The app bar while selecting: the count, the bulk actions, and Select all.
+/// The app bar while selecting: the count and the bulk actions, most of them in
+/// the menu.
 class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final Set<String> selected;
 
@@ -883,31 +884,14 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
         icon: const Icon(Icons.close),
         onPressed: exitSelection,
       ),
-      title: Text(l10n.bookmarks_selectionCount(count)),
+      // Shrinks instead of being cut off: in some languages the number comes
+      // last.
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(l10n.bookmarks_selectionCount(count)),
+      ),
+      // Each button here takes 48 dp from the count, so the menu has the rest.
       actions: [
-        IconButton(
-          icon: const Icon(MdiIcons.selectAll),
-          tooltip: l10n.bookmarks_tooltipSelectAll,
-          onPressed: selected.containsAll(selectable)
-              ? null
-              : () => onSelectionChanged(selectable),
-        ),
-        IconButton(
-          icon: const Icon(MdiIcons.tabPlus),
-          tooltip: l10n.bookmarks_tooltipOpenInBackground,
-          // Folders are not opened from here: with only folders selected,
-          // there is nothing to open.
-          onPressed: selectedEntries.isEmpty
-              ? null
-              : () => openBookmarksInBackground(
-                  context,
-                  // Outlives this bar, which the selection's end takes away
-                  // while the tabs still open.
-                  ref.container.read,
-                  selectedEntries,
-                  onConfirmed: exitSelection,
-                ),
-        ),
         IconButton(
           icon: const Icon(MdiIcons.folderMove),
           tooltip: l10n.bookmarks_tooltipMoveSelected,
@@ -941,6 +925,13 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
         AppMenuAnchor(
           menuChildren: [
             MenuItemButton(
+              leadingIcon: const Icon(MdiIcons.selectAll),
+              onPressed: selected.containsAll(selectable)
+                  ? null
+                  : () => onSelectionChanged(selectable),
+              child: Text(l10n.bookmarks_actionSelectAll),
+            ),
+            MenuItemButton(
               leadingIcon: const Icon(Icons.edit),
               onPressed: count == 1
                   ? () async {
@@ -961,6 +952,22 @@ class _SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     }
                   : null,
               child: Text(l10n.common_edit),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(MdiIcons.tab),
+              // Folders are not opened from here: with only folders selected,
+              // there is nothing to open.
+              onPressed: selectedEntries.isEmpty
+                  ? null
+                  : () => openBookmarksInBackground(
+                      context,
+                      // Outlives this bar, which the selection's end takes
+                      // away while the tabs still open.
+                      ref.container.read,
+                      selectedEntries,
+                      onConfirmed: exitSelection,
+                    ),
+              child: Text(l10n.bookmarks_actionOpenInBackground),
             ),
             MenuItemButton(
               leadingIcon: const Icon(MdiIcons.incognito),

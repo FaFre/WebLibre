@@ -2483,9 +2483,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get bookmarks_tooltipOpenInBackground => '在后台打开';
-
-  @override
   String get bookmarks_tooltipMoveSelected => '移动所选项';
 
   @override
@@ -3004,7 +3001,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookmarks_folderDeleted => '文件夹已删除';
 
   @override
-  String get bookmarks_tooltipSelectAll => '全选';
+  String get bookmarks_actionSelectAll => '全选';
 
   @override
   String get bookmarks_actionOpenInPrivateTab => '在隐私标签页中打开';

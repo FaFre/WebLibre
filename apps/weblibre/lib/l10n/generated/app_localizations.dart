@@ -4633,12 +4633,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 selected} other{{count} selected}}'**
   String bookmarks_selectionCount(int count);
 
-  /// Tooltip of the button that opens all selected bookmarks in new tabs without switching to them.
-  ///
-  /// In en, this message translates to:
-  /// **'Open in background'**
-  String get bookmarks_tooltipOpenInBackground;
-
   /// Tooltip of the button that moves the selected bookmarks to another folder.
   ///
   /// In en, this message translates to:
@@ -4753,7 +4747,7 @@ abstract class AppLocalizations {
   /// **'Open in New Tab'**
   String get bookmarks_actionOpenInNewTab;
 
-  /// Menu item of a bookmark: open it in a new tab without switching to it.
+  /// Menu item of a bookmark, and of the menu while several are selected: open it, or each of them, in a new tab without switching to it.
   ///
   /// In en, this message translates to:
   /// **'Open in Background'**
@@ -5323,11 +5317,11 @@ abstract class AppLocalizations {
   /// **'Folder deleted'**
   String get bookmarks_folderDeleted;
 
-  /// Tooltip of the button that selects every bookmark and folder shown while selecting.
+  /// Menu item while bookmarks are selected: select every bookmark and folder shown.
   ///
   /// In en, this message translates to:
-  /// **'Select all'**
-  String get bookmarks_tooltipSelectAll;
+  /// **'Select All'**
+  String get bookmarks_actionSelectAll;
 
   /// Menu item of a bookmark: open it in a new private tab.
   ///

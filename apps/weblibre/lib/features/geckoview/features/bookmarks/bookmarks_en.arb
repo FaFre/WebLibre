@@ -50,10 +50,6 @@
       }
     }
   },
-  "bookmarks_tooltipOpenInBackground": "Open in background",
-  "@bookmarks_tooltipOpenInBackground": {
-    "description": "Tooltip of the button that opens all selected bookmarks in new tabs without switching to them."
-  },
   "bookmarks_tooltipMoveSelected": "Move selected",
   "@bookmarks_tooltipMoveSelected": {
     "description": "Tooltip of the button that moves the selected bookmarks to another folder."
@@ -132,7 +128,7 @@
   },
   "bookmarks_actionOpenInBackground": "Open in Background",
   "@bookmarks_actionOpenInBackground": {
-    "description": "Menu item of a bookmark: open it in a new tab without switching to it."
+    "description": "Menu item of a bookmark, and of the menu while several are selected: open it, or each of them, in a new tab without switching to it."
   },
   "bookmarks_actionShare": "Share",
   "@bookmarks_actionShare": {
@@ -663,9 +659,9 @@
   "@bookmarks_folderDeleted": {
     "description": "Shown after deleting a single folder: from its menu, from its editor, or the one emptied by \"Move Contents Up\"."
   },
-  "bookmarks_tooltipSelectAll": "Select all",
-  "@bookmarks_tooltipSelectAll": {
-    "description": "Tooltip of the button that selects every bookmark and folder shown while selecting."
+  "bookmarks_actionSelectAll": "Select All",
+  "@bookmarks_actionSelectAll": {
+    "description": "Menu item while bookmarks are selected: select every bookmark and folder shown."
   },
   "bookmarks_actionOpenInPrivateTab": "Open in Private Tab",
   "@bookmarks_actionOpenInPrivateTab": {

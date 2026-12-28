@@ -2739,9 +2739,6 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get bookmarks_tooltipOpenInBackground => 'Buka di latar belakang';
-
-  @override
   String get bookmarks_tooltipMoveSelected => 'Pindahkan yang dipilih';
 
   @override
@@ -3300,7 +3297,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get bookmarks_folderDeleted => 'Folder dihapus';
 
   @override
-  String get bookmarks_tooltipSelectAll => 'Pilih semua';
+  String get bookmarks_actionSelectAll => 'Pilih Semua';
 
   @override
   String get bookmarks_actionOpenInPrivateTab => 'Buka di Tab Pribadi';

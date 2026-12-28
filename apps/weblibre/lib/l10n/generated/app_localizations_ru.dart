@@ -2766,9 +2766,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get bookmarks_tooltipOpenInBackground => 'Открыть в фоне';
-
-  @override
   String get bookmarks_tooltipMoveSelected => 'Переместить выбранное';
 
   @override
@@ -3383,7 +3380,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get bookmarks_folderDeleted => 'Папка удалена';
 
   @override
-  String get bookmarks_tooltipSelectAll => 'Выбрать все';
+  String get bookmarks_actionSelectAll => 'Выбрать все';
 
   @override
   String get bookmarks_actionOpenInPrivateTab => 'Открыть в приватной вкладке';
