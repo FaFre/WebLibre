@@ -14,9 +14,11 @@ import androidx.core.view.WindowInsetsCompat
 import eu.weblibre.flutter_mozilla_components.pointer.PointerInputRouter
 import eu.weblibre.flutter_mozilla_components.GlobalComponents
 import eu.weblibre.flutter_mozilla_components.ext.EventSequence
+import eu.weblibre.flutter_mozilla_components.ext.isCaretHeld
 import eu.weblibre.flutter_mozilla_components.feature.GestureRecognizer
 import eu.weblibre.flutter_mozilla_components.feature.TextSelectionTracker
 import kotlin.math.abs
+import mozilla.components.concept.engine.EngineView
 
 /**
  * Root container for the embedded browser fragment.
@@ -50,6 +52,11 @@ class BackGestureFilterFrameLayout(
     private val activity: Activity,
     platformViewId: Int,
     pointerRouter: PointerInputRouter,
+    /** The pages in here that report one of their carets as held. */
+    private val pagesWithHeldCaret: () -> Set<EngineView> = {
+        GlobalComponents.components?.browserPanes?.allEngineViews.orEmpty()
+            .filterTo(mutableSetOf()) { it.isCaretHeld() }
+    },
 ) : PointerInputFrameLayout(context, platformViewId, pointerRouter) {
     private var downX = 0f
     private var downY = 0f
@@ -75,8 +82,22 @@ class BackGestureFilterFrameLayout(
      * [TextSelectionTracker.isActive] goes false a few frames in. Touch-down is
      * the only moment it reliably reports the truth. See
      * https://github.com/FaFre/WebLibre/issues/578.
+     *
+     * The cursor handle of a text field has no action mode to go by, since
+     * Gecko shows none for moving the cursor. [pagesWithHeldCaret] covers it,
+     * but only learns of the caret after the touch-down, so it latches
+     * mid-stream.
      */
     private var gestureSuppressedBySelection = false
+
+    /**
+     * Pages that already reported a held caret when the finger came down, which
+     * this touch cannot be the cause of. Gecko takes the report back only when
+     * the finger lifts, so a touch that was cancelled or a page that reloaded
+     * during the hold leaves it standing. Counting it would switch gestures off
+     * until that page's next caret, in both split panes.
+     */
+    private var pagesWithStaleCaret: Set<EngineView> = emptySet()
 
     /**
      * Whether the touch stream in flight started on the split view divider.
@@ -187,6 +208,7 @@ class BackGestureFilterFrameLayout(
                 // A touch that starts while a selection is on screen belongs to
                 // the selection (dragging a handle), not to a gesture.
                 gestureSuppressedBySelection = TextSelectionTracker.onTouchStreamStarted()
+                pagesWithStaleCaret = pagesWithHeldCaret()
             }
 
             MotionEvent.ACTION_UP,
@@ -194,9 +216,14 @@ class BackGestureFilterFrameLayout(
 
             // A long press that selects a word and then extends it without ever
             // lifting starts as an ordinary stroke: the selection only appears
-            // mid-stream. Discard whatever was assembled so far and stay out of
-            // the way for the rest of the stream.
-            else -> if (!gestureSuppressedBySelection && TextSelectionTracker.isActive) {
+            // mid-stream. So does dragging the cursor handle of a text field,
+            // which Gecko reports as held shortly after the touch-down. Discard
+            // whatever was assembled so far and stay out of the way for the rest
+            // of the stream.
+            else -> if (!gestureSuppressedBySelection &&
+                (TextSelectionTracker.isActive ||
+                    (pagesWithHeldCaret() - pagesWithStaleCaret).isNotEmpty())
+            ) {
                 gestureSuppressedBySelection = true
                 cancelGesture()
             }
