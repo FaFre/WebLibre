@@ -459,10 +459,15 @@ class AppBarTitleView extends StatelessWidget {
                       delayBefore: const Duration(milliseconds: 500),
                       pauseBetween: const Duration(milliseconds: 5000),
                       fadedBorder: true,
-                      fadeBorderSide: FadeBorderSide.right,
-                      fadedBorderWidth: 0.05,
+                      fadeBorderVisibility: FadeBorderVisibility.whereHidden,
+                      // As wide as the fade on the address below.
+                      fadedBorderPixels: 15,
                       intervalSpaces: 4,
                       numberOfReps: 2,
+                      // Wins over the tab bar's own swipe, but only on a title
+                      // that doesn't fit and has stopped moving.
+                      draggableWhenDone: true,
+                      respectReducedMotion: true,
                     ),
                   ),
                 ),
