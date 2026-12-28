@@ -189,6 +189,55 @@ SplitRatioAxis _preferredAxis(SplitLayoutPreference layout, Size? content) =>
             : SplitRatioAxis.stacked,
     };
 
+/// Where a page of a pair is while both show.
+enum SplitPanePosition { left, right, top, bottom }
+
+/// Where [tabId], a tab of [pair], is while both pages show, for a mark on the
+/// tab.
+///
+/// "Show only this page" and the keyboard put a page away without moving it,
+/// so neither changes this.
+SplitPanePosition splitPanePosition({
+  required SplitPair pair,
+  required String tabId,
+  required Size? content,
+  Rect? hinge,
+}) {
+  final isFirst = tabId == pair.firstTabId;
+  return switch (_axisWithBothPages(pair, content, hinge)) {
+    SplitRatioAxis.sideBySide =>
+      isFirst ? SplitPanePosition.left : SplitPanePosition.right,
+    SplitRatioAxis.stacked =>
+      isFirst ? SplitPanePosition.top : SplitPanePosition.bottom,
+  };
+}
+
+SplitRatioAxis _axisWithBothPages(SplitPair pair, Size? content, Rect? hinge) {
+  final presentation = resolveSplitPresentation(
+    pair: pair.copyWith(focusedOnly: false),
+    content: content,
+    keyboardVisible: false,
+    hinge: hinge,
+  );
+  switch (presentation.mode) {
+    case SplitMode.sideBySide:
+      return SplitRatioAxis.sideBySide;
+    case SplitMode.stacked:
+      return SplitRatioAxis.stacked;
+    case SplitMode.focusedOnly:
+      // Nothing fits, for example because the keyboard takes the height. Then
+      // the width decides, which the keyboard leaves alone: a phone held
+      // upright stays stacked on Automatic.
+      final tooNarrow =
+          content != null &&
+          content.width <
+              2 * splitShowMinPane(pair.layout).width + SplitMetrics.dividerDp;
+      return tooNarrow
+          ? SplitRatioAxis.stacked
+          : _preferredAxis(pair.layout, content);
+  }
+}
+
 /// A pane is never placed across a separating hinge: the hinge's axis is the
 /// only one used, the divider is the hinge, and if either side is too small
 /// the focused page is shown alone. The preference does not pick the axis

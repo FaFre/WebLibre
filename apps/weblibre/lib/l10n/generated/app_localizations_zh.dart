@@ -6385,7 +6385,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get splitView_pickerTitle => '在旁边显示';
 
   @override
-  String get splitView_memberMark => '在分屏视图中';
+  String get splitView_memberMarkLeft => '在分屏视图中，左侧页面';
+
+  @override
+  String get splitView_memberMarkRight => '在分屏视图中，右侧页面';
+
+  @override
+  String get splitView_memberMarkTop => '在分屏视图中，上方页面';
+
+  @override
+  String get splitView_memberMarkBottom => '在分屏视图中，下方页面';
 
   @override
   String get splitView_replaceTitle => '替换另一个页面';

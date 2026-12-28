@@ -7076,7 +7076,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get splitView_pickerTitle => 'Показать рядом';
 
   @override
-  String get splitView_memberMark => 'В разделённом экране';
+  String get splitView_memberMarkLeft => 'В разделённом экране, левая страница';
+
+  @override
+  String get splitView_memberMarkRight =>
+      'В разделённом экране, правая страница';
+
+  @override
+  String get splitView_memberMarkTop =>
+      'В разделённом экране, верхняя страница';
+
+  @override
+  String get splitView_memberMarkBottom =>
+      'В разделённом экране, нижняя страница';
 
   @override
   String get splitView_replaceTitle => 'Заменить другую страницу';

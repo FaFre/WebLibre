@@ -232,59 +232,69 @@ final class ActiveSplitPairProvider
 
 String _$activeSplitPairHash() => r'9a8f2fc6dc475f0502440da78e0dc743b190ab8c';
 
-/// Whether [tabId] belongs to the shown pair, for badges.
+/// Where [tabId]'s page is in the shown pair, for badges; null for a tab that
+/// is not in it.
 
-@ProviderFor(isSplitMember)
-final isSplitMemberProvider = IsSplitMemberFamily._();
+@ProviderFor(splitMemberPosition)
+final splitMemberPositionProvider = SplitMemberPositionFamily._();
 
-/// Whether [tabId] belongs to the shown pair, for badges.
+/// Where [tabId]'s page is in the shown pair, for badges; null for a tab that
+/// is not in it.
 
-final class IsSplitMemberProvider extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// Whether [tabId] belongs to the shown pair, for badges.
-  IsSplitMemberProvider._({
-    required IsSplitMemberFamily super.from,
+final class SplitMemberPositionProvider
+    extends
+        $FunctionalProvider<
+          SplitPanePosition?,
+          SplitPanePosition?,
+          SplitPanePosition?
+        >
+    with $Provider<SplitPanePosition?> {
+  /// Where [tabId]'s page is in the shown pair, for badges; null for a tab that
+  /// is not in it.
+  SplitMemberPositionProvider._({
+    required SplitMemberPositionFamily super.from,
     required String super.argument,
   }) : super(
          retry: null,
-         name: r'isSplitMemberProvider',
+         name: r'splitMemberPositionProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$isSplitMemberHash();
+  String debugGetCreateSourceHash() => _$splitMemberPositionHash();
 
   @override
   String toString() {
-    return r'isSplitMemberProvider'
+    return r'splitMemberPositionProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<SplitPanePosition?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  bool create(Ref ref) {
+  SplitPanePosition? create(Ref ref) {
     final argument = this.argument as String;
-    return isSplitMember(ref, argument);
+    return splitMemberPosition(ref, argument);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
+  Override overrideWithValue(SplitPanePosition? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
+      providerOverride: $SyncValueProvider<SplitPanePosition?>(value),
     );
   }
 
   @override
   bool operator ==(Object other) {
-    return other is IsSplitMemberProvider && other.argument == argument;
+    return other is SplitMemberPositionProvider && other.argument == argument;
   }
 
   @override
@@ -293,28 +303,31 @@ final class IsSplitMemberProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$isSplitMemberHash() => r'1c4de684ec87ae47e4ec9c8005151d92d735a037';
+String _$splitMemberPositionHash() =>
+    r'3c1ea3e0bbd8d9a0310774658b07216a464b84f1';
 
-/// Whether [tabId] belongs to the shown pair, for badges.
+/// Where [tabId]'s page is in the shown pair, for badges; null for a tab that
+/// is not in it.
 
-final class IsSplitMemberFamily extends $Family
-    with $FunctionalFamilyOverride<bool, String> {
-  IsSplitMemberFamily._()
+final class SplitMemberPositionFamily extends $Family
+    with $FunctionalFamilyOverride<SplitPanePosition?, String> {
+  SplitMemberPositionFamily._()
     : super(
         retry: null,
-        name: r'isSplitMemberProvider',
+        name: r'splitMemberPositionProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// Whether [tabId] belongs to the shown pair, for badges.
+  /// Where [tabId]'s page is in the shown pair, for badges; null for a tab that
+  /// is not in it.
 
-  IsSplitMemberProvider call(String tabId) =>
-      IsSplitMemberProvider._(argument: tabId, from: this);
+  SplitMemberPositionProvider call(String tabId) =>
+      SplitMemberPositionProvider._(argument: tabId, from: this);
 
   @override
-  String toString() => r'isSplitMemberProvider';
+  String toString() => r'splitMemberPositionProvider';
 }
 
 /// The containers of both members of the shown pair (null: unassigned).

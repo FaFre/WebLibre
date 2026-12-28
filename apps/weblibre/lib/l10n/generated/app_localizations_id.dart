@@ -6889,7 +6889,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get splitView_pickerTitle => 'Tampilkan di samping';
 
   @override
-  String get splitView_memberMark => 'Dalam tampilan terpisah';
+  String get splitView_memberMarkLeft =>
+      'Dalam tampilan terpisah, halaman kiri';
+
+  @override
+  String get splitView_memberMarkRight =>
+      'Dalam tampilan terpisah, halaman kanan';
+
+  @override
+  String get splitView_memberMarkTop => 'Dalam tampilan terpisah, halaman atas';
+
+  @override
+  String get splitView_memberMarkBottom =>
+      'Dalam tampilan terpisah, halaman bawah';
 
   @override
   String get splitView_replaceTitle => 'Ganti halaman lainnya';

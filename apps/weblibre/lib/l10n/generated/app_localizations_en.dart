@@ -6835,7 +6835,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splitView_pickerTitle => 'Show beside';
 
   @override
-  String get splitView_memberMark => 'In split view';
+  String get splitView_memberMarkLeft => 'In split view, left page';
+
+  @override
+  String get splitView_memberMarkRight => 'In split view, right page';
+
+  @override
+  String get splitView_memberMarkTop => 'In split view, top page';
+
+  @override
+  String get splitView_memberMarkBottom => 'In split view, bottom page';
 
   @override
   String get splitView_replaceTitle => 'Replace other page';

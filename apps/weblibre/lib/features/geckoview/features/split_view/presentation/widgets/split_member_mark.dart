@@ -21,11 +21,13 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/providers/split_view.dart';
-import 'package:weblibre/l10n/generated/app_localizations.dart';
+import 'package:weblibre/features/geckoview/features/split_view/domain/services/split_presentation.dart';
+import 'package:weblibre/features/geckoview/features/split_view/presentation/utils/split_presentation_l10n.dart';
 import 'package:weblibre/presentation/widgets/tab_badge_frame.dart';
 
 /// The split glyph on a tab that belongs to the shown split pair (tab tray,
-/// quick switcher). Takes no space for any other tab.
+/// quick switcher): a window with this tab's half filled, so the two tabs of a
+/// pair can be told apart. Takes no space for any other tab.
 class SplitMemberMark extends ConsumerWidget {
   final String tabId;
   final double size;
@@ -42,15 +44,20 @@ class SplitMemberMark extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isMember = ref.watch(isSplitMemberProvider(tabId));
-    if (!isMember) return const SizedBox.shrink();
+    final position = ref.watch(splitMemberPositionProvider(tabId));
+    if (position == null) return const SizedBox.shrink();
 
     final colorScheme = Theme.of(context).colorScheme;
     final icon = Icon(
-      MdiIcons.viewSplitVertical,
+      switch (position) {
+        SplitPanePosition.left => MdiIcons.dockLeft,
+        SplitPanePosition.right => MdiIcons.dockRight,
+        SplitPanePosition.top => MdiIcons.dockTop,
+        SplitPanePosition.bottom => MdiIcons.dockBottom,
+      },
       size: size,
       color: colorScheme.primary,
-      semanticLabel: AppLocalizations.of(context).splitView_memberMark,
+      semanticLabel: position.memberMarkLabel(context),
     );
 
     return TabBadgeFrame(

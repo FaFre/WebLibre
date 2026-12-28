@@ -11203,11 +11203,29 @@ abstract class AppLocalizations {
   /// **'Show beside'**
   String get splitView_pickerTitle;
 
-  /// Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view.
+  /// Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one on the left.
   ///
   /// In en, this message translates to:
-  /// **'In split view'**
-  String get splitView_memberMark;
+  /// **'In split view, left page'**
+  String get splitView_memberMarkLeft;
+
+  /// Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one on the right.
+  ///
+  /// In en, this message translates to:
+  /// **'In split view, right page'**
+  String get splitView_memberMarkRight;
+
+  /// Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'In split view, top page'**
+  String get splitView_memberMarkTop;
+
+  /// Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one at the bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'In split view, bottom page'**
+  String get splitView_memberMarkBottom;
 
   /// Title of the tab tray while it is used to choose the page shown next to the focused one in split view (after 'Replace other page…'). Its new-tab button opens a new page there instead.
   ///

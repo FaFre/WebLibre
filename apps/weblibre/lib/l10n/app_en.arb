@@ -8453,9 +8453,21 @@
   "@splitView_pickerTitle": {
     "description": "Hint in the search screen while it is used to choose the second page of a split view."
   },
-  "splitView_memberMark": "In split view",
-  "@splitView_memberMark": {
-    "description": "Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view."
+  "splitView_memberMarkLeft": "In split view, left page",
+  "@splitView_memberMarkLeft": {
+    "description": "Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one on the left."
+  },
+  "splitView_memberMarkRight": "In split view, right page",
+  "@splitView_memberMarkRight": {
+    "description": "Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one on the right."
+  },
+  "splitView_memberMarkTop": "In split view, top page",
+  "@splitView_memberMarkTop": {
+    "description": "Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one at the top."
+  },
+  "splitView_memberMarkBottom": "In split view, bottom page",
+  "@splitView_memberMarkBottom": {
+    "description": "Screen reader label of the small split glyph on a tab in the tab list or tab switcher: this tab is one of the two pages shown together in split view, the one at the bottom."
   },
   "splitView_replaceTitle": "Replace other page",
   "@splitView_replaceTitle": {

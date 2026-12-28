@@ -6980,7 +6980,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get splitView_pickerTitle => 'Daneben anzeigen';
 
   @override
-  String get splitView_memberMark => 'In geteilter Ansicht';
+  String get splitView_memberMarkLeft => 'In geteilter Ansicht, linke Seite';
+
+  @override
+  String get splitView_memberMarkRight => 'In geteilter Ansicht, rechte Seite';
+
+  @override
+  String get splitView_memberMarkTop => 'In geteilter Ansicht, obere Seite';
+
+  @override
+  String get splitView_memberMarkBottom => 'In geteilter Ansicht, untere Seite';
 
   @override
   String get splitView_replaceTitle => 'Andere Seite ersetzen';

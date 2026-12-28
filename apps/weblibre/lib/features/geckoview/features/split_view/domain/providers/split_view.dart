@@ -31,6 +31,8 @@ import 'package:weblibre/features/geckoview/domain/providers/tab_state.dart';
 import 'package:weblibre/features/geckoview/domain/repositories/tab.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/entities/saved_split_pairs.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/entities/split_pair.dart';
+import 'package:weblibre/features/geckoview/features/split_view/domain/providers/split_view_inputs.dart';
+import 'package:weblibre/features/geckoview/features/split_view/domain/services/split_presentation.dart';
 import 'package:weblibre/features/geckoview/features/split_view/domain/services/split_view_native_sync.dart';
 import 'package:weblibre/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:weblibre/features/user/domain/repositories/general_settings.dart';
@@ -550,11 +552,22 @@ SplitPair? activeSplitPair(Ref ref) {
   return selected != null && pair.contains(selected) ? pair : null;
 }
 
-/// Whether [tabId] belongs to the shown pair, for badges.
+/// Where [tabId]'s page is in the shown pair, for badges; null for a tab that
+/// is not in it.
 @Riverpod()
-bool isSplitMember(Ref ref, String tabId) => ref.watch(
-  splitPairShownProvider.select((pair) => pair?.contains(tabId) ?? false),
-);
+SplitPanePosition? splitMemberPosition(Ref ref, String tabId) {
+  final pair = ref.watch(splitPairShownProvider);
+  // The page area is only read for a member, so no other tab's badge follows
+  // its size.
+  if (pair == null || !pair.contains(tabId)) return null;
+
+  return splitPanePosition(
+    pair: pair,
+    tabId: tabId,
+    content: ref.watch(browserContentGeometryProvider),
+    hinge: ref.watch(browserContentHingeProvider),
+  );
+}
 
 /// The containers of both members of the shown pair (null: unassigned).
 ///

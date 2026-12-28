@@ -418,6 +418,27 @@ Future<void> showBesideCurrentTab(
   if (paired) router?.go(const BrowserRoute().location);
 }
 
+/// "Show both" for [tabId], a tab of a split that shows only one page: both
+/// pages again, with [tabId] focused. Like [showBesideCurrentTab] it closes
+/// the sheet that asked and goes to the browser, since the split may not be
+/// the page on screen.
+Future<void> showBothSplitPages(
+  BuildContext context,
+  ProviderRead read,
+  String tabId,
+) async {
+  final pair = read(splitViewControllerProvider);
+  if (pair == null || !pair.contains(tabId)) return;
+  final router = GoRouter.maybeOf(context);
+  final tabs = read(tabRepositoryProvider.notifier);
+  read(bottomSheetControllerProvider.notifier).requestDismiss();
+  // Before the selection, which puts the partner away again until its proxy
+  // routing is installed.
+  read(splitViewControllerProvider.notifier).showBothPages(pair.pairId);
+  final selected = await tabs.selectTab(tabId);
+  if (selected) router?.go(const BrowserRoute().location);
+}
+
 /// "Open in split view" on a link: a new tab next to [sourceTabId], which
 /// keeps focus. Same tab policy as "Open in new tab", in the source's
 /// container unless the site is assigned elsewhere.

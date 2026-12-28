@@ -37,6 +37,9 @@
   "splitView_routingNotReady": "Koneksi kontainer ini belum siap",
   "splitView_noSplitView": "Tidak ada tampilan terpisah",
   "splitView_pickerTitle": "Tampilkan di samping",
-  "splitView_memberMark": "Dalam tampilan terpisah",
+  "splitView_memberMarkLeft": "Dalam tampilan terpisah, halaman kiri",
+  "splitView_memberMarkRight": "Dalam tampilan terpisah, halaman kanan",
+  "splitView_memberMarkTop": "Dalam tampilan terpisah, halaman atas",
+  "splitView_memberMarkBottom": "Dalam tampilan terpisah, halaman bawah",
   "splitView_replaceTitle": "Ganti halaman lainnya"
 }
