@@ -1,0 +1,22 @@
+{
+  "webPush_screenTitle": "Teavitused",
+  "@webPush_screenTitle": {
+    "description": "Title of the settings screen for website push notifications. \"Web Push\" is the name of the web standard that lets websites send notifications."
+  },
+  "webPush_screenSubtitle": "Saad veebisaitide teavitusi eraldi rakenduse kaudu",
+  "@webPush_screenSubtitle": {
+    "description": "Subtitle of the website notification settings screen. Notifications arrive through a separate compatible app."
+  },
+  "webPush_distributorTileTitle": "Tõuketeavituste edastamise rakendus",
+  "@webPush_distributorTileTitle": {
+    "description": "Title of the row for the app that delivers website notifications to WebLibre (a UnifiedPush distributor such as ntfy)."
+  },
+  "webPush_distributorTileKeywords": "notifications, push, unifiedpush, distributor, ntfy, teavitused, tõuketeavitused",
+  "@webPush_distributorTileKeywords": {
+    "description": "Comma-separated search terms for this setting. Not displayed; include synonyms users might type."
+  },
+  "webPush_checking": "Kontrollin…",
+  "@webPush_checking": {
+    "description": "Status text while the app checks the push distributor or the notification permission."
+  }
+}
