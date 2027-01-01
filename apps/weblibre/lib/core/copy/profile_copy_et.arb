@@ -1,0 +1,30 @@
+{
+  "profileCopy_pickerContents": "vahekaardid, ajalugu ja seadistused",
+  "@profileCopy_pickerContents": {
+    "description": "List fragment inserted into another sentence on the startup profile picker (\"each profile keeps its own …\"). Names what a browser profile holds. Lowercase, no final period."
+  },
+  "profileCopy_dataDescription": "vahekaardid, ajalugu, järjehoidjad, seadistused ja saitidesse sisselogimise andmed",
+  "@profileCopy_dataDescription": {
+    "description": "List fragment inserted into sentences about deleting, restoring or replacing a browser profile. Names everything the profile holds that would be lost. Lowercase, no final period."
+  },
+  "profileCopy_cannotBeUndone": "Seda tegevust ei saa tagasi pöörata.",
+  "@profileCopy_cannotBeUndone": {
+    "description": "Standalone sentence appended to warnings before deleting or overwriting a browser profile."
+  },
+  "profileCopy_nothingChanged": "Mitte midagi pole muudetud.",
+  "@profileCopy_nothingChanged": {
+    "description": "Standalone sentence appended to error messages when a profile backup, restore or delete stopped before touching any data, reassuring the user that it is safe to retry."
+  },
+  "profileCopy_restartsToWork": "Selle jaoks palun käivita WebLibre uuesti.",
+  "@profileCopy_restartsToWork": {
+    "description": "Standalone sentence in profile backup, restore and delete screens: the app has to restart to carry out the operation. Always followed by further sentences."
+  },
+  "profileCopy_asksPasswordAfterRestart": "Peale uuesti käivitamist küsib WebLibre varukoopia salasõna.",
+  "@profileCopy_asksPasswordAfterRestart": {
+    "description": "Standalone sentence in the backup restore flow: after restarting, the app asks for the backup file password."
+  },
+  "profileCopy_reopenToContinue": "Sulge WebLibre ja ava ta uuesti.",
+  "@profileCopy_reopenToContinue": {
+    "description": "Standalone instruction appended to startup error messages that can only be cleared by fully closing and reopening the app."
+  }
+}
